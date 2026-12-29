@@ -1,0 +1,11 @@
+{
+  "name": "food",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/check-private.js && node --test \"tests/*.test.*\"",
+    "test:browser": "node --test --test-concurrency=4 \"tests/browser/*.test.js\"",
+    "stamp": "node scripts/stamp-sw.js",
+    "start": "python3 -m http.server 8080"
+  }
+}

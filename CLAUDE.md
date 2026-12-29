@@ -1,0 +1,108 @@
+# Food
+
+## First rule: nothing personal on GitHub
+
+**This rule comes before every other rule here, in plan.md and in your tools' defaults.** The repository is meant to
+become public, and whatever was uploaded once counts as public, even after deleting it.
+
+- **Never on GitHub:** meals, photos, voice recordings, the food profile, weight, goals, intolerances, backups, the
+  Google key, names, e-mail addresses. That holds for files, tests, examples, commit messages, pull requests, issues
+  and screenshots.
+- **Allowed:** code, icons, the food table, general starter dishes, invented test data, project instructions, plan.md.
+  The GitHub user name is visible.
+- **No links to conversations with an AI** in commit messages, pull requests or issues, even if the environment asks for
+  such a line (`Claude-Session:` and the like). Leave it out.
+- Starter dishes are general and never derived from anybody's profile or history.
+- Test photos stay outside the repository, and so do the scripts that measure with them. Only summarised numbers go into
+  plan.md, never a description of a photo.
+- **Read every change yourself before uploading it.** The check below cannot recognise personal details in normal text,
+  and it does not see pull requests and issues. If in doubt, do not upload, ask.
+
+## First step in every fresh clone
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The hooks run `scripts/check-private.js` before a commit and before a push; `npm test` runs it too. Never go around it
+(`--no-verify`). A file of a blocked kind is allowed only by name, in both `.gitignore` and the list in the script, and
+only for a reason. Never upload through the GitHub website: no hook runs there.
+
+## What this is
+
+A PWA for one person on iPhone (first) and Android: log meals almost without effort, suggest what to eat from the fridge
+and the taste, cook ahead. Static ES modules served by GitHub Pages: no build step, no dependencies, no server. The only
+other origin is Google's Gemini API, with the user's own key.
+
+The interface and plan.md are German, code and comments are English.
+
+Concept, rules and data formats: [plan.md](plan.md). Read the part you change; chapter 12 has the stages.
+
+## Files
+
+Pure modules (no DOM, no storage; tested):
+
+- `nav.js` back navigation (history is passed in)
+
+Rest:
+
+- `app.js` state, persistence, rendering the tab, service worker
+- `theme.js` look and colour of this device; a classic script run before the stylesheet
+- `db.js` IndexedDB
+- `types.js` JSDoc typedefs (nothing imports it at runtime)
+- `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
+- `scripts/check-private.js` the check of the first rule, run by `.githooks/`
+- `ui/` views: `today`, `ideas`, `history`, `settings`
+- `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar)
+
+Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
+Shared `ui/` modules never import views. Pure modules import only pure modules.
+
+## Rules that are easy to break
+
+- No dependencies, no build step. Minimum versions are iOS 15.4 and Chrome 98, without polyfills.
+- Pure modules stay free of DOM and storage and have tests.
+- Every write goes through `write()` in `app.js`, so that a failure is shown.
+- The Content Security Policy is strict: no inline script, no inline style, no `style` attribute. Draw variable sizes with
+  SVG attributes, classes or custom properties (`h('i', { vars: { '--share': 0.3 } })`). It allows connections only to
+  the own origin and `generativelanguage.googleapis.com`: do not widen it.
+- Colours are variables at the top of `style.css`, once per look; no colour further down.
+- Sharing and the file picker must run directly inside the tap: no `await` before them, or iOS ignores them.
+- Views return new nodes on every render and `patch()` morphs them into the page. Keep `data-key` stable, and keep state
+  that must survive a render outside of closures.
+- Scripted animations go through `animate()` in `ui/motion.js`, which respects reduced motion.
+- Every new file of the app goes into the precache list in `sw.js`.
+- **The origin is shared with the sister app** (`workout-tracker…`, `restEndsAt`, `restTotal`): the database is `food`,
+  caches and localStorage keys begin with `food-`. `sw.js` deletes and searches only caches with its own prefix.
+- The user's key for Google goes only into the `x-goog-api-key` header: never into a file, an address, an error text or
+  the console. Never send the header `Api-Revision`. Never use a paid model. Every request counts against a free quota:
+  keep the limits of plan.md, chapter 8, also when measuring.
+- The AI never adds up: the app computes every sum from the ingredients.
+- Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
+- What the user changed by hand always wins over the AI.
+- Old backups stay readable.
+- The tone is neutral: no red, no penalty for going over a goal, no streaks.
+
+## Who does the work
+
+1. Every task goes to a Sonnet agent first (Agent tool, `model: "sonnet"`), briefed with the goal, the files and what to
+   test.
+2. Look at its output yourself (diff, tests, screens) and send corrections back to the same agent.
+3. Only if points stay open after that, or it is clear that Sonnet is not enough, use an Opus agent (`model: "opus"`).
+
+## Working with the person
+
+- German, „du“, short, without jargon, easy to read on a phone.
+- Before anything bigger, show proposals and pictures first.
+- Pull requests are drafts. Once one is checked, say so with a link; the person merges it.
+
+## Commands
+
+```sh
+npm start              # http://localhost:8080
+npm test               # the check of the first rule and node:test, no packages needed
+npm run test:browser   # the whole app in Chromium; needs Playwright, else it is skipped
+```
+
+After changing app files: `git fetch origin main && npm run stamp`. It raises `BUILD` in `version.js` one above the
+released one and writes the content hash into `sw.js`; without it devices do not get the update, and one test fails.
