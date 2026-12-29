@@ -3,7 +3,7 @@
 
 // The origin is shared with other GitHub Pages projects: the name must stay our own.
 const DB_NAME = 'food';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let connection = null; // Promise<IDBDatabase>, null when it has to be (re)opened
 let queue = Promise.resolve();
@@ -18,6 +18,9 @@ function open() {
         case 0:
           db.createObjectStore('kv');
           for (const store of ['meals', 'dishes', 'prepared']) db.createObjectStore(store, { keyPath: 'id' });
+        // falls through
+        case 1:
+          db.createObjectStore('photos', { keyPath: 'id' }); // { id, at, images: base64 JPEG[] }
         // future migrations: add cases below and fall through
       }
     };
@@ -37,7 +40,7 @@ function open() {
   return opening;
 }
 
-// One transaction on one store. `work` issues the request and may return a function that yields the result
+// One transaction on one store, or on a list of them (then `work` gets the transaction). `work` issues the request and may return a function that yields the result
 // once the transaction has completed.
 async function transact(store, mode, work) {
   const db = await open();
@@ -47,7 +50,7 @@ async function transact(store, mode, work) {
     tx.oncomplete = () => resolve(result?.());
     tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
     try {
-      result = work(tx.objectStore(store));
+      result = work(Array.isArray(store) ? tx : tx.objectStore(store));
     } catch (error) {
       tx.abort();
       reject(error);
@@ -84,7 +87,13 @@ export async function putValue(key, value) {
   await run('kv', 'readwrite', (store) => { store.put(copy, key); });
 }
 
-/** All records of `meals`, `dishes` or `prepared`. */
+/** A record of a store, or null. */
+export const getRecord = (name, id) => run(name, 'readonly', (store) => {
+  const request = store.get(id);
+  return () => request.result ?? null;
+});
+
+/** All records of `meals`, `dishes`, `prepared` or `photos`. */
 export const getAll = (name) => run(name, 'readonly', (store) => {
   const request = store.getAll();
   return () => request.result;
@@ -97,6 +106,26 @@ export async function putRecord(name, record) {
 
 export async function deleteRecord(name, id) {
   await run(name, 'readwrite', (store) => { store.delete(id); });
+}
+
+/**
+ * Replaces much at once, all or nothing: the stores named in `records` are emptied and filled; in kv each of
+ * `values` is stored, or removed if null.
+ */
+export async function replaceAll(records, values) {
+  const copy = structuredClone({ records, values });
+  await run([...Object.keys(copy.records), 'kv'], 'readwrite', (tx) => {
+    for (const [name, list] of Object.entries(copy.records)) {
+      const store = tx.objectStore(name);
+      store.clear();
+      for (const record of list) store.put(record);
+    }
+    const kv = tx.objectStore('kv');
+    for (const [key, value] of Object.entries(copy.values)) {
+      if (value === null) kv.delete(key);
+      else kv.put(value, key);
+    }
+  });
 }
 
 export async function requestPersistence() {

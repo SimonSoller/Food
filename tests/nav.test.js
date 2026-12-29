@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNav, makeEntry, originOf, parentView, readEntry, showsList } from '../nav.js';
+import { createNav, detailOf, makeEntry, originOf, parentView, readEntry, showsList } from '../nav.js';
 
 const view = (tab, detail = null) => ({ tab, detail });
 
@@ -230,4 +230,12 @@ test('after a reload back goes one level up', () => {
   assert.ok(!nav.returns());
   nav.back();
   assert.deepEqual(app.view, view('history'));
+});
+
+test('a meal below a day of the history goes up to that day', () => {
+  assert.deepEqual(parentView(view('history', '2027-01-05/m-1')), view('history', '2027-01-05'));
+  assert.deepEqual(parentView(view('history', '2027-01-05')), view('history'));
+  assert.deepEqual(detailOf('2027-01-05'), { day: '2027-01-05' });
+  assert.deepEqual(detailOf('2027-01-05/m-1'), { meal: 'm-1' });
+  assert.deepEqual(detailOf('m-1'), { meal: 'm-1' });
 });

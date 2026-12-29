@@ -15,8 +15,21 @@ const compact = ({ tab, detail }) => ({ tab, detail });
 /** @param {View} a @param {View} b */
 export const sameView = (a, b) => a.tab === b.tab && a.detail === b.detail;
 
+// A meal opened from a day of the history is '2027-01-05/<meal id>': one level up is the day.
+const BELOW_DAY = /^(\d{4}-\d\d-\d\d)\/./;
+const DAY = /^\d{4}-\d\d-\d\d$/;
+
+/** What a detail shows: { day } or { meal } (its id). */
+export function detailOf(detail) {
+  if (DAY.test(detail)) return { day: detail };
+  return { meal: BELOW_DAY.test(detail) ? detail.slice(11) : detail };
+}
+
 /** One level up, or the view itself if it is the start of its tab. */
-export const parentView = (view) => (view.detail === null ? view : { tab: view.tab, detail: null });
+export function parentView(view) {
+  if (view.detail === null) return view;
+  return { tab: view.tab, detail: BELOW_DAY.exec(view.detail)?.[1] ?? null };
+}
 
 export const showsList = (view, tab) => !!view && view.tab === tab && view.detail === null;
 

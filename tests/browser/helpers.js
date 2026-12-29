@@ -71,11 +71,66 @@ async function startServer() {
 }
 
 let shared = null; // one browser per test file
-const browser = () => (shared ||= playwright.chromium.launch());
+// Nothing but the test server resolves: no test can reach the real Google, whatever a route misses.
+const browser = () => (shared ||= playwright.chromium.launch({
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+}));
 if (playwright) after(async () => { if (shared) await (await shared).close(); });
 
+export const GOOGLE = 'https://generativelanguage.googleapis.com/';
+export const KEY = 'invented-test-key';
+
+/** A meal as the AI answers it, from [name, grams, kcal100, protein100]. */
+export const mealAnswer = (name, parts, assumption = '') => ({
+  name,
+  assumption,
+  items: parts.map(([item, grams, kcal100, protein100]) => ({ name: item, grams, kcal100, protein100, carbs100: 10, fat100: 5 })),
+});
+
+const generated = (value) => ({
+  candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] }, finishReason: 'STOP' }],
+});
+
+/**
+ * Stands in for Google. `answers` are used one per request for a meal, the last one again and again: a meal of
+ * mealAnswer(), an HTTP status (400 = refused key), or { value, after } to answer only once `after` resolves.
+ * `requests` holds what was asked.
+ */
+async function fakeGoogle(context) {
+  const google = {
+    requests: [],
+    answers: [mealAnswer('Testgericht', [['Testzutat', 100, 200, 10]])],
+    /** A promise and the function that fulfils it, for `after`. */
+    gate() {
+      let open;
+      const after = new Promise((done) => { open = done; });
+      return { after, open };
+    },
+  };
+  await context.route(`${GOOGLE}**`, async (route) => {
+    const request = route.request();
+    const headers = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+    const reply = (status, body) => route.fulfill({ status, headers, body: JSON.stringify(body) }).catch(() => {});
+    if (request.url().includes('/models?')) {
+      google.requests.push({ check: true, key: request.headers()['x-goog-api-key'] });
+      return reply(request.headers()['x-goog-api-key'] === KEY ? 200 : 400,
+        request.headers()['x-goog-api-key'] === KEY ? { models: [] } : { error: { details: [{ reason: 'API_KEY_INVALID' }] } });
+    }
+    google.requests.push({ url: request.url(), key: request.headers()['x-goog-api-key'], body: request.postDataJSON() });
+    let answer = google.answers.length > 1 ? google.answers.shift() : google.answers[0];
+    if (answer?.after) {
+      await answer.after;
+      answer = answer.value;
+    }
+    if (answer === 400) return reply(400, { error: { details: [{ reason: 'API_KEY_INVALID' }] } });
+    if (typeof answer === 'number') return reply(answer, { error: { code: answer, message: 'invented' } });
+    return reply(200, generated(answer));
+  });
+  return google;
+}
+
 /** A fresh profile with a server of its own and one page, which has loaded the app. */
-async function openApp({ device, serviceWorker = false }) {
+async function openApp({ device, serviceWorker = false, clock, ai = false }) {
   const server = await startServer();
   const context = await (await browser()).newContext({
     ...playwright.devices[device],
@@ -85,15 +140,19 @@ async function openApp({ device, serviceWorker = false }) {
     serviceWorkers: serviceWorker ? 'allow' : 'block',
   });
   context.setDefaultTimeout(8000);
+  const google = await fakeGoogle(context);
   await context.addInitScript(() => {
     window.__csp = [];
     document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   const page = await context.newPage();
+  if (clock) await page.clock.install({ time: new Date(clock) });
   const errors = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+    // The browser reports every refused or failed request itself; those to the fake Google are meant to fail.
+    if (message.type() === 'error' && !message.location().url.startsWith(GOOGLE)) errors.push(`console: ${message.text()}`);
+    if (message.text().includes(KEY)) errors.push('the key is in the console');
   });
 
   const app = {
@@ -101,6 +160,7 @@ async function openApp({ device, serviceWorker = false }) {
     page,
     context,
     server,
+    google,
     errors,
     heading: (name) => page.getByRole('heading', { name, level: 1, exact: true }),
     tabButton: (name) => page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name, exact: true }),
@@ -120,8 +180,37 @@ async function openApp({ device, serviceWorker = false }) {
       await app.heading(name).waitFor();
     },
   };
-  await app.load();
-  if (serviceWorker) await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  /** Resolves once a tap counts again after a change of screen. */
+  app.settle = () => new Promise((done) => setTimeout(done, 400));
+  app.button = (name) => page.getByRole('button', { name, exact: true });
+  /** The row of a meal in a list, by its name. */
+  app.meal = (name) => page.locator('.meal-row').filter({ has: page.getByText(name, { exact: true }) });
+  app.summary = () => page.locator('.summary').innerText();
+  app.enter = async (text) => {
+    await page.getByRole('textbox', { name: 'Was hast du gegessen?' }).fill(text);
+    await app.button('Eintragen').click();
+  };
+  /** Switches the AI on with the invented key, as stored by the settings. */
+  app.enableAi = async (key = KEY) => {
+    await app.db('putValue', 'ai', { on: true, key });
+    await app.reload();
+  };
+  /** Calls a function of db.js in the page. */
+  app.db = (name, ...args) => page.evaluate(async ([method, values]) => {
+    const db = await import(new URL('db.js', location.href).href);
+    return db[method](...values);
+  }, [name, args]);
+  try {
+    await app.load();
+    if (ai) await app.enableAi();
+    if (serviceWorker) await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  } catch (error) {
+    // Left open, they would keep the test file running for ever.
+    await context.close();
+    await server.close();
+    error.message += `\nErrors in the page:\n${errors.join('\n')}`;
+    throw error;
+  }
   return app;
 }
 

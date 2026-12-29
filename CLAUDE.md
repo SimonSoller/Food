@@ -43,6 +43,11 @@ Concept, rules and data formats: [plan.md](plan.md). Read the part you change; c
 Pure modules (no DOM, no storage; tested):
 
 - `nav.js` back navigation (history is passed in)
+- `nutrition.js` sums, plausible values, changes by hand; `foods.js` lookup in the food table (`data/foods.json`)
+- `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile
+- `quota.js` requests per day; `estimate.js` which meal is asked when, and whether an answer is still wanted
+- `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
+- `upkeep.js` reminder of a backup, old pictures
 
 Rest:
 
@@ -52,8 +57,10 @@ Rest:
 - `types.js` JSDoc typedefs (nothing imports it at runtime)
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
-- `ui/` views: `today`, `ideas`, `history`, `settings`
-- `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar)
+- `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`
+- `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
+  meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `estimate` (runs
+  the requests), `photos` (shrinking, file picker), `backup`, `share`, `number`
 
 Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
 Shared `ui/` modules never import views. Pure modules import only pure modules.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIMITS, MODELS, allowed, count, current, exhaust, nextReset, pacificDay } from '../quota.js';
+import { LIMITS, MODELS, allowed, count, current, exhaust, nextReset, pacificDay, uncount } from '../quota.js';
 
 process.env.TZ = 'Europe/Berlin';
 
@@ -65,4 +65,10 @@ test('after a 429 the model waits for the reset, the others go on', () => {
   assert.ok(allowed(after, 'helium', at('2027-01-06T09:00:00+01:00')));
   assert.equal(count(before, 'flashLite', now).flashLite, 1);
   assert.equal(before.flashLite, 0);
+});
+
+test('a request that never left is given back, on its own day only', () => {
+  const counted = count(null, 'flashLite', Date.parse('2027-01-05T12:00:00Z'));
+  assert.equal(uncount(counted, 'flashLite', counted.day).flashLite, 0);
+  assert.equal(uncount(counted, 'flashLite', '2027-01-04').flashLite, 1);
 });

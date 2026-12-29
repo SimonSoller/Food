@@ -1,14 +1,45 @@
 // The shapes of the data, as JSDoc typedefs for readers and editors. Nothing imports this file at runtime.
 // Use them as `/** @typedef {import('./types.js').State} State */`.
 
+/**
+ * @typedef {{ name: string, grams: number, kcal100: number | null, protein100: number | null,
+ *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai', unsure?: true }} Item
+ *   `grams` for one portion.
+ */
+
+/**
+ * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared', input: string,
+ *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
+ *   byHand: boolean, favorite: boolean, photo: string | null, exact?: true,
+ *   review?: { before: { name: string, items: Item[], portion: number }, reason: string } }} Meal
+ */
+
+/** @typedef {{ tries: number, at: number, error: string | null, redo?: boolean }} Job */
+
+/** @typedef {{ name: string, aliases: string[], group: 'protein' | 'veg' | 'side', kcal100: number,
+ *   protein100: number, carbs100: number, fat100: number }} Food */
+
+/** @typedef {{ goal: { kcal: number | null, protein: number | null, direction: 'lose' | 'keep' | 'gain' },
+ *   likes: string[], dislikes: string[], intolerances: string[], pantry: string[], dishes: object,
+ *   portions: object, shares: { breakfast: number, lunch: number, dinner: number } }} Profile */
+
 /** @typedef {'today' | 'ideas' | 'history' | 'settings'} Tab */
 /** @typedef {{ tab: Tab, detail: string | null }} View `detail` is the id of what is shown below a tab. */
 
 /**
  * @typedef {object} State
- * @property {{ id: string }[]} meals
+ * @property {Meal[]} meals replaced, never changed, as are the meals in it
  * @property {{ id: string }[]} dishes
  * @property {{ id: string }[]} prepared
+ * @property {Profile} profile
+ * @property {{ on: boolean, key: string }} ai
+ * @property {{ day: string, flashLite: number, helium: number, hydrogen: number, empty: string[] }} counter
+ * @property {Record<string, Job>} jobs what is known of asking about a meal, by meal id
+ * @property {{ kind: string, message: string } | null} aiError Google refused: nothing is asked by itself any more
+ * @property {number | null} lastBackup
+ * @property {number | null} snoozed when the reminder of a backup was put off
+ * @property {boolean} hinted whether it was said that the AI can be switched on
+ * @property {ReturnType<typeof import('./foods.js').createFoods>} foods the food table
  * @property {Tab} tab
  * @property {string | null} detail
  * @property {ServiceWorker | null} updateWaiting a new version, ready to take over
@@ -20,5 +51,15 @@
  * @property {ReturnType<typeof import('./nav.js').createNav>} nav
  * @property {() => void} render
  * @property {(promise: Promise<unknown>) => Promise<boolean>} write shows a failure; false if it failed
+ * @property {(name: string, value: unknown) => Promise<boolean>} put replaces and stores a value of the state
+ * @property {(meal: Meal) => void} saveMeal new or changed
+ * @property {(id: string) => void} removeMeal
+ * @property {(id: string) => void} deleteMeal with „Rückgängig“
+ * @property {(id: string) => void} estimateAgain
+ * @property {(id: string) => void} keepValues gives up a new estimate
+ * @property {(ai: { on: boolean, key: string }) => void} saveAi
+ * @property {(data: object) => Promise<boolean>} replaceAll restores a backup
+ * @property {() => Promise<boolean>} deleteAll
+ * @property {(text: string) => void} announce to screen readers
  * @property {() => void} installUpdate
  */

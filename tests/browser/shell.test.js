@@ -106,6 +106,6 @@ onBoth('the database food has its stores and keeps records', async (app) => {
     return { kept, after: await db.getAll('meals'), stores };
   });
   assert.deepEqual(found, {
-    kept: [[{ id: 'm1', name: 'Test' }], 7, null], after: [], stores: ['dishes', 'kv', 'meals', 'prepared'],
+    kept: [[{ id: 'm1', name: 'Test' }], 7, null], after: [], stores: ['dishes', 'kv', 'meals', 'photos', 'prepared'],
   });
 });

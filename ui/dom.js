@@ -1,4 +1,6 @@
-// Small DOM helpers: element builder, in-place patching, the toast and the error banner.
+// Small DOM helpers: element builder, in-place patching, dialogs, the toast and the error banner.
+import { animate, reducedMotion } from './motion.js';
+import { parseNumber } from './number.js';
 
 const EVENTS = ['click', 'input', 'change', 'focus', 'blur', 'pointerdown', 'pointermove', 'toggle'];
 
@@ -77,8 +79,121 @@ function syncValue(prev, next) {
   const value = next._value;
   const changed = prev._value !== value;
   prev._value = value;
+  if (prev.value === value) return;
+  if (document.activeElement !== prev) { prev.value = value; return; }
   // The focused field keeps what the user typed unless the stored value moved away from it.
-  if (prev.value !== value && (changed || document.activeElement !== prev)) prev.value = value;
+  if (!changed) return;
+  if (prev.inputMode && parseNumber(prev.value) === parseNumber(value)) return;
+  prev.value = value;
+}
+
+/** Shows a modal dialog, at the lower edge as a `sheet`. Once closed it leaves the page by itself. */
+function present(el, sheet) {
+  if (sheet) el.classList.add('sheet');
+  let beside = false;
+  // The backdrop belongs to the dialog: only the place tells a tap beside it apart.
+  const outside = ({ clientX, clientY }) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    return clientX < left || clientX > right || clientY < top || clientY > bottom;
+  };
+  el.addEventListener('pointerdown', (e) => { beside = e.target === el && outside(e); });
+  el.addEventListener('click', (e) => {
+    if (beside && sheet && e.target === el && outside(e)) el.close();
+    beside = false;
+  });
+  el.close = () => {
+    if (!el.open) return;
+    HTMLDialogElement.prototype.close.call(el);
+    leave(el);
+  };
+  el.addEventListener('close', () => leave(el)); // the Escape key closes without close()
+  document.body.append(el);
+  el.showModal();
+}
+
+// The dialog is closed at once. For the animation it stays as a picture that nothing can find or touch.
+function leave(el) {
+  if (!el.isConnected || el.classList.contains('leaving')) return;
+  if (reducedMotion()) {
+    el.remove();
+    return;
+  }
+  el.classList.add('leaving');
+  el.setAttribute('inert', '');
+  el.setAttribute('aria-hidden', 'true');
+  el.removeAttribute('aria-labelledby');
+  for (const node of el.querySelectorAll('[id]')) node.removeAttribute('id'); // the next dialog uses them
+  if (el.contains(document.activeElement)) document.activeElement.blur();
+  const animation = animate(el, [
+    { transform: 'none', opacity: 1 },
+    { transform: el.classList.contains('sheet') ? 'translateY(calc(100% + 8px))' : 'translateY(12px)', opacity: 0 },
+  ], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+  const gone = () => el.remove();
+  if (!animation) {
+    gone();
+    return;
+  }
+  animation.onfinish = gone;
+  animation.oncancel = gone;
+  setTimeout(gone, 500); // in case it never finishes
+}
+
+/**
+ * A question or a short message.
+ * @param {{ title: string, text?: string, items?: string[], ok?: string | null, cancel?: string,
+ *   danger?: boolean }} options `ok: null` leaves only `cancel`
+ * @returns {Promise<boolean>} whether `ok` was tapped
+ */
+export function dialog({ title, text, items, ok = 'OK', cancel = 'Abbrechen', danger = false }) {
+  return new Promise((resolve) => {
+    let result = false;
+    const confirm = ok && h('button', {
+      type: 'button',
+      class: `btn ${danger ? 'danger' : 'primary'}`,
+      disabled: danger,
+      onclick: () => { result = true; el.close(); },
+    }, ok);
+    const el = h('dialog', { 'aria-labelledby': 'dialog-title' },
+      h('h2', { id: 'dialog-title' }, title),
+      text && h('p', null, text),
+      items && h('ul', null, items.map((item) => h('li', null, item))),
+      h('div', { class: 'dialog-actions' },
+        h('button', { type: 'button', class: 'btn cancel', onclick: () => el.close() }, cancel),
+        confirm));
+    el.addEventListener('close', () => resolve(result));
+    present(el, true);
+    // The second tap of a double tap on the button that opened this dialog must not confirm it.
+    if (danger) setTimeout(() => { confirm.disabled = false; }, 700);
+  });
+}
+
+/**
+ * A dialog whose content changes while it is open. `draw(sheet)` returns its nodes, which are patched in on every
+ * `sheet.redraw()`.
+ * @param {string} title
+ * @param {(sheet: { redraw: () => void, close: () => void }) => Node[]} draw
+ * @param {{ fields?: boolean }} [options] with fields it stands at the top, where the keyboard does not cover it
+ */
+export function openSheet(title, draw, { fields = false } = {}) {
+  const body = h('div', { class: 'sheet-body' });
+  const el = h('dialog', { 'aria-labelledby': 'dialog-title', class: fields ? 'form' : '' },
+    h('h2', { id: 'dialog-title', tabindex: '-1', autofocus: true }, title),
+    body);
+  const sheet = {
+    redraw: () => patch(body, draw(sheet).filter(Boolean)),
+    close: () => el.close(),
+  };
+  sheet.redraw();
+  present(el, !fields);
+  return sheet;
+}
+
+/** For the back gesture: closes the topmost dialog. False without one. */
+export function dismissDialog() {
+  const open = [...document.querySelectorAll('dialog[open]')].at(-1);
+  if (!open) return false;
+  open.close();
+  return true;
 }
 
 export function showError(message, error) {
@@ -125,4 +240,9 @@ export function toast(message, action) {
   box.classList.add('visible');
   box.classList.toggle('actionable', !!action);
   toastTimer = setTimeout(hideToast, action ? 6000 : 3000);
+}
+
+/** Takes away a toast whose action no longer fits what has happened since. */
+export function dropToastAction() {
+  if (document.getElementById('toast').classList.contains('actionable')) hideToast();
 }

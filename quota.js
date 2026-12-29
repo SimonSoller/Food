@@ -43,6 +43,11 @@ export function count(counter, kind, now) {
   return { ...today, [kind]: today[kind] + 1 };
 }
 
+/** Gives back a request counted on `day` that certainly never reached Google. */
+export function uncount(counter, kind, day) {
+  return counter?.day === day ? { ...counter, [kind]: Math.max(0, counter[kind] - 1) } : counter;
+}
+
 /** After a 429: no further request for this model until the reset. */
 export function exhaust(counter, kind, now) {
   const today = current(counter, now);
