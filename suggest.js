@@ -1,6 +1,6 @@
 // Which dishes to suggest, without AI (plan.md, chapters 5 and 6).
 import { addDays, dayKey } from './days.js';
-import { normalize } from './foods.js';
+import { excluded, stem, stems } from './diet.js';
 import { sums } from './nutrition.js';
 
 // Points per criterion.
@@ -25,90 +25,7 @@ const SHOWN = 3;
 const IDEAS_WANTED = 5;
 const MUCH_PROTEIN = 20;
 
-/* Words ------------------------------------------------------------------------------------------------------ */
-
-// Umlauts become the plain vowel, so that Nuss also finds Nüsse.
-const words = (text) => normalize(String(text).toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u'))
-  .split(' ').filter(Boolean);
-
-// Cuts plural endings; what is left is still a part of the word.
-function stem(word) {
-  if (word === 'eier') return 'ei';
-  let result = word;
-  if (result.length > 4 && /(e|el|er)n$/.test(result)) result = result.slice(0, -1);
-  if (result.length > 4 && result.endsWith('e')) result = result.slice(0, -1);
-  return /[pw]s$/.test(result) ? result.slice(0, -1) : result;
-}
-
-const stems = (text) => words(text).map(stem);
-
-/* Exclusions ------------------------------------------------------------------------------------------------- */
-
-// Words that contain a term by chance.
-const FALSE_FRIENDS = {
-  nuss: /muskatnuss|butternuss/,
-  reis: /preisel/,
-  eis: /reis|preis/,
-  lauch: /knoblauch/,
-  wein: /schwein/,
-  rind: /(zimt|brot|kase)rinde/,
-  ei: /brei$|salbei$/,
-};
-
-const NOT_DAIRY = /^(kokos|soja|hafer|mandel|reis|cashew)(milch|sahne|joghurt|drink|cream)|butter(nuss|bohne|pilz)|(erdnuss|kakao)butter/;
-
-const EGG = 'ei eigelb eiweiss eidotter eischnee mayonnaise majonase remoulade aioli';
-const FISH = 'fisch lachs kabeljau forelle hering sardine sardelle anchovi makrele dorsch zander scholle pangasius '
-  + 'matjes surimi barsch wels aal';
-const NUTS = 'nuss mandel cashew pistazie pekan macadamia marzipan nougat pesto';
-const DAIRY = 'milch laktose kase quark sahne joghurt butter skyr feta mozzarella parmesan gouda emmentaler ricotta '
-  + 'mascarpone schmand fraiche kefir molke pesto';
-const GLUTEN = 'weizen nudel spaghetti penne pasta lasagne gnocchi brot mehl couscous bulgur toast seitan dinkel roggen '
-  + 'gerste griess semmel tortilla wrap sojasosse';
-const PORK = 'schwein speck schinken salami bacon mett kassler wurst hackfleisch pancetta chorizo prosciutto guanciale '
-  + 'gelatine';
-const BEEF = 'rind hackfleisch rumpsteak roastbeef beef tafelspitz';
-const CHICKEN = 'huhn hahnchen hendl poulet chicken geflugel';
-
-// A term that names a kind of food stands for all of these.
-const GROUPS = [
-  { terms: 'pilz', members: 'pilz champignon pfifferling shiitake morchel egerling' },
-  { terms: 'fisch', members: FISH },
-  { terms: 'meeresfruchte', members: 'meeresfrucht garnele shrimp krabbe muschel tintenfisch calamari hummer krebs scampi' },
-  { terms: 'nuss', members: NUTS },
-  { terms: 'milch milchprodukte laktose', members: DAIRY, not: NOT_DAIRY },
-  { terms: 'kase', members: 'kase feta mozzarella parmesan gouda emmentaler ricotta mascarpone' },
-  { terms: 'gluten weizen', members: GLUTEN, not: /(reis|glas)nudel|(reis|mais|mandel|kokos|kartoffel)mehl|buchweizen|maistortilla|johannisbrot/ },
-  { terms: 'ei', members: EGG },
-  { terms: 'soja', members: 'soja tofu edamame tempeh miso' },
-  { terms: 'schwein', members: PORK, not: /rinderhack|gehackt/ },
-  { terms: 'rind', members: BEEF, not: /gehackt/ },
-  { terms: 'fleisch', members: `fleisch lamm kalb steak gulasch ente pute hack ${PORK} ${BEEF} ${CHICKEN}`, not: /fruchtfleisch|gehackt|studenten|polenta/ },
-  { terms: 'huhn hahnchen geflugel', members: CHICKEN },
-].map(({ terms, members, not }) => ({ terms: stems(terms), members: [...new Set(stems(members))], not }));
-
-// Short stems are only found at the start or the end of a word: „Ei“ is not in „Reis“ or „Fleisch“.
-function contains(word, part) {
-  if (FALSE_FRIENDS[part]?.test(word)) return false;
-  if (part === 'ei') return /^(ei$|eier|eigelb|eiweiss|eidotter|eischnee)|(ei|eier)$/.test(word);
-  if (part.length > 3) return word.includes(part);
-  return new RegExp(`${part}(e|n|en|er|s)?$`).test(word);
-}
-
-function hits(nameWords, term) {
-  const wanted = stems(term);
-  if (!wanted.length) return false;
-  const group = wanted.length === 1 ? GROUPS.find((g) => g.terms.includes(wanted[0])) : null;
-  if (!group) return wanted.every((part) => nameWords.some((word) => contains(word, part)));
-  return nameWords.some((word) => !group.not?.test(word)
-    && [wanted[0], ...group.members].some((part) => contains(word, part)));
-}
-
-/** Whether a dish has something the user does not eat, by its name or an ingredient. */
-export function excluded(dish, terms) {
-  const names = [dish.name, ...dish.items.map((item) => item.name)].map(words);
-  return terms.some((term) => names.some((name) => hits(name, term)));
-}
+export { excluded };
 
 /* What is there ---------------------------------------------------------------------------------------------- */
 

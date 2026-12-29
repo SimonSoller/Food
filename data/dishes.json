@@ -1,0 +1,534 @@
+{
+  "dishes": [
+    {
+      "id": "starter-chili",
+      "name": "Chili con Carne",
+      "minutes": 45,
+      "reheats": true,
+      "items": [
+        { "name": "Rinderhackfleisch, roh", "grams": 125 },
+        { "name": "Kidneybohnen, Dose", "grams": 100 },
+        { "name": "Mais, Dose", "grams": 50 },
+        { "name": "Tomaten, Dose", "grams": 200 },
+        { "name": "Paprika, rot", "grams": 80 },
+        { "name": "Zwiebel", "grams": 60 },
+        { "name": "Knoblauch", "grams": 5 },
+        { "name": "Tomatenmark", "grams": 15 },
+        { "name": "Rapsöl", "grams": 5 },
+        { "name": "Reis, roh", "grams": 55 }
+      ],
+      "steps": [
+        "Schneide Zwiebel, Knoblauch und Paprika klein und spüle die Bohnen ab.",
+        "Brate das Hackfleisch im heißen Öl bei starker Hitze krümelig, bis nichts mehr rosa ist.",
+        "Brate Zwiebel, Knoblauch, Paprika und Tomatenmark kurz mit.",
+        "Gib Tomaten, Bohnen und Mais dazu und würze mit Salz, Kreuzkümmel und Chili.",
+        "Lass alles zugedeckt 25 Minuten bei kleiner Hitze köcheln.",
+        "Koche währenddessen den Reis nach Packung.",
+        "Zum Aufheben Reis und Rest rasch abkühlen, sofort in den Kühlschrank und später richtig heiß machen."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-linseneintopf",
+      "name": "Linseneintopf",
+      "minutes": 50,
+      "reheats": true,
+      "items": [
+        { "name": "Linsen, trocken", "grams": 80 },
+        { "name": "Kartoffeln, roh", "grams": 200 },
+        { "name": "Karotte", "grams": 80 },
+        { "name": "Knollensellerie", "grams": 50 },
+        { "name": "Lauch", "grams": 60 },
+        { "name": "Zwiebel", "grams": 40 },
+        { "name": "Rapsöl", "grams": 10 }
+      ],
+      "steps": [
+        "Schneide Gemüse und Kartoffeln in kleine Würfel und spüle die Linsen ab.",
+        "Dünste die Zwiebel im Öl bei mittlerer Hitze glasig.",
+        "Gib die Linsen und Gemüsebrühe dazu und koche alles 15 Minuten bei kleiner Hitze.",
+        "Gib Kartoffeln und Gemüse dazu und koche weitere 20 Minuten, bis alles weich ist.",
+        "Schmecke mit Salz, Pfeffer und etwas Essig ab."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-kichererbsen-curry",
+      "name": "Kichererbsen-Curry mit Spinat",
+      "minutes": 35,
+      "reheats": true,
+      "items": [
+        { "name": "Kichererbsen, Dose", "grams": 200 },
+        { "name": "Kokosmilch", "grams": 80 },
+        { "name": "Spinat", "grams": 100 },
+        { "name": "Tomaten, Dose", "grams": 150 },
+        { "name": "Zwiebel", "grams": 60 },
+        { "name": "Knoblauch", "grams": 5 },
+        { "name": "Rapsöl", "grams": 5 },
+        { "name": "Reis, roh", "grams": 60 }
+      ],
+      "steps": [
+        "Koche den Reis nach Packung.",
+        "Dünste Zwiebel und Knoblauch im Öl bei mittlerer Hitze glasig und röste Currypulver kurz mit.",
+        "Gib Tomaten, Kokosmilch und abgespülte Kichererbsen dazu.",
+        "Lass alles 15 Minuten bei kleiner Hitze köcheln.",
+        "Rühre den Spinat unter, bis er zusammenfällt, und schmecke mit Salz ab.",
+        "Zum Aufheben Reis und Rest rasch abkühlen, sofort in den Kühlschrank und später richtig heiß machen."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-haehnchen-curry",
+      "name": "Hähnchen-Curry mit Gemüse",
+      "minutes": 35,
+      "reheats": true,
+      "items": [
+        { "name": "Hähnchenbrust, roh", "grams": 150 },
+        { "name": "Paprika, rot", "grams": 100 },
+        { "name": "Zucchini", "grams": 100 },
+        { "name": "Zwiebel", "grams": 50 },
+        { "name": "Kokosmilch", "grams": 100 },
+        { "name": "Rapsöl", "grams": 5 },
+        { "name": "Reis, roh", "grams": 65 }
+      ],
+      "steps": [
+        "Koche den Reis nach Packung.",
+        "Schneide Gemüse und Fleisch in Stücke, das Fleisch auf einem eigenen Brett.",
+        "Brate das Fleisch im heißen Öl rundum an.",
+        "Gib Zwiebel, Paprika, Zucchini und Currypulver dazu und brate alles kurz mit.",
+        "Gieße Kokosmilch und etwas Wasser an und koche 15 Minuten, bis das Fleisch innen ganz weiß ist.",
+        "Zum Aufheben Reis und Rest rasch abkühlen, sofort in den Kühlschrank und später richtig heiß machen."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-bolognese",
+      "name": "Spaghetti Bolognese",
+      "minutes": 45,
+      "reheats": true,
+      "items": [
+        { "name": "Rinderhackfleisch, roh", "grams": 100 },
+        { "name": "Tomaten, Dose", "grams": 200 },
+        { "name": "Karotte", "grams": 50 },
+        { "name": "Zwiebel", "grams": 50 },
+        { "name": "Knollensellerie", "grams": 30 },
+        { "name": "Tomatenmark", "grams": 15 },
+        { "name": "Olivenöl", "grams": 5 },
+        { "name": "Nudeln, roh", "grams": 90 }
+      ],
+      "steps": [
+        "Schneide Zwiebel, Karotte und Sellerie sehr fein.",
+        "Brate das Hackfleisch im heißen Öl krümelig, bis es ganz durchgebraten ist.",
+        "Brate Gemüse und Tomatenmark kurz mit.",
+        "Gib die Tomaten dazu, würze mit Salz, Pfeffer und Oregano und lass 25 Minuten leise köcheln.",
+        "Koche die Nudeln in Salzwasser nach Packung und gib die Soße darüber."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-rindergulasch",
+      "name": "Rindergulasch mit Kartoffeln",
+      "minutes": 150,
+      "reheats": true,
+      "items": [
+        { "name": "Rindergulasch, roh", "grams": 150 },
+        { "name": "Zwiebel", "grams": 120 },
+        { "name": "Paprika, rot", "grams": 80 },
+        { "name": "Tomatenmark", "grams": 15 },
+        { "name": "Rapsöl", "grams": 10 },
+        { "name": "Kartoffeln, roh", "grams": 300 }
+      ],
+      "steps": [
+        "Brate das Fleisch portionsweise im heißen Öl kräftig an und nimm es heraus.",
+        "Brate die Zwiebeln bei mittlerer Hitze goldbraun und röste Tomatenmark und Paprikapulver kurz mit.",
+        "Gib Fleisch und Wasser dazu und schmore es zugedeckt 90 Minuten bei kleiner Hitze.",
+        "Gib die Paprikastücke dazu und schmore weitere 30 Minuten, bis das Fleisch zart ist.",
+        "Koche die Kartoffeln in Salzwasser 20 Minuten und serviere sie zum Gulasch."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-rote-linsensuppe",
+      "name": "Rote Linsensuppe mit Brot",
+      "minutes": 30,
+      "reheats": true,
+      "items": [
+        { "name": "Rote Linsen, trocken", "grams": 70 },
+        { "name": "Karotte", "grams": 100 },
+        { "name": "Zwiebel", "grams": 50 },
+        { "name": "Tomaten, Dose", "grams": 150 },
+        { "name": "Olivenöl", "grams": 10 },
+        { "name": "Vollkornbrot", "grams": 80 }
+      ],
+      "steps": [
+        "Schneide Zwiebel und Karotten klein.",
+        "Dünste beides im Öl bei mittlerer Hitze an und röste Kreuzkümmel kurz mit.",
+        "Gib Linsen, Tomaten und Gemüsebrühe dazu.",
+        "Koche alles 15 Minuten bei kleiner Hitze, bis die Linsen zerfallen.",
+        "Püriere die Suppe nach Geschmack und iss das Brot dazu."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-haehnchen-eintopf",
+      "name": "Hähnchen-Gemüse-Eintopf",
+      "minutes": 50,
+      "reheats": true,
+      "items": [
+        { "name": "Hähnchenbrust, roh", "grams": 150 },
+        { "name": "Kartoffeln, roh", "grams": 250 },
+        { "name": "Karotte", "grams": 100 },
+        { "name": "Lauch", "grams": 80 },
+        { "name": "Knollensellerie", "grams": 50 },
+        { "name": "Rapsöl", "grams": 10 }
+      ],
+      "steps": [
+        "Schneide Gemüse und Kartoffeln in Würfel.",
+        "Schneide das Fleisch auf einem eigenen Brett in Stücke und brate es im Öl kurz an.",
+        "Gib das Gemüse dazu und dünste es 5 Minuten mit.",
+        "Gieße Gemüsebrühe an und gib die Kartoffeln dazu.",
+        "Koche alles 25 Minuten bei mittlerer Hitze, bis das Fleisch ganz durchgegart ist.",
+        "Schmecke mit Salz, Pfeffer und Petersilie ab."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-puten-reispfanne",
+      "name": "Puten-Reispfanne mit Gemüse",
+      "minutes": 35,
+      "reheats": true,
+      "items": [
+        { "name": "Putenbrust, roh", "grams": 150 },
+        { "name": "Reis, roh", "grams": 70 },
+        { "name": "Paprika, rot", "grams": 100 },
+        { "name": "Zucchini", "grams": 100 },
+        { "name": "Erbsen, tiefgekühlt", "grams": 60 },
+        { "name": "Rapsöl", "grams": 10 }
+      ],
+      "steps": [
+        "Koche den Reis nach Packung.",
+        "Schneide das Gemüse klein und das Fleisch auf einem eigenen Brett in Streifen.",
+        "Brate das Fleisch im heißen Öl, bis es innen nicht mehr rosa ist.",
+        "Gib Paprika, Zucchini und Erbsen dazu und brate alles 7 Minuten bei mittlerer Hitze.",
+        "Mische den Reis unter und würze mit Salz und Paprikapulver.",
+        "Zum Aufheben Reis und Rest rasch abkühlen, sofort in den Kühlschrank und später richtig heiß machen."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-haehnchen-wrap",
+      "name": "Hähnchen-Wraps",
+      "minutes": 20,
+      "reheats": false,
+      "items": [
+        { "name": "Weizentortilla", "grams": 125 },
+        { "name": "Hähnchenbrust, roh", "grams": 120 },
+        { "name": "Eisbergsalat", "grams": 50 },
+        { "name": "Tomate", "grams": 80 },
+        { "name": "Paprika, rot", "grams": 50 },
+        { "name": "Joghurt 1,5 %", "grams": 60 },
+        { "name": "Rapsöl", "grams": 5 }
+      ],
+      "steps": [
+        "Schneide das Fleisch in dünne Streifen und wasche danach Brett, Messer und Hände.",
+        "Brate das Fleisch im heißen Öl 6 bis 8 Minuten, bis es ganz durchgegart ist.",
+        "Schneide Salat und Gemüse auf einem sauberen Brett und würze den Joghurt mit Salz und Pfeffer.",
+        "Erwärme die Tortillas kurz in der Pfanne ohne Fett.",
+        "Bestreiche sie mit Joghurt, fülle sie und rolle sie fest auf."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-schnitzel",
+      "name": "Schnitzel mit Kartoffeln und Gurkensalat",
+      "minutes": 45,
+      "reheats": false,
+      "items": [
+        { "name": "Schweineschnitzel, roh", "grams": 150 },
+        { "name": "Weizenmehl, Type 405", "grams": 10 },
+        { "name": "Ei, roh", "grams": 30 },
+        { "name": "Paniermehl", "grams": 30 },
+        { "name": "Rapsöl", "grams": 15 },
+        { "name": "Kartoffeln, roh", "grams": 250 },
+        { "name": "Gurke", "grams": 150 },
+        { "name": "Joghurt 1,5 %", "grams": 50 }
+      ],
+      "steps": [
+        "Koche die Kartoffeln in Salzwasser 20 Minuten.",
+        "Hoble die Gurke und mische sie mit Joghurt, Essig, Salz und Dill.",
+        "Klopfe das Fleisch flach, salze es und wende es in Mehl, verquirltem Ei und Paniermehl.",
+        "Brate das Schnitzel im Öl bei mittlerer Hitze je Seite 3 bis 4 Minuten, bis es goldbraun und durch ist.",
+        "Lass es kurz auf Küchenpapier abtropfen und serviere alles zusammen."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-bauernfruehstueck",
+      "name": "Bauernfrühstück",
+      "minutes": 25,
+      "reheats": false,
+      "items": [
+        { "name": "Kartoffeln, gekocht", "grams": 300 },
+        { "name": "Ei, roh", "grams": 120 },
+        { "name": "Kochschinken", "grams": 60 },
+        { "name": "Zwiebel", "grams": 60 },
+        { "name": "Rapsöl", "grams": 10 },
+        { "name": "Gurke", "grams": 80 }
+      ],
+      "steps": [
+        "Schneide die gekochten Kartoffeln in Scheiben, Zwiebel und Schinken in Würfel.",
+        "Brate die Kartoffeln im Öl bei mittlerer Hitze 10 Minuten goldbraun.",
+        "Gib Zwiebel und Schinken dazu und brate alles 4 Minuten weiter.",
+        "Gieße die verquirlten Eier darüber und lass sie bei kleiner Hitze ganz stocken.",
+        "Würze mit Salz und Pfeffer und iss die Gurke dazu."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-thunfisch-nudeln",
+      "name": "Nudeln mit Thunfisch und Tomatensoße",
+      "minutes": 20,
+      "reheats": false,
+      "items": [
+        { "name": "Nudeln, roh", "grams": 90 },
+        { "name": "Thunfisch im eigenen Saft", "grams": 100 },
+        { "name": "Tomaten, Dose", "grams": 200 },
+        { "name": "Zwiebel", "grams": 40 },
+        { "name": "Knoblauch", "grams": 4 },
+        { "name": "Olivenöl", "grams": 10 }
+      ],
+      "steps": [
+        "Koche die Nudeln in Salzwasser nach Packung.",
+        "Dünste Zwiebel und Knoblauch im Öl bei mittlerer Hitze glasig.",
+        "Gib die Tomaten dazu und lass sie 10 Minuten köcheln.",
+        "Hebe den abgetropften Thunfisch unter, mach ihn heiß und würze mit Salz, Pfeffer und Oregano.",
+        "Mische die Nudeln unter die Soße."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-lachs-kartoffeln",
+      "name": "Lachs mit Kartoffeln und Brokkoli",
+      "minutes": 30,
+      "reheats": false,
+      "items": [
+        { "name": "Lachs, roh", "grams": 140 },
+        { "name": "Kartoffeln, roh", "grams": 250 },
+        { "name": "Brokkoli", "grams": 200 },
+        { "name": "Rapsöl", "grams": 5 }
+      ],
+      "steps": [
+        "Koche die Kartoffeln in Salzwasser 20 Minuten.",
+        "Gare den Brokkoli in wenig Salzwasser zugedeckt 8 Minuten.",
+        "Brate den Lachs im Öl bei mittlerer Hitze je Seite 3 bis 4 Minuten, bis er innen nicht mehr glasig ist.",
+        "Würze mit Salz, Pfeffer und etwas Zitronensaft."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-seelachs-reis",
+      "name": "Seelachs mit Gemüse und Reis",
+      "minutes": 25,
+      "reheats": false,
+      "items": [
+        { "name": "Seelachs, roh", "grams": 160 },
+        { "name": "Reis, roh", "grams": 65 },
+        { "name": "Paprika, rot", "grams": 100 },
+        { "name": "Zucchini", "grams": 150 },
+        { "name": "Zwiebel", "grams": 40 },
+        { "name": "Rapsöl", "grams": 10 }
+      ],
+      "steps": [
+        "Koche den Reis nach Packung.",
+        "Schneide das Gemüse klein und brate es in der Hälfte vom Öl 8 Minuten bei mittlerer Hitze.",
+        "Tupfe den Fisch trocken und salze ihn.",
+        "Brate ihn im restlichen Öl je Seite 3 Minuten, bis er innen nicht mehr glasig ist.",
+        "Schmecke mit Pfeffer und Zitronensaft ab und serviere alles zusammen."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-ofengemuese-feta",
+      "name": "Ofengemüse mit Feta",
+      "minutes": 45,
+      "reheats": false,
+      "items": [
+        { "name": "Feta", "grams": 100 },
+        { "name": "Kartoffeln, roh", "grams": 300 },
+        { "name": "Paprika, rot", "grams": 100 },
+        { "name": "Zucchini", "grams": 150 },
+        { "name": "Zwiebel", "grams": 60 },
+        { "name": "Olivenöl", "grams": 10 }
+      ],
+      "steps": [
+        "Heize den Ofen auf 200 Grad vor.",
+        "Schneide Kartoffeln in kleine Spalten und das Gemüse in Stücke.",
+        "Mische die Kartoffeln auf dem Blech mit Öl, Salz und Kräutern und backe sie 15 Minuten.",
+        "Gib das Gemüse dazu, zerbrösele den Feta darüber und backe weitere 20 Minuten."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-tofu-pfanne",
+      "name": "Tofu-Gemüse-Pfanne mit Reis",
+      "minutes": 35,
+      "reheats": false,
+      "items": [
+        { "name": "Tofu", "grams": 180 },
+        { "name": "Brokkoli", "grams": 150 },
+        { "name": "Paprika, rot", "grams": 80 },
+        { "name": "Karotte", "grams": 60 },
+        { "name": "Sojasoße", "grams": 15 },
+        { "name": "Rapsöl", "grams": 10 },
+        { "name": "Reis, roh", "grams": 60 }
+      ],
+      "steps": [
+        "Koche den Reis nach Packung.",
+        "Drücke den Tofu trocken, würfle ihn und schneide das Gemüse klein.",
+        "Brate den Tofu im heißen Öl goldbraun und nimm ihn heraus.",
+        "Brate das Gemüse 7 Minuten bei starker Hitze, bis es bissfest ist.",
+        "Gib Tofu und Sojasoße dazu, mach alles heiß und serviere es mit dem Reis."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-couscous-salat",
+      "name": "Couscous-Salat mit Kichererbsen und Feta",
+      "minutes": 15,
+      "reheats": false,
+      "items": [
+        { "name": "Couscous, roh", "grams": 70 },
+        { "name": "Kichererbsen, Dose", "grams": 100 },
+        { "name": "Feta", "grams": 50 },
+        { "name": "Gurke", "grams": 100 },
+        { "name": "Tomate", "grams": 100 },
+        { "name": "Paprika, gelb", "grams": 60 },
+        { "name": "Olivenöl", "grams": 10 }
+      ],
+      "steps": [
+        "Übergieße den Couscous mit kochendem Salzwasser und lass ihn 5 Minuten zugedeckt quellen.",
+        "Schneide das Gemüse klein und spüle die Kichererbsen ab.",
+        "Lockere den Couscous mit einer Gabel und mische Öl und Zitronensaft unter.",
+        "Hebe Gemüse und Kichererbsen unter, würze und bröckle den Feta darüber."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-kartoffeln-quark",
+      "name": "Pellkartoffeln mit Kräuterquark",
+      "minutes": 35,
+      "reheats": false,
+      "items": [
+        { "name": "Kartoffeln, roh", "grams": 350 },
+        { "name": "Magerquark", "grams": 250 },
+        { "name": "Leinöl", "grams": 10 },
+        { "name": "Gurke", "grams": 100 },
+        { "name": "Radieschen", "grams": 60 }
+      ],
+      "steps": [
+        "Koche die Kartoffeln mit Schale in Salzwasser 25 Minuten.",
+        "Rühre den Quark mit etwas Wasser, Salz, Pfeffer und frischen Kräutern glatt.",
+        "Schneide Gurke und Radieschen klein.",
+        "Träufle das Leinöl über den Quark und iss alles zusammen."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-spinat-spiegelei",
+      "name": "Spinat mit Spiegelei und Kartoffeln",
+      "minutes": 30,
+      "reheats": false,
+      "items": [
+        { "name": "Ei, roh", "grams": 150 },
+        { "name": "Spinat, tiefgekühlt", "grams": 250 },
+        { "name": "Kartoffeln, roh", "grams": 300 },
+        { "name": "Zwiebel", "grams": 40 },
+        { "name": "Rapsöl", "grams": 10 }
+      ],
+      "steps": [
+        "Koche die Kartoffeln in Salzwasser 20 Minuten.",
+        "Dünste die Zwiebel in etwas Öl an und erhitze darin den Spinat bei mittlerer Hitze 10 Minuten.",
+        "Würze den Spinat mit Salz, Pfeffer und Muskat.",
+        "Brate die Eier im restlichen Öl bei mittlerer Hitze, bis das Eiweiß fest ist.",
+        "Richte alles zusammen an."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-ruehrei-brot",
+      "name": "Rührei mit Vollkornbrot und Tomate",
+      "minutes": 10,
+      "reheats": false,
+      "items": [
+        { "name": "Ei, roh", "grams": 150 },
+        { "name": "Butter", "grams": 8 },
+        { "name": "Vollkornbrot", "grams": 100 },
+        { "name": "Tomate", "grams": 120 }
+      ],
+      "steps": [
+        "Verquirle die Eier mit Salz und Pfeffer.",
+        "Lass die Butter in der Pfanne bei kleiner Hitze schmelzen.",
+        "Gieße die Eier hinein und rühre langsam 3 Minuten, bis sie gestockt sind.",
+        "Iss das Rührei mit Brot und Tomate."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-porridge",
+      "name": "Porridge mit Banane und Walnüssen",
+      "minutes": 10,
+      "reheats": false,
+      "items": [
+        { "name": "Haferflocken", "grams": 60 },
+        { "name": "Milch 1,5 %", "grams": 250 },
+        { "name": "Skyr", "grams": 100 },
+        { "name": "Banane", "grams": 100 },
+        { "name": "Walnüsse", "grams": 15 }
+      ],
+      "steps": [
+        "Koche die Haferflocken mit der Milch unter Rühren auf.",
+        "Lass sie 4 Minuten bei kleiner Hitze quellen.",
+        "Nimm den Topf vom Herd und rühre den Skyr unter.",
+        "Belege den Porridge mit Bananenscheiben und gehackten Walnüssen."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-overnight-oats",
+      "name": "Overnight Oats mit Heidelbeeren",
+      "minutes": 5,
+      "reheats": false,
+      "items": [
+        { "name": "Haferflocken", "grams": 50 },
+        { "name": "Skyr", "grams": 150 },
+        { "name": "Milch 1,5 %", "grams": 120 },
+        { "name": "Chiasamen", "grams": 10 },
+        { "name": "Heidelbeeren", "grams": 100 }
+      ],
+      "steps": [
+        "Verrühre Haferflocken, Skyr, Milch und Chiasamen in einem Glas.",
+        "Stelle es zugedeckt über Nacht in den Kühlschrank.",
+        "Gib am Morgen die Heidelbeeren darauf."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-quark-obst",
+      "name": "Quark mit Obst und Mandeln",
+      "minutes": 5,
+      "reheats": false,
+      "items": [
+        { "name": "Magerquark", "grams": 250 },
+        { "name": "Apfel", "grams": 120 },
+        { "name": "Banane", "grams": 80 },
+        { "name": "Mandeln", "grams": 20 },
+        { "name": "Honig", "grams": 10 }
+      ],
+      "steps": [
+        "Rühre den Quark mit etwas Wasser glatt.",
+        "Schneide Apfel und Banane in Stücke.",
+        "Gib Obst, gehackte Mandeln und Honig auf den Quark."
+      ],
+      "origin": "starter"
+    }
+  ]
+}

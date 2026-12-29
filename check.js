@@ -83,7 +83,11 @@ export function applyChecks(meals, sent, checks, resolve) {
     const { review, ...rest } = meal;
     result.updates.push({
       ...rest, items, state: 'checked',
-      ...(!silent && { review: { before: { name: meal.name, items: meal.items, portion: meal.portion }, reason } }),
+      // After a visible change the old assumption no longer holds; „Rückgängig“ brings it back.
+      ...(!silent && {
+        assumption: reason,
+        review: { before: { name: meal.name, items: meal.items, portion: meal.portion, assumption: meal.assumption }, reason },
+      }),
     });
     result[silent ? 'silent' : 'visible'] += 1;
   }

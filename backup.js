@@ -135,7 +135,10 @@ const mealRecord = record({
   favorite: boolean,
   photo: () => null,
   exact: mark,
-  review: optional(record({ before: record({ name: text(MAX_NAME), items, portion }), reason: text(MAX_TEXT) })),
+  review: optional(record({
+    before: record({ name: text(MAX_NAME), items, portion, assumption: optional(text(MAX_TEXT)) }),
+    reason: text(MAX_TEXT),
+  })),
 });
 
 const meal = (value, path, fail) => {

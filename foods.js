@@ -6,10 +6,32 @@ const ADJECTIVE = /^(roh|trocken|ungekocht|gekocht|gegart|hartgekocht|weichgekoc
 const STATES = { trocken: 'roh', ungekocht: 'roh', gegart: 'gekocht', hartgekocht: 'gekocht', weichgekocht: 'gekocht' };
 // Plurals that change more than the ending; also as the end of a compound (Walnüsse, Spiegeleier).
 const PLURALS = [['eiern', 'ei'], ['eier', 'ei'], ['aepfel', 'apfel'], ['nuesse', 'nuss'], ['wuerste', 'wurst'], ['saefte', 'saft'], ['kloesse', 'kloss']];
-// Words that add nothing when something else is left ("Joghurt natur", "Milch 1,5 % Fett").
-const FILLERS = new Set(['natur', 'pur', 'fett']);
-// In "Käse (Gouda)" the word outside the brackets only names the kind.
-const CATEGORIES = ['Käse', 'Fisch', 'Fleisch', 'Wurst', 'Brot', 'Obst', 'Gemüse', 'Nüsse'];
+// Stems of words that add nothing when something else is left ("Joghurt natur", "Vollkornbrot, Scheibe").
+const FILLERS = new Set(['natur', 'pur', 'fett', 'ganz', 'scheib', 'stueck', 'festkochend', 'mehligkochend']);
+// States that may be dropped where the table does not tell them apart. Any other state (dried, smoked, roasted …)
+// is another food. Raw ones leave the values as they are; cooked ones need expected calories that fit closely.
+const RAW_STATES = new Set(['roh', 'frisch']);
+const COOKED_STATES = new Set(['gekocht', 'gebraten', 'gebacken', 'gegrillt', 'geschmort']);
+const NEUTRAL_STATES = new Set(['gesalzen']);
+const OTHER_STATES = new Set(['geraeuchert', 'geroestet', 'getrocknet', 'gesuesst', 'ungesuesst']);
+const isState = (word) => [RAW_STATES, COOKED_STATES, NEUTRAL_STATES, OTHER_STATES].some((set) => set.has(word));
+const CLOSE_KCAL_DEVIATION = 0.15;
+const PERCENT = /^\s*\d+(?:[.,]\d+)?\s*%(?:\s*fett)?(?:\s*i\.?\s*tr\.?)?\s*$/i;
+// Commas except the decimal one, and brackets.
+const PARTS = /(?<!\d),|,(?!\d)|[()]/;
+// A part that only names the kind ("Käse, Gouda"), with what the other part then has to be.
+const CHEESE = /käse|gouda|edamer|emmentaler|gruyère|cheddar|tilsiter|parmesan|mozzarella|brie|camembert|feta|halloumi|gorgonzola|mascarpone|ricotta/i;
+const HEADINGS = {
+  Käse: (entry) => CHEESE.test(entry.name),
+  Fisch: (entry) => entry.group === 'protein' && !CHEESE.test(entry.name),
+  Fleisch: (entry) => entry.group === 'protein' && !CHEESE.test(entry.name),
+  Wurst: (entry) => entry.group === 'protein' && !CHEESE.test(entry.name),
+  Obst: (entry) => entry.group === 'side',
+  Gemüse: (entry) => entry.group === 'veg',
+  Nüsse: (entry) => entry.group === 'side',
+};
+// Shortest head noun, and least that a compound adds to it ("Dosentomaten" is a kind of "Tomaten").
+const MIN_HEAD = 3;
 // The state after the comma of a name ("Lachs, roh") also counts behind each alias ("Lachsfilet, roh").
 const STATE = /, (roh|trocken|gekocht|gebraten|gebacken|geschmort|geräuchert|getrocknet|tiefgekühlt|Dose|Glas)$/;
 // A match this far from the expected calories is another food or state (cocoa powder is not the drink): both limits
@@ -45,7 +67,13 @@ function stem(word) {
 // Stemmed words in a fixed order, so that "gekochter Reis" equals "Reis, gekocht".
 const keyOf = (words) => words.map(stem).sort().join(' ');
 const wordsOf = (text) => normalize(text).split(' ').filter(Boolean);
-const CATEGORY_KEYS = new Set(CATEGORIES.map((word) => keyOf(wordsOf(word))));
+const HEADING_KEYS = new Map(Object.entries(HEADINGS).map(([word, fits]) => [keyOf(wordsOf(word)), fits]));
+const stemsOf = (text) => wordsOf(text).map(stem);
+// The food itself: a name without state, filler and figures.
+const baseOf = (stems) => stems.filter((word) => !isState(word) && !FILLERS.has(word) && !/^\d+$/.test(word));
+const statesOf = (entry) => stemsOf(entry.name).filter(isState);
+const isKindOf = (words, head) => words.some((word) => head.some((end) => end.length >= MIN_HEAD
+  && word.length >= end.length + MIN_HEAD && word.endsWith(end)));
 
 const isFar = (kcal, hint) => Math.abs(kcal - hint) > MAX_KCAL_DIFFERENCE
   && Math.max(kcal, hint) > MAX_KCAL_FACTOR * Math.min(kcal, hint);
@@ -73,39 +101,119 @@ export function createFoods(entries) {
     entry, name: normalize(entry.name), aliases: entry.aliases.map(normalize),
   }));
 
-  // All entries a text may mean: the one with this name, else all that share this alias.
+  // Foods that the table tells apart by a state or by a percentage.
+  const stated = new Set();
+  const graded = new Set();
+  for (const entry of entries) {
+    const keys = [entry.name, ...entry.aliases].map((text) => keyOf(baseOf(stemsOf(text))));
+    if (statesOf(entry).length) keys.forEach((key) => stated.add(key));
+    if (entry.name.includes('%')) keys.forEach((key) => graded.add(key));
+  }
+
+  // All entries some words may mean: the one with this name, else all that share this alias.
   function lookup(words) {
     const key = keyOf(words);
     const named = names.get(key);
     return named ? [named] : aliases.get(key) ?? [];
   }
 
-  function candidates(text) {
+  function exact(words) {
+    const found = lookup(words);
+    if (found.length) return found;
+    const rest = words.filter((word) => !FILLERS.has(stem(word)));
+    return rest.length && rest.length < words.length ? lookup(rest) : [];
+  }
+
+  // Which of `found` is still meant with these states; `close`: only if the expected calories fit closely.
+  function inState(found, bases, states) {
+    let left = found;
+    let close = false;
+    for (const state of states) {
+      const same = left.filter((entry) => statesOf(entry).includes(state));
+      if (same.length) {
+        left = same;
+      } else if (RAW_STATES.has(state)) {
+        left = left.filter((entry) => !statesOf(entry).length);
+      } else {
+        const toldApart = bases.some((key) => stated.has(key)) || left.some((entry) => statesOf(entry).length);
+        if (toldApart || OTHER_STATES.has(state)) left = [];
+        else close ||= COOKED_STATES.has(state);
+      }
+    }
+    return { found: left, close };
+  }
+
+  // "Öl, Pflanzenöl", "Käse (Gouda)", "Nudeln (Penne), gekocht": every part has to name the same food.
+  function fromParts(text) {
+    const parts = [];
+    const states = [];
+    let percent = false;
+    for (const part of text.split(PARTS)) {
+      if (PERCENT.test(part)) {
+        percent = true;
+        continue;
+      }
+      const words = wordsOf(part);
+      let found = exact(words);
+      let stems = words.map(stem);
+      if (!found.length) {
+        const core = words.filter((word) => !isState(stem(word)) && !FILLERS.has(stem(word)));
+        states.push(...stems.filter(isState));
+        if (!core.length) continue;
+        found = exact(core);
+        stems = core.map(stem);
+        if (!found.length && !HEADING_KEYS.has(keyOf(core))) return { found: [] };
+      }
+      parts.push({ found, stems, key: keyOf(baseOf(stems)) });
+    }
+    if (!parts.length) return { found: [] };
+
+    const headings = parts.filter((part) => HEADING_KEYS.has(part.key));
+    const others = parts.filter((part) => !HEADING_KEYS.has(part.key));
+    let [first, ...rest] = others.length ? others : parts;
+    let { found } = first;
+    if (others.length) found = found.filter((entry) => headings.every((part) => HEADING_KEYS.get(part.key)(entry)));
+    for (const part of rest) {
+      const shared = found.filter((entry) => part.found.includes(entry));
+      if (shared.length) found = shared;
+      else if (part.found.length === 1 && isKindOf(part.stems, first.stems)) [first, found] = [part, part.found];
+      else if (!(found.length === 1 && isKindOf(first.stems, part.stems))) return { found: [] };
+    }
+    const bases = parts.map((part) => part.key);
+    const result = inState(found, bases, states);
+    if (percent) {
+      if (bases.some((key) => graded.has(key))) return { found: [] };
+      result.close = true;
+    }
+    return result;
+  }
+
+  // The exact name first, then without its states, then part by part.
+  function candidates(name) {
+    const text = String(name);
     const words = wordsOf(text);
-    let found = lookup(words);
-    if (found.length) return found;
-    const rest = words.filter((word) => !FILLERS.has(word));
-    if (rest.length && rest.length < words.length) found = lookup(rest);
-    if (found.length) return found;
-    const brackets = /^([^()]*)\(([^()]*)\)([^()]*)$/.exec(String(text));
-    if (!brackets) return [];
-    const outside = `${brackets[1]} ${brackets[3]}`;
-    if (CATEGORY_KEYS.has(keyOf(wordsOf(outside)))) return lookup(wordsOf(brackets[2]));
-    if (CATEGORY_KEYS.has(keyOf(wordsOf(brackets[2])))) return lookup(wordsOf(outside));
-    return [];
+    const found = exact(words);
+    if (found.length) return { found };
+    const core = words.filter((word) => !isState(stem(word)));
+    if (core.length < words.length) {
+      const bare = exact(core);
+      if (bare.length) return inState(bare, [keyOf(baseOf(core.map(stem)))], words.map(stem).filter(isState));
+    }
+    return fromParts(text);
   }
 
   function find(name, kcalHint) {
-    const found = candidates(name);
-    if (!Number.isFinite(kcalHint)) return found.length === 1 ? found[0] : null;
+    const { found, close } = candidates(name);
+    if (!Number.isFinite(kcalHint)) return found.length === 1 && !close ? found[0] : null;
     if (!found.length) return null;
     const off = (entry) => Math.abs(entry.kcal100 - kcalHint);
     const best = found.reduce((closest, entry) => (off(entry) < off(closest) ? entry : closest));
+    if (close && off(best) > CLOSE_KCAL_DEVIATION * best.kcal100) return null;
     return isFar(best.kcal100, kcalHint) ? null : best;
   }
 
   function group(name) {
-    const groups = new Set(candidates(name).map((entry) => entry.group));
+    const groups = new Set(candidates(name).found.map((entry) => entry.group));
     return groups.size === 1 ? [...groups][0] : null;
   }
 

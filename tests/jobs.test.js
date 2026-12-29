@@ -79,12 +79,24 @@ test('an unusable answer is not asked for again, the other model may', () => {
 });
 
 test('fatal errors and age end the job', () => {
-  for (const kind of ['key', 'region', 'model']) {
+  for (const kind of ['key', 'region']) {
     const s = fail(ask(fresh(), HE, T), HE, kind, T);
     assert.deepEqual(step(s.job, s.counter, T), { do: 'giveUp', why: kind });
   }
   assert.equal(step(job(), null, T + DAY).do, 'ask');
   assert.deepEqual(step(job(), null, T + DAY + 1), { do: 'giveUp', why: 'expired' });
+});
+
+test('a model that is gone: the other stands in at once, both gone ends the job', () => {
+  let s = fail(ask(fresh(), HE, T), HE, 'model', T);
+  assert.deepEqual(s.counter.empty, []);
+  assert.deepEqual(step(s.job, s.counter, T), { do: 'ask', model: HY });
+  const gone = fail(ask(s, HY, T), HY, 'model', T);
+  assert.deepEqual(step(gone.job, gone.counter, T), { do: 'giveUp', why: 'model' });
+  s = fail(ask(s, HY, T), HY, 'overloaded', T);
+  assert.deepEqual(step(s.job, s.counter, T + 60_000), { do: 'ask', model: HY });
+  s.counter.empty = ['hydrogen'];
+  assert.deepEqual(step(s.job, s.counter, T), { do: 'giveUp', why: 'quota' });
 });
 
 test('offline waits, and what never reached Google does not count', () => {

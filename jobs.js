@@ -11,7 +11,7 @@ const BACKGROUND = ['helium', 'hydrogen']; // the first is asked, the second sta
 const MAX_REQUESTS = 3; // per job, over both models: the free quota counts failed ones too
 const RETRY_AFTER = [60_000, 180_000]; // after the first and the second failure of a model that may pass
 const MAY_PASS = ['overloaded', 'lost'];
-const FATAL = ['key', 'region', 'model'];
+const FATAL = ['key', 'region']; // no model can help; 'model' (404) ends only the one asked
 const STAND_IN_AFTER = 180_000; // without an answer of the first model this long, the second is asked as well
 const LOOK = { soon: 5000, later: 15_000, until: 120_000 };
 const MAX_AGE_MS = 86_400_000; // after a day Google has nothing left of it
@@ -46,8 +46,8 @@ const lookAt = (r, now) => (r.looked === undefined ? now : r.looked + (now - r.a
  * - { do: 'ask', model }: call started(), store, then start the request.
  * - { do: 'look', models }: call check() for these requests, then looked() for those still waiting.
  * - { do: 'wait', until }: `until` null means until something happens (network, a start that returns).
- * - { do: 'giveUp', why }: drop what drops() lists and remove the job. why: 'expired', 'key', 'region', 'model',
- *   'quota' (no model left for today), 'failed', or 'done' (already answered).
+ * - { do: 'giveUp', why }: drop what drops() lists and remove the job. why: 'expired', 'key', 'region', 'model'
+ *   (Google offers neither any more), 'quota' (no model left for today), 'failed', or 'done' (already answered).
  * @param {object} job
  * @param {object | null} counter of quota.js
  * @param {number} now
@@ -65,7 +65,9 @@ export function nextStep(job, counter, now, { online }) {
     .map((kind) => ({ model: MODELS[kind], at: askAt(job, counter, kind, now) }))
     .filter(({ at }) => at < Infinity);
   if (!busy.length && !asks.length) {
-    return giveUp(BACKGROUND.some((kind) => allowed(counter, kind, now)) ? 'failed' : 'quota');
+    const offered = BACKGROUND.filter((kind) => !job.requests.some((r) => r.model === MODELS[kind] && r.result === 'model'));
+    if (!offered.length) return giveUp('model');
+    return giveUp(offered.some((kind) => allowed(counter, kind, now)) ? 'failed' : 'quota');
   }
   if (!online) return { do: 'wait', until: null };
 

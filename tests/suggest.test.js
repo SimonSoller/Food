@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { excluded, inFridge, needIdeas, rank, reasonFor, score, suggestions } from '../suggest.js';
 
@@ -44,6 +45,202 @@ test('exclusions leave false friends alone', () => {
   assert.ok(miss('Reis', 'Preiselbeeren'));
   assert.ok(miss('Fleisch', 'Gehackte Tomaten', 'Polenta'));
   assert.ok(miss('Fisch', 'Fleisch'));
+});
+
+// Every food of the table that each term excludes, checked by hand: a new food in the table forces a decision.
+const TABLE = {
+  'Pilze': [
+    'Champignons', 'Champignons, Dose', 'Pfifferlinge', 'Pizza Funghi', 'Champignoncremesuppe',
+  ],
+  'Fisch': [
+    'Lachs, roh', 'Lachs, gebraten', 'Räucherlachs', 'Thunfisch im eigenen Saft', 'Kabeljau, roh', 'Seelachs, roh',
+    'Seelachs, gebraten', 'Forelle, roh', 'Forelle, geräuchert', 'Makrele, geräuchert', 'Matjes',
+    'Hering in Tomatensoße', 'Sardinen', 'Surimi', 'Fischstäbchen', 'Pizza Thunfisch', 'Sushi mit Lachs',
+  ],
+  'Meeresfrüchte': [
+    'Garnelen, roh', 'Garnelen, gekocht', 'Surimi',
+  ],
+  'Nüsse': [
+    'Müsli mit Früchten, ungesüßt', 'Knuspermüsli', 'Mandeldrink', 'Mandeln', 'Walnüsse', 'Haselnüsse', 'Cashewkerne',
+    'Erdnüsse, geröstet', 'Erdnüsse, gesalzen', 'Pistazien', 'Paranüsse', 'Pinienkerne', 'Studentenfutter',
+    'Erdnussbutter', 'Pesto verde', 'Pesto rosso', 'Nuss-Nougat-Creme', 'Nussschokolade', 'Pralinen', 'Marzipan',
+    'Müsliriegel', 'Erdnussflips', 'Christstollen', 'Brownie',
+  ],
+  'Erdnuss': [
+    'Erdnüsse, geröstet', 'Erdnüsse, gesalzen', 'Studentenfutter', 'Erdnussbutter', 'Erdnussflips',
+  ],
+  'Sesam': [
+    'Körnerbrot', 'Mehrkornbrot', 'Mehrkornbrötchen', 'Fladenbrot', 'Falafel', 'Sesam', 'Tahin', 'Sesamöl', 'Hummus',
+    'Döner mit Hähnchen', 'Döner mit Kalbfleisch', 'Hamburger', 'Cheeseburger', 'Sushi mit Lachs',
+  ],
+  'Sellerie': [
+    'Kartoffelsalat mit Brühe', 'Staudensellerie', 'Knollensellerie', 'Bolognesesoße', 'Gemüsebrühe, Pulver', 'Lasagne',
+    'Nudeln mit Bolognese', 'Risotto', 'Tomatensuppe', 'Kartoffelsuppe', 'Gemüsesuppe', 'Minestrone', 'Hühnersuppe',
+    'Hühnernudelsuppe', 'Gulaschsuppe', 'Linseneintopf', 'Erbsensuppe', 'Kürbissuppe', 'Champignoncremesuppe',
+  ],
+  'Senf': [
+    'Kartoffelsalat mit Mayonnaise', 'Kartoffelsalat mit Brühe', 'Fleischsalat', 'Frikadelle', 'Mayonnaise',
+    'Remoulade', 'Senf', 'Süßer Senf', 'Barbecuesoße', 'Pommes mit Mayonnaise',
+  ],
+  'Soja': [
+    'Eiweißbrot', 'Eiweißbrötchen', 'Sojajoghurt', 'Sojadrink', 'Tofu', 'Tofu, gebraten', 'Sojaschnetzel, trocken',
+    'Vegetarische Würstchen', 'Veganes Schnitzel', 'Sojasoße', 'Frühlingsrolle', 'Sushi mit Lachs',
+  ],
+  'Milch': [
+    'Kartoffelpüree', 'Semmelknödel', 'Kartoffelgratin', 'Croissant', 'Rosinenbrötchen', 'Zwieback',
+    'Königsberger Klopse', 'Rührei', 'Omelett', 'Milch 3,5 %', 'Milch 1,5 %', 'Milch 0,1 %', 'Buttermilch', 'Kefir',
+    'Ayran', 'Joghurt 3,5 %', 'Joghurt 1,5 %', 'Magerjoghurt', 'Sahnejoghurt', 'Fruchtjoghurt', 'Magerquark',
+    'Speisequark 20 %', 'Speisequark 40 %', 'Kräuterquark', 'Skyr', 'Hüttenkäse', 'Frischkäse Doppelrahmstufe',
+    'Frischkäse, fettreduziert', 'Kräuterfrischkäse', 'Mascarpone', 'Ricotta', 'Schlagsahne', 'Saure Sahne', 'Schmand',
+    'Crème fraîche', 'Kaffeesahne', 'Kondensmilch', 'Milchreis', 'Grießbrei', 'Porridge mit Milch', 'Vanillepudding',
+    'Schokoladenpudding', 'Mousse au chocolat', 'Schnittkäse', 'Gouda', 'Gouda 40 %', 'Edamer', 'Emmentaler',
+    'Bergkäse', 'Cheddar', 'Butterkäse', 'Parmesan', 'Mozzarella', 'Mozzarella light', 'Brie', 'Camembert', 'Feta',
+    'Hirtenkäse', 'Halloumi', 'Gorgonzola', 'Ziegenweichkäse', 'Harzer Käse', 'Schmelzkäse', 'Butter', 'Halbfettbutter',
+    'Butterschmalz', 'Kräuterbutter', 'Pesto verde', 'Pesto rosso', 'Joghurtdressing', 'Béchamelsoße',
+    'Nuss-Nougat-Creme', 'Vollmilchschokolade', 'Zartbitterschokolade', 'Weiße Schokolade', 'Nussschokolade',
+    'Pralinen', 'Müsliriegel', 'Vanilleeis', 'Schokoladeneis', 'Butterkekse', 'Schokocookies', 'Christstollen',
+    'Apfelkuchen', 'Käsekuchen', 'Streuselkuchen', 'Marmorkuchen', 'Schokoladenkuchen', 'Rührkuchen',
+    'Schwarzwälder Kirschtorte', 'Schokomuffin', 'Blaubeermuffin', 'Brownie', 'Waffel', 'Donut', 'Berliner',
+    'Zimtschnecke', 'Pfannkuchen', 'Pizza Margherita', 'Pizza Salami', 'Pizza Hawaii', 'Pizza Thunfisch',
+    'Pizza Funghi', 'Flammkuchen', 'Döner mit Hähnchen', 'Döner mit Kalbfleisch', 'Cheeseburger', 'Lasagne',
+    'Käsespätzle', 'Risotto', 'Griechischer Salat', 'Hähnchenwrap', 'Toast Hawaii', 'Kürbissuppe',
+    'Champignoncremesuppe', 'Kaffee mit Milch', 'Cappuccino', 'Latte macchiato', 'Kakao',
+  ],
+  'Käse': [
+    'Hüttenkäse', 'Frischkäse Doppelrahmstufe', 'Frischkäse, fettreduziert', 'Kräuterfrischkäse', 'Mascarpone',
+    'Ricotta', 'Schnittkäse', 'Gouda', 'Gouda 40 %', 'Edamer', 'Emmentaler', 'Bergkäse', 'Cheddar', 'Butterkäse',
+    'Parmesan', 'Mozzarella', 'Mozzarella light', 'Brie', 'Camembert', 'Feta', 'Hirtenkäse', 'Halloumi', 'Gorgonzola',
+    'Ziegenweichkäse', 'Harzer Käse', 'Schmelzkäse', 'Pesto verde', 'Pesto rosso', 'Käsekuchen', 'Pizza Margherita',
+    'Pizza Salami', 'Pizza Hawaii', 'Pizza Thunfisch', 'Pizza Funghi', 'Cheeseburger', 'Lasagne', 'Käsespätzle',
+    'Risotto', 'Griechischer Salat', 'Toast Hawaii',
+  ],
+  'Gluten': [
+    'Haferflocken', 'Müsli mit Früchten, ungesüßt', 'Knuspermüsli', 'Cornflakes', 'Nudeln, roh', 'Nudeln, gekocht',
+    'Vollkornnudeln, roh', 'Vollkornnudeln, gekocht', 'Eiernudeln, roh', 'Eiernudeln, gekocht', 'Gnocchi, roh',
+    'Gnocchi, gekocht', 'Couscous, roh', 'Couscous, gekocht', 'Bulgur, roh', 'Bulgur, gekocht', 'Weizenmehl, Type 405',
+    'Weizenmehl, Type 1050', 'Weizenvollkornmehl', 'Dinkelmehl, Type 630', 'Hartweizengrieß', 'Kartoffelpuffer',
+    'Kartoffelklöße', 'Semmelknödel', 'Mischbrot', 'Roggenmischbrot', 'Vollkornbrot', 'Roggenvollkornbrot',
+    'Weizenvollkornbrot', 'Körnerbrot', 'Mehrkornbrot', 'Dinkelbrot', 'Weißbrot', 'Roggenbrot', 'Pumpernickel',
+    'Toastbrot', 'Vollkorntoast', 'Eiweißbrot', 'Weizenbrötchen', 'Vollkornbrötchen', 'Roggenbrötchen',
+    'Mehrkornbrötchen', 'Dinkelbrötchen', 'Eiweißbrötchen', 'Baguette', 'Fladenbrot', 'Weizentortilla', 'Laugenbrezel',
+    'Knäckebrot', 'Paniermehl', 'Croissant', 'Rosinenbrötchen', 'Zwieback', 'Schweineschnitzel, paniert',
+    'Wiener Schnitzel', 'Hähnchenschnitzel, paniert', 'Geflügel-Dönerfleisch', 'Frikadelle', 'Königsberger Klopse',
+    'Surimi', 'Fischstäbchen', 'Haferdrink', 'Grießbrei', 'Porridge mit Milch', 'Porridge mit Wasser',
+    'Vegetarische Würstchen', 'Veganes Schnitzel', 'Falafel', 'Sojasoße', 'Béchamelsoße', 'Bratensoße', 'Müsliriegel',
+    'Butterkekse', 'Schokocookies', 'Salzstangen', 'Cracker', 'Christstollen', 'Apfelkuchen', 'Käsekuchen',
+    'Streuselkuchen', 'Marmorkuchen', 'Schokoladenkuchen', 'Rührkuchen', 'Schwarzwälder Kirschtorte', 'Schokomuffin',
+    'Blaubeermuffin', 'Brownie', 'Waffel', 'Donut', 'Berliner', 'Zimtschnecke', 'Pfannkuchen', 'Pizza Margherita',
+    'Pizza Salami', 'Pizza Hawaii', 'Pizza Thunfisch', 'Pizza Funghi', 'Flammkuchen', 'Döner mit Hähnchen',
+    'Döner mit Kalbfleisch', 'Hamburger', 'Cheeseburger', 'Lasagne', 'Nudeln mit Bolognese', 'Käsespätzle',
+    'Maultaschen', 'Ravioli, Dose', 'Lahmacun', 'Rindfleischgulasch mit Soße', 'Frühlingsrolle', 'Hähnchenwrap',
+    'Toast Hawaii', 'Minestrone', 'Hühnernudelsuppe', 'Gulaschsuppe', 'Champignoncremesuppe', 'Bier', 'Helles',
+    'Weizenbier', 'Bier, alkoholfrei', 'Weizenbier, alkoholfrei', 'Radler',
+  ],
+  'Ei': [
+    'Eiernudeln, roh', 'Eiernudeln, gekocht', 'Gnocchi, roh', 'Gnocchi, gekocht', 'Kartoffelpuffer', 'Kartoffelklöße',
+    'Semmelknödel', 'Kartoffelsalat mit Mayonnaise', 'Eiweißbrot', 'Eiweißbrötchen', 'Zwieback',
+    'Schweineschnitzel, paniert', 'Wiener Schnitzel', 'Hähnchenschnitzel, paniert', 'Fleischsalat', 'Frikadelle',
+    'Königsberger Klopse', 'Surimi', 'Fischstäbchen', 'Ei, roh', 'Ei, gekocht', 'Spiegelei', 'Rührei', 'Omelett',
+    'Eiklar', 'Eigelb', 'Mousse au chocolat', 'Vegetarische Würstchen', 'Mayonnaise', 'Remoulade', 'Vanilleeis',
+    'Schokoladeneis', 'Butterkekse', 'Schokocookies', 'Christstollen', 'Apfelkuchen', 'Käsekuchen', 'Streuselkuchen',
+    'Marmorkuchen', 'Schokoladenkuchen', 'Rührkuchen', 'Schwarzwälder Kirschtorte', 'Schokomuffin', 'Blaubeermuffin',
+    'Brownie', 'Waffel', 'Donut', 'Berliner', 'Zimtschnecke', 'Pfannkuchen', 'Pommes mit Mayonnaise', 'Hamburger',
+    'Cheeseburger', 'Käsespätzle', 'Maultaschen', 'Hühnernudelsuppe',
+  ],
+  'Honig': [
+    'Honig',
+  ],
+  'Schwein': [
+    'Schweinefilet, roh', 'Schweinefilet, gebraten', 'Schweineschnitzel, roh', 'Schweineschnitzel, gebraten',
+    'Schweineschnitzel, paniert', 'Schweinekotelett, roh', 'Schweinekotelett, gebraten', 'Schweinenacken, roh',
+    'Schweinenacken, gebraten', 'Schweinebauch, roh', 'Schweinebauch, gebraten', 'Schweinegulasch, roh',
+    'Schweinehackfleisch, roh', 'Schweinehackfleisch, gebraten', 'Schweinebraten', 'Hackfleisch gemischt, roh',
+    'Kochschinken', 'Schwarzwälder Schinken', 'Parmaschinken', 'Lachsschinken', 'Salami', 'Fleischwurst', 'Lyoner',
+    'Mortadella', 'Bierschinken', 'Jagdwurst', 'Leberwurst', 'Teewurst', 'Mettwurst', 'Blutwurst', 'Leberkäse', 'Bacon',
+    'Bacon, gebraten', 'Kasseler', 'Wiener Würstchen', 'Bockwurst', 'Bratwurst, roh', 'Bratwurst, gebraten',
+    'Weißwurst', 'Cabanossi', 'Fleischsalat', 'Frikadelle', 'Königsberger Klopse', 'Bolognesesoße', 'Fruchtgummi',
+    'Pizza Salami', 'Pizza Hawaii', 'Flammkuchen', 'Currywurst', 'Currywurst mit Pommes', 'Lasagne',
+    'Nudeln mit Bolognese', 'Maultaschen', 'Ravioli, Dose', 'Gyros', 'Frühlingsrolle', 'Toast Hawaii', 'Erbsensuppe',
+  ],
+  'Rind': [
+    'Wiener Schnitzel', 'Rinderhackfleisch, roh', 'Rinderhackfleisch, gebraten', 'Hackfleisch gemischt, roh',
+    'Rinderfilet, roh', 'Rinderfilet, gebraten', 'Rindersteak, roh', 'Rindersteak, gebraten', 'Rindergulasch, roh',
+    'Rindergulasch, geschmort', 'Roastbeef, roh', 'Roastbeef, gebraten', 'Kalbsschnitzel, roh',
+    'Kalbsschnitzel, gebraten', 'Corned Beef', 'Frikadelle', 'Königsberger Klopse', 'Bolognesesoße', 'Bratensoße',
+    'Döner mit Kalbfleisch', 'Hamburger', 'Cheeseburger', 'Lasagne', 'Nudeln mit Bolognese', 'Maultaschen',
+    'Ravioli, Dose', 'Lahmacun', 'Chili con Carne', 'Rindfleischgulasch mit Soße', 'Gulaschsuppe',
+  ],
+  'Hähnchen': [
+    'Hähnchenbrust, roh', 'Hähnchenbrust, gebraten', 'Hähnchenbrust, gekocht', 'Hähnchenschnitzel, paniert',
+    'Hähnchenschenkel, roh', 'Hähnchenschenkel, gebraten', 'Hähnchenflügel, gebraten', 'Brathähnchen',
+    'Geflügel-Dönerfleisch', 'Döner mit Hähnchen', 'Hähnchenwrap', 'Hühnersuppe', 'Hühnernudelsuppe',
+  ],
+  'Geflügel': [
+    'Hähnchenbrust, roh', 'Hähnchenbrust, gebraten', 'Hähnchenbrust, gekocht', 'Hähnchenschnitzel, paniert',
+    'Hähnchenschenkel, roh', 'Hähnchenschenkel, gebraten', 'Hähnchenflügel, gebraten', 'Brathähnchen',
+    'Geflügel-Dönerfleisch', 'Putenbrust, roh', 'Putenbrust, gebraten', 'Entenbrust, gebraten',
+    'Putenbrust, Aufschnitt', 'Döner mit Hähnchen', 'Hähnchenwrap', 'Hühnersuppe', 'Hühnernudelsuppe',
+  ],
+  'Fleisch': [
+    'Schweinefilet, roh', 'Schweinefilet, gebraten', 'Schweineschnitzel, roh', 'Schweineschnitzel, gebraten',
+    'Schweineschnitzel, paniert', 'Wiener Schnitzel', 'Schweinekotelett, roh', 'Schweinekotelett, gebraten',
+    'Schweinenacken, roh', 'Schweinenacken, gebraten', 'Schweinebauch, roh', 'Schweinebauch, gebraten',
+    'Schweinegulasch, roh', 'Schweinehackfleisch, roh', 'Schweinehackfleisch, gebraten', 'Schweinebraten',
+    'Rinderhackfleisch, roh', 'Rinderhackfleisch, gebraten', 'Hackfleisch gemischt, roh', 'Rinderfilet, roh',
+    'Rinderfilet, gebraten', 'Rindersteak, roh', 'Rindersteak, gebraten', 'Rindergulasch, roh',
+    'Rindergulasch, geschmort', 'Roastbeef, roh', 'Roastbeef, gebraten', 'Kalbsschnitzel, roh',
+    'Kalbsschnitzel, gebraten', 'Hähnchenbrust, roh', 'Hähnchenbrust, gebraten', 'Hähnchenbrust, gekocht',
+    'Hähnchenschnitzel, paniert', 'Hähnchenschenkel, roh', 'Hähnchenschenkel, gebraten', 'Hähnchenflügel, gebraten',
+    'Brathähnchen', 'Geflügel-Dönerfleisch', 'Putenbrust, roh', 'Putenbrust, gebraten', 'Entenbrust, gebraten',
+    'Kochschinken', 'Schwarzwälder Schinken', 'Parmaschinken', 'Lachsschinken', 'Putenbrust, Aufschnitt', 'Salami',
+    'Fleischwurst', 'Lyoner', 'Mortadella', 'Bierschinken', 'Jagdwurst', 'Leberwurst', 'Teewurst', 'Mettwurst',
+    'Blutwurst', 'Leberkäse', 'Bacon', 'Bacon, gebraten', 'Kasseler', 'Corned Beef', 'Wiener Würstchen', 'Bockwurst',
+    'Bratwurst, roh', 'Bratwurst, gebraten', 'Weißwurst', 'Cabanossi', 'Fleischsalat', 'Frikadelle',
+    'Königsberger Klopse', 'Bolognesesoße', 'Bratensoße', 'Pizza Salami', 'Pizza Hawaii', 'Flammkuchen',
+    'Döner mit Hähnchen', 'Döner mit Kalbfleisch', 'Currywurst', 'Currywurst mit Pommes', 'Hamburger', 'Cheeseburger',
+    'Lasagne', 'Nudeln mit Bolognese', 'Maultaschen', 'Ravioli, Dose', 'Lahmacun', 'Chili con Carne',
+    'Rindfleischgulasch mit Soße', 'Gyros', 'Frühlingsrolle', 'Hähnchenwrap', 'Toast Hawaii', 'Hühnersuppe',
+    'Hühnernudelsuppe', 'Gulaschsuppe', 'Erbsensuppe',
+  ],
+};
+
+const tableNames = JSON.parse(readFileSync(new URL('../data/foods.json', import.meta.url), 'utf8')).foods.map((f) => f.name);
+const excludedNames = (term) => tableNames.filter((name) => excluded({ name: '', items: [{ name }] }, [term]));
+
+for (const [term, expected] of Object.entries(TABLE)) {
+  test(`the food table: what „${term}“ excludes`, () => assert.deepEqual(excludedNames(term), expected));
+}
+
+const union = (...terms) => tableNames.filter((name) => terms.some((term) => [...TABLE[term] ?? [], term].includes(name)));
+
+test('the food table: vegetarisch and vegan add up', () => {
+  const vegetarian = ['Fleisch', 'Fisch', 'Meeresfrüchte', 'Fruchtgummi'];
+  assert.deepEqual(excludedNames('vegetarisch'), union(...vegetarian));
+  assert.deepEqual(excludedNames('vegan'), union(...vegetarian, 'Milch', 'Ei', 'Honig'));
+});
+
+test('other ways to type a term', () => {
+  const same = {
+    Milch: ['laktosefrei', 'laktoseintolerant', 'Laktose-Intoleranz', 'Milchallergie', 'Milchprodukte'],
+    Gluten: ['glutenfrei', 'Glutenunverträglichkeit', 'Zöliakie', 'Zoeliakie', 'Weizen'],
+    Nüsse: ['Nussallergie', 'Nuss', 'Nuesse', 'Schalenfrüchte', 'keine Nüsse'],
+    Meeresfrüchte: ['Schalentiere', 'Krebstiere'],
+    Ei: ['Eier', 'Eiallergie', 'Hühnereiweiß'],
+    Hähnchen: ['Huhn'],
+  };
+  for (const [term, others] of Object.entries(same)) {
+    for (const other of others) assert.deepEqual(excludedNames(other), excludedNames(term), other);
+  }
+});
+
+test('foods that are not in the table', () => {
+  assert.ok(hit('Ei', 'Spaghetti Carbonara', 'Sauce Hollandaise', 'Tiramisu'));
+  assert.ok(hit('Gluten', 'Pitabrot', 'Blätterteig', 'Udon', 'Panko'));
+  assert.ok(hit('Laktose', 'Pecorino', 'Paneer'));
+  assert.ok(hit('Erdnuss', 'Satay-Spieße', 'Erdnusssoße'));
+  assert.ok(miss('Fleisch', 'Tamarinde', 'Gemüselasagne', 'Vegetarische Bolognese'));
+  assert.ok(miss('Nuss', 'Gemüsegenuss', 'Butternut-Kürbis'));
+  assert.ok(miss('Sesam', 'Pfefferkörner', 'Senfkörner'));
 });
 
 test('the name of a dish counts too', () => {

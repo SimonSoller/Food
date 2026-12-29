@@ -80,7 +80,8 @@ test('below 15 percent silently, from 15 percent visibly', () => {
     const result = apply(grams);
     assert.deepEqual([result.silent, result.visible], [0, 1]);
     assert.deepEqual(result.updates[0].review,
-      { before: { name: 'Brei', items: [item(100)], portion: 1 }, reason: 'mehr angenommen' });
+      { before: { name: 'Brei', items: [item(100)], portion: 1, assumption: '' }, reason: 'mehr angenommen' });
+    assert.equal(result.updates[0].assumption, 'mehr angenommen');
   }
 });
 
@@ -103,11 +104,17 @@ test('skips what is unknown, deleted, changed, by hand or unusable', () => {
   assert.deepEqual(apply(100, meals, sent, { unsure: true }), none);
 });
 
+test('the assumption stays on a silent change', () => {
+  const meals = [meal('a', { assumption: 'eine Schale' })];
+  assert.equal(apply(100, meals).updates[0].assumption, 'eine Schale');
+});
+
 test('undo and confirm', () => {
-  const original = meal('a');
-  const [checked] = apply(200).updates;
+  const original = meal('a', { assumption: 'eine Schale' });
+  const [checked] = apply(200, [original]).updates;
   const undone = undoReview(checked);
   assert.deepEqual(undone.items, original.items);
+  assert.equal(undone.assumption, 'eine Schale');
   assert.equal(undone.byHand, true);
   assert.equal(undone.review, undefined);
   assert.equal(needsCheck(undone, NOW), false);

@@ -18,7 +18,7 @@ const SHARED_ALIASES = [
   'Hähnchenschenkel', 'Putenbrust', 'Putenschnitzel', 'Schinken', 'Bratwurst', 'Lachs', 'Lachsfilet', 'Seelachs',
   'Seelachsfilet', 'Garnelen', 'Shrimps', 'Krabben', 'Ei', 'Eier', 'Hühnerei', 'Milch', 'Joghurt', 'Naturjoghurt',
   'Quark', 'Speisequark', 'Frischkäse', 'Porridge', 'Haferbrei', 'Linsen', 'rote Linsen', 'Kichererbsen', 'Pizza',
-  'Döner', 'Döner Kebab', 'Wein', 'Pesto',
+  'Döner', 'Döner Kebab', 'Wein', 'Pesto', 'Basmati', 'Rinderhackfleisch',
 ];
 
 test('normalize folds case, umlauts, accents and punctuation', () => {
@@ -80,6 +80,37 @@ test('AI names: plurals, brackets and fillers', () => {
     'Creme fraiche': 'Crème fraîche', 'Joghurt 1,5 % Fett': 'Joghurt 1,5 %', 'Tofu natur': 'Tofu', 'rote Paprika': 'Paprika, rot',
   };
   for (const [query, name] of Object.entries(cases)) assert.equal(nameOf(query), name, query);
+});
+
+test('names the model wrote: state words and parts', () => {
+  const cases = [
+    ['Käse, Schnittkäse', 350, 'Schnittkäse'], ['Pizza Salami, gebacken', 265, 'Pizza Salami'],
+    ['Rote Paprika, roh', 43, 'Paprika, rot'], ['Paprika, rot, roh', 31, 'Paprika, rot'],
+    ['Dosentomaten, ganze Tomaten', 25, 'Tomaten, Dose'], ['Öl, Pflanzenöl', 884, 'Rapsöl'],
+    ['Feta, Schafskäse', 264, 'Feta'], ['Knoblauch, roh', 149, 'Knoblauch'], ['Zwiebel, gelb', 38, 'Zwiebel'],
+    ['Hähnchenbrustfilet, roh', 110, 'Hähnchenbrust, roh'], ['Kartoffeln, festkochend', 75, 'Kartoffeln, gekocht'],
+    ['Milch, 3,5 % Fett', 64, 'Milch 3,5 %'], ['Joghurt, natur', 66, 'Joghurt 3,5 %'],
+    ['Vollkornbrot, Scheibe', 210, 'Vollkornbrot'], ['Butter, gesalzen', 741, 'Butter'],
+    ['Lachsfilet, gebraten', 205, 'Lachs, gebraten'], ['Champignons, frisch', 22, 'Champignons'],
+    ['Reis, Basmati, gekocht', 130, 'Reis, gekocht'], ['Nudeln (Penne), gekocht', 150, 'Nudeln, gekocht'],
+    ['Rinderhackfleisch, 20 % Fett', 230, 'Rinderhackfleisch, roh'], ['Käse, Gouda', 360, 'Gouda'],
+    ['Öl, Olivenöl', 884, 'Olivenöl'], ['Gemüse, Brokkoli', 34, 'Brokkoli'], ['Zucchini, frisch', 20, 'Zucchini'],
+  ];
+  for (const [query, hint, name] of cases) assert.equal(nameOf(query, hint), name, query);
+});
+
+test('a state or a part that changes the food is not dropped', () => {
+  const nothing = [
+    ['Reis, gebraten', 130], ['Reis, frisch', 130], ['Nudeln, frisch', 300], ['Zucchini, gebraten', 22],
+    ['Champignons, getrocknet', 30], ['Gouda, geräuchert', 370], ['Ei, Nudeln', 150], ['Käse, Butter', 700],
+    ['Käse, Schinken', 130], ['Brot, Butter', 700], ['Milch, Reis', 100], ['Butter, Milch', 60], ['Ei, Grießbrei', 100],
+    ['Tomaten, Tomatenmark', 50], ['Gouda, 30 % Fett', 270], ['Butter, Zauberkraut', 700],
+    // A cooked state is only dropped when the calories fit closely.
+    ['Pizza Salami, gebacken', 320], ['Knoblauch, gebraten', 150],
+  ];
+  for (const [query, hint] of nothing) assert.equal(nameOf(query, hint), null, query);
+  assert.equal(nameOf('Pizza Salami, gebacken'), null);
+  assert.equal(nameOf('Knoblauch, roh'), 'Knoblauch');
 });
 
 test('no false friends and no partial matches', () => {

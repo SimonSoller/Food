@@ -61,6 +61,14 @@ test('photos, keys, jobs and unknown fields never get in or out', () => {
   assert.ok(!JSON.stringify(read).includes('GEHEIM'));
 });
 
+test('the assumption from before a check is kept, older files without it are read', () => {
+  const input = data();
+  input.meals[0].review.before.assumption = 'eine Schale';
+  assert.equal(readBackup(JSON.stringify(makeBackup(input, now))).data.meals[0].review.before.assumption, 'eine Schale');
+  assert.ok(!('assumption' in readBackup(file()).data.meals[0].review.before));
+  assert.ok(errorsOf(file((b) => { b.meals[0].review.before.assumption = 5; })));
+});
+
 test('byHand is always kept', () => {
   const read = readBackup(file()).data;
   assert.deepEqual(read.meals.map((m) => m.byHand), [true, false]);
