@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNav, detailOf, makeEntry, originOf, parentView, readEntry, showsList } from '../nav.js';
+import { createNav, detailOf, dishPart, preparedPart, makeEntry, originOf, parentView, readEntry, showsList } from '../nav.js';
 
 const view = (tab, detail = null) => ({ tab, detail });
 
@@ -238,4 +238,16 @@ test('a meal below a day of the history goes up to that day', () => {
   assert.deepEqual(detailOf('2027-01-05'), { day: '2027-01-05' });
   assert.deepEqual(detailOf('2027-01-05/m-1'), { meal: 'm-1' });
   assert.deepEqual(detailOf('m-1'), { meal: 'm-1' });
+});
+
+test('dishes, cooking and the stock are paths, one level up at a time', () => {
+  const cook = `dishes/${dishPart('d-1')}/cook`;
+  assert.deepEqual(detailOf(cook), { cook: 'd-1' });
+  assert.deepEqual(parentView(view('settings', cook)), view('settings', 'dishes/d:d-1'));
+  assert.deepEqual(detailOf('dishes/d:d-1'), { dish: 'd-1' });
+  assert.deepEqual(parentView(view('settings', 'dishes/d:d-1')), view('settings', 'dishes'));
+  assert.deepEqual(detailOf('dishes'), { dishes: true });
+  assert.deepEqual(parentView(view('history', '2027-01-05/m-1/d:d-1')), view('history', '2027-01-05/m-1'));
+  assert.deepEqual(detailOf(dishPart('a/b')), { dish: 'a/b' });
+  assert.deepEqual(detailOf(preparedPart('p-1')), { prepared: 'p-1' });
 });

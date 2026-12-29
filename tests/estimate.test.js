@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  accepts, failed, MAX_TRIES, nextUp, phaseOf, RETRY_AFTER_MS, sending, wakeAt,
+  accepts, failed, MAX_TRIES, nextUp, phaseOf, RETRY_AFTER_MS, sending, wakeAt, acceptsSteps, nextSteps, pendingSteps, stepsKey,
 } from '../estimate.js';
 
 const meal = (id, at, extra = {}) => ({
@@ -57,4 +57,23 @@ test('what a meal is waiting for', () => {
   assert.equal(phaseOf({ ...A, state: 'estimated' }, undefined, now), 'missing');
   assert.equal(phaseOf({ ...A, state: 'estimated', items: [{ unsure: true }] }, undefined, now), 'unsure');
   assert.equal(phaseOf({ ...A, state: 'estimated', items: [{}] }, undefined, now), null);
+});
+
+test('steps wait like a meal, until the dish has some', () => {
+  const dish = { id: 'd1', name: 'Eintopf', items: [], steps: [] };
+  const jobs = { [stepsKey('d1')]: { tries: 1, at: 1000, error: 'busy' } };
+  assert.equal(nextSteps([dish], jobs, 1000), null);
+  assert.equal(nextSteps([dish], jobs, 1000 + RETRY_AFTER_MS), dish);
+  assert.equal(wakeAt([], jobs, [dish]), 1000 + RETRY_AFTER_MS);
+  assert.deepEqual(pendingSteps([{ ...dish, steps: ['Kochen.'] }], jobs), []);
+  assert.equal(nextSteps([dish], { [stepsKey('d1')]: { tries: MAX_TRIES, at: 0 } }, 5e9), null);
+});
+
+test('steps for a dish that was deleted or changed are not wanted', () => {
+  const sent = { id: 'd1', name: 'Eintopf', items: [], steps: [] };
+  assert.ok(acceptsSteps({ ...sent, minutes: 20 }, sent, {}));
+  assert.ok(!acceptsSteps({ ...sent, name: 'Suppe' }, sent, {}));
+  assert.ok(!acceptsSteps({ ...sent, steps: ['Selbst geschrieben.'] }, sent, {}));
+  assert.ok(!acceptsSteps(undefined, sent, {}));
+  assert.ok(!acceptsSteps(sent, sent, undefined));
 });

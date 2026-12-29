@@ -31,7 +31,8 @@ const actions = (...buttons) => h('div', { class: 'dialog-actions', 'data-key': 
 const button = (label, onclick, kind = '') => h('button', { type: 'button', class: `btn ${kind}`, 'data-key': label, onclick }, label);
 const problem = (text) => h('p', { class: 'field-error', role: 'alert', 'data-key': 'error' }, text);
 
-const empty = () => ({ name: '', grams: '', kcal: '', protein: '', picked: null });
+// `open`: the fields of the values are asked for, although the food may be known.
+const empty = () => ({ name: '', grams: '', kcal: '', protein: '', picked: null, open: false });
 
 /**
  * Asks for ingredients. `done(items)` gets one, or with `several` all that were added.
@@ -46,7 +47,7 @@ export function manualSheet(app, { title, ok, several = false, done }) {
   const fill = (name, found, from) => {
     form = {
       ...form, name, kcal: plain(found.kcal100), protein: plain(found.protein100),
-      picked: { from, ...found },
+      picked: { from, ...found }, open: false,
     };
   };
 
@@ -67,7 +68,9 @@ export function manualSheet(app, { title, ok, several = false, done }) {
       if (food) return { name, grams, ...pick(food), from: 'table' };
     }
     const typed = values(form);
-    return typeof typed === 'string' ? typed : { name, grams, ...typed, carbs100: null, fat100: null, from: 'hand' };
+    if (typeof typed !== 'string') return { name, grams, ...typed, carbs100: null, fat100: null, from: 'hand' };
+    form.open = true; // what is asked for must be there
+    return typed;
   }
 
   function add(sheet) {
@@ -99,8 +102,11 @@ export function manualSheet(app, { title, ok, several = false, done }) {
   }
 
   openSheet(title, (sheet) => {
-    const { name, picked } = form;
+    const { name, picked, open } = form;
     const suggestions = !picked && name.trim() ? app.state.foods.search(name, SUGGESTIONS) : [];
+    // The values are only asked for where nothing is known of the food, and what was typed stays in sight.
+    const unknown = !!name.trim() && !suggestions.length && !own.has(normalize(name)) && !app.state.foods.find(name.trim());
+    const fields = open || (!picked && (unknown || !!form.kcal || !!form.protein));
     return [
       items.length > 0 && h('ul', { class: 'rows added', 'data-key': 'added' }, items.map((item, i) => h('li', { 'data-key': String(i) },
         h('span', { class: 'row-label' }, item.name,
@@ -115,7 +121,7 @@ export function manualSheet(app, { title, ok, several = false, done }) {
           maxlength: String(MAX_NAME), value: name,
           oninput: (e) => {
             // Values taken over from a suggestion belong to the old name.
-            form = { ...form, name: e.target.value, ...(form.picked && { kcal: '', protein: '', picked: null }) };
+            form = { ...form, name: e.target.value, ...(form.picked && { kcal: '', protein: '', picked: null, open: false }) };
             error = null;
             sheet.redraw();
           },
@@ -130,13 +136,18 @@ export function manualSheet(app, { title, ok, several = false, done }) {
             document.querySelector('dialog[open] input[aria-label="Menge"]')?.focus();
           },
         }, h('span', { class: 'row-label' }, food.name), h('small', { class: 'muted' }, `${whole(food.kcal100)} kcal`)))),
+      picked && !open && h('div', { class: 'chosen', 'data-key': 'chosen' },
+        h('p', { class: 'muted' }, `${whole(picked.kcal100)} kcal · ${plain(picked.protein100) || '?'} g Eiweiß je 100 g, ${
+          SOURCES[picked.from]}`),
+        h('button', {
+          type: 'button', class: 'btn quiet',
+          onclick: () => { form.open = true; sheet.redraw(); },
+        }, 'Werte ändern')),
       h('div', { class: 'rows', 'data-key': 'amounts' },
         decimal('Menge', 'g', form.grams, (e) => { form.grams = e.target.value; }),
-        decimal('kcal je 100 g', 'kcal', form.kcal, (e) => { form.kcal = e.target.value; }),
-        decimal('Eiweiß je 100 g', 'g', form.protein, (e) => { form.protein = e.target.value; })),
-      h('p', { class: 'muted hint', 'data-key': 'hint' }, picked
-        ? `Werte: ${SOURCES[picked.from]}.`
-        : 'Die Werte je 100 g stehen auf der Packung. Bei Lebensmitteln aus der Liste kannst du sie weglassen.'),
+        fields && decimal('kcal je 100 g', 'kcal', form.kcal, (e) => { form.kcal = e.target.value; }),
+        fields && decimal('Eiweiß je 100 g', 'g', form.protein, (e) => { form.protein = e.target.value; })),
+      fields && !picked && h('p', { class: 'muted hint', 'data-key': 'hint' }, 'Die Werte je 100 g stehen auf der Packung.'),
       error && problem(error),
       several && button('Weitere Zutat', () => add(sheet), 'quiet add'),
       actions(button('Abbrechen', sheet.close, 'cancel'), button(ok, () => confirm(sheet), 'primary')),

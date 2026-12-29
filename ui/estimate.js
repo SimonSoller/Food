@@ -1,12 +1,13 @@
-// Runs the quick estimates: one request at a time, counted before it is sent. A meal that waits is stored first and
-// asked about afterwards; what is remembered about asking is in state.jobs, stored too, so that nothing is asked
-// twice after the app was closed. The decisions are in estimate.js.
+// Runs the quick requests, for estimates of meals and for the steps of a dish: one at a time, counted before it is
+// sent. What waits is stored first and asked about afterwards; what is remembered about asking is in state.jobs,
+// stored too, so that nothing is asked twice after the app was closed. The decisions are in estimate.js.
 import { getRecord } from '../db.js';
-import { accepts, failed, nextUp, phaseOf, sending, wakeAt } from '../estimate.js';
+import { editDish } from '../dishes.js';
+import { accepts, acceptsSteps, failed, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
 import { generate, GeminiError } from '../gemini.js';
 import { ownValues, resolveItem, sums } from '../nutrition.js';
 import { allowed, count, current, exhaust, MODELS, nextReset, uncount } from '../quota.js';
-import { mealTask, readMeal } from '../tasks.js';
+import { mealTask, readMeal, readSteps, stepsTask } from '../tasks.js';
 import { showError, toast } from './dom.js';
 import { whole } from './number.js';
 
@@ -17,7 +18,7 @@ const LONGEST_SLEEP = 3_600_000;
 
 /** @type {App} */
 let app;
-let running = null; // { id, controller }
+let running = null; // { id, controller }; `id` is the key of the job
 let timer;
 
 export const canAsk = ({ ai }) => ai.on && ai.key !== '';
@@ -57,26 +58,45 @@ export function dropEstimates() {
   clearTimeout(timer);
 }
 
-/** Asks about the next meal that is due, if anything may be asked now; else wakes up when something is. */
+/** See phaseOf() in estimate.js: what became of asking for the steps of this dish, or null if nobody asked. */
+export function stepsStatus(app, dish) {
+  const key = stepsKey(dish.id);
+  if (!app.state.jobs[key]) return null;
+  return statusOf(app, { id: key, state: 'waiting', items: dish.items });
+}
+
+/** Asks for steps, as soon as nothing else is being asked. Also „Nochmal versuchen“. */
+export function askSteps(dishId) {
+  setJob(stepsKey(dishId), { tries: 0, at: 0, error: null });
+  app.put('aiError', null);
+  app.render();
+  pump();
+}
+
+/** Asks what is due next, if anything may be asked now; else wakes up when something is. */
 export function pump() {
   clearTimeout(timer);
   const { state } = app;
   if (running || !canAsk(state) || state.aiError || !navigator.onLine) return;
   const now = Date.now();
+  const dishes = app.allDishes();
+  const next = () => wakeAt(state.meals, state.jobs, dishes);
   if (quotaUsed(state, now)) {
-    if (wakeAt(state.meals, state.jobs) !== null) sleep(nextReset(now) - now);
+    if (next() !== null) sleep(nextReset(now) - now);
     return;
   }
-  const meal = nextUp(state.meals, state.jobs, now);
-  if (!meal) {
-    const next = wakeAt(state.meals, state.jobs);
-    if (next !== null) sleep(next - now);
+  // Steps first: somebody is standing in the kitchen.
+  const dish = nextSteps(dishes, state.jobs, now);
+  const meal = !dish && nextUp(state.meals, state.jobs, now);
+  if (!dish && !meal) {
+    const at = next();
+    if (at !== null) sleep(at - now);
     return;
   }
-  const own = { id: meal.id, controller: new AbortController() };
+  const own = { id: dish ? stepsKey(dish.id) : meal.id, controller: new AbortController() };
   running = own;
-  ask(meal, own)
-    .catch((error) => showError('Das Schätzen ist gescheitert.', error))
+  (dish ? askForSteps(dish, own) : ask(meal, own))
+    .catch((error) => showError('Die Anfrage ist gescheitert.', error))
     .finally(() => {
       if (running !== own) return;
       running = null;
@@ -99,6 +119,51 @@ const setJob = (id, job) => {
   return app.put('jobs', jobs);
 };
 
+/**
+ * One counted request for `task`, on behalf of the job of `own`. Resolves with what came back, { value } or
+ * { failure }, or with null if nothing is to be done with it: not sent, refused, offline or dropped. The failure is
+ * then already noted in the job.
+ */
+async function request(task, own) {
+  const { key } = app.state.ai;
+  const now = Date.now();
+  const counter = count(app.state.counter, KIND, now);
+  const stored = await Promise.all([
+    app.put('counter', counter),
+    setJob(own.id, sending(app.state.jobs[own.id], now)),
+  ]);
+  app.render();
+  const giveBack = () => app.put('counter', uncount(app.state.counter, KIND, counter.day));
+  // Without the count on record nothing is sent.
+  if (stored.includes(false) || running !== own) {
+    giveBack();
+    return null;
+  }
+
+  let result;
+  try {
+    result = await generate(key, { model: MODELS.flashLite, ...task }, { signal: own.controller.signal });
+  } catch (error) {
+    if (!(error instanceof GeminiError)) throw error;
+    if (!error.requests) giveBack();
+    for (let i = 1; i < error.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
+    if (running !== own || error.kind === 'aborted') return null;
+    const job = app.state.jobs[own.id];
+    if (!job) return null;
+    if (error.kind === 'offline') {
+      setJob(own.id, failed(job, 'offline'));
+      return null;
+    }
+    setJob(own.id, failed(job, 'fatal'));
+    // A key that was changed meanwhile has not been refused.
+    if (app.state.ai.key === key) app.put('aiError', { kind: error.kind, message: error.message });
+    return null;
+  }
+  for (let i = 1; i < result.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
+  if (result.failure?.kind === 'quota') app.put('counter', exhaust(app.state.counter, KIND, Date.now()));
+  return running === own ? result : null;
+}
+
 async function ask(sent, own) {
   const images = sent.photo ? (await getRecord('photos', sent.photo))?.images ?? [] : [];
   if (running !== own) return;
@@ -110,46 +175,28 @@ async function ask(sent, own) {
     app.saveMeal({ ...sent, state: 'estimated' });
     return;
   }
+  const result = await request(mealTask({ text: sent.input, images }), own);
+  if (result) apply(sent, result);
+}
 
-  const { key } = app.state.ai;
-  const now = Date.now();
-  const counter = count(app.state.counter, KIND, now);
-  const stored = await Promise.all([
-    app.put('counter', counter),
-    setJob(sent.id, sending(app.state.jobs[sent.id], now)),
-  ]);
-  app.render();
-  const giveBack = () => app.put('counter', uncount(app.state.counter, KIND, counter.day));
-  // Without the count on record nothing is sent.
-  if (stored.includes(false) || running !== own) {
-    giveBack();
+async function askForSteps(sent, own) {
+  const result = await request(stepsTask(sent), own);
+  if (!result) return;
+  const dish = app.allDishes().find((d) => d.id === sent.id);
+  const job = app.state.jobs[own.id];
+  // Deleted, dropped or changed meanwhile: the answer is not wanted.
+  if (!acceptsSteps(dish, sent, job)) {
+    if (job) setJob(own.id, null);
     return;
   }
-
-  let result;
-  try {
-    result = await generate(key, { model: MODELS.flashLite, ...mealTask({ text: sent.input, images }) },
-      { signal: own.controller.signal });
-  } catch (error) {
-    if (!(error instanceof GeminiError)) throw error;
-    if (!error.requests) giveBack();
-    for (let i = 1; i < error.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
-    if (running !== own || error.kind === 'aborted') return;
-    const job = app.state.jobs[sent.id];
-    if (!job) return;
-    if (error.kind === 'offline') {
-      setJob(sent.id, failed(job, 'offline'));
-      return;
-    }
-    setJob(sent.id, failed(job, 'fatal'));
-    // A key that was changed meanwhile has not been refused.
-    if (app.state.ai.key === key) app.put('aiError', { kind: error.kind, message: error.message });
+  const steps = result.value && readSteps(result.value);
+  if (!steps?.length) {
+    setJob(own.id, failed(job, result.failure?.kind ?? 'busy'));
     return;
   }
-  for (let i = 1; i < result.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
-  if (result.failure?.kind === 'quota') app.put('counter', exhaust(app.state.counter, KIND, Date.now()));
-  if (running !== own) return;
-  apply(sent, result);
+  setJob(own.id, null);
+  app.saveDish(editDish(dish, { steps }));
+  app.announce(`Schritte für ${dish.name || 'das Gericht'} sind da.`);
 }
 
 function apply(sent, { value, failure }) {

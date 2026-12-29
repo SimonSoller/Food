@@ -1,6 +1,7 @@
 // The decisions about quick estimates (plan.md, chapter 8, "Fehlerfälle"): which meal is asked next, when again, and
 // whether an answer may still be taken. A job is what is remembered about asking for one meal:
-// { tries, at, error, redo? }. `redo`: a meal that has values is estimated anew.
+// { tries, at, error, redo? }. `redo`: a meal that has values is estimated anew. Steps that were asked for a dish
+// have a job of the same kind, under stepsKey().
 
 export const MAX_TRIES = 3; // by the app itself; after that the user decides
 export const RETRY_AFTER_MS = 60_000;
@@ -20,9 +21,22 @@ export const pending = (meals, jobs) => meals
 export const nextUp = (meals, jobs, now) => pending(meals, jobs)
   .find((meal) => !isSpent(jobs[meal.id]) && dueAt(jobs[meal.id]) <= now) ?? null;
 
+export const stepsKey = (dishId) => `steps:${dishId}`;
+
+/** Whether there is not one step to read. */
+export const lacksSteps = (dish) => !dish.steps.some((step) => step.trim());
+
+/** The dishes whose steps were asked for and are not there yet. */
+export const pendingSteps = (dishes, jobs) => dishes.filter((dish) => jobs[stepsKey(dish.id)] && lacksSteps(dish));
+
+/** The dish to ask about now, or null. */
+export const nextSteps = (dishes, jobs, now) => pendingSteps(dishes, jobs)
+  .find((dish) => !isSpent(jobs[stepsKey(dish.id)]) && dueAt(jobs[stepsKey(dish.id)]) <= now) ?? null;
+
 /** The earliest time at which something is due, or null if nothing waits for a time. */
-export function wakeAt(meals, jobs) {
-  const times = pending(meals, jobs).filter((meal) => !isSpent(jobs[meal.id])).map((meal) => dueAt(jobs[meal.id]));
+export function wakeAt(meals, jobs, dishes = []) {
+  const keys = [...pending(meals, jobs).map((meal) => meal.id), ...pendingSteps(dishes, jobs).map((dish) => stepsKey(dish.id))];
+  const times = keys.filter((key) => !isSpent(jobs[key])).map((key) => dueAt(jobs[key]));
   return times.length ? Math.min(...times) : null;
 }
 
@@ -61,4 +75,11 @@ export function phaseOf(meal, job, { canAsk, online, free, blocked, running }) {
   if (!free) return 'quota';
   if (!online || job?.error === 'offline') return 'offline';
   return job?.error ? 'retry' : 'estimating';
+}
+
+const recipe = (dish) => JSON.stringify([dish.name, dish.items, dish.steps]);
+
+/** Whether steps for what `sent` was may go into `current`: not if it was deleted or changed meanwhile. */
+export function acceptsSteps(current, sent, job) {
+  return !!current && !!job && recipe(current) === recipe(sent);
 }

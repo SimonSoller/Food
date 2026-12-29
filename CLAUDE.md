@@ -45,7 +45,8 @@ Pure modules (no DOM, no storage; tested):
 - `nav.js` back navigation (history is passed in)
 - `nutrition.js` sums, plausible values, changes by hand; `foods.js` lookup in the food table (`data/foods.json`)
 - `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile
-- `quota.js` requests per day; `estimate.js` which meal is asked when, and whether an answer is still wanted
+- `dishes.js` own dishes, starter dishes and their use; `prepared.js` what was cooked ahead
+- `quota.js` requests per day; `estimate.js` which meal or recipe is asked when, and whether an answer is still wanted
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
 - `upkeep.js` reminder of a backup, old pictures
 
@@ -57,10 +58,11 @@ Rest:
 - `types.js` JSDoc typedefs (nothing imports it at runtime)
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
-- `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`
+- `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
-  meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `estimate` (runs
-  the requests), `photos` (shrinking, file picker), `backup`, `share`, `number`
+  meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
+  ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests), `photos`
+  (shrinking, file picker), `wake` (screen stays on), `backup`, `share`, `number`
 
 Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
 Shared `ui/` modules never import views. Pure modules import only pure modules.
@@ -87,6 +89,10 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - The AI never adds up: the app computes every sum from the ingredients.
 - Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
 - What the user changed by hand always wins over the AI.
+- Starter dishes (`state.starters`) are never stored or backed up until changed; the copy keeps the id and stands in for
+  the original. Read dishes through `app.allDishes()`.
+- A detail of a view is a path (`dishes/d:<id>/cook`): one level up drops the last part (`nav.js`).
+- One quick request at a time, for meals and dishes alike (`ui/estimate.js`).
 - Old backups stay readable.
 - The tone is neutral: no red, no penalty for going over a goal, no streaks.
 

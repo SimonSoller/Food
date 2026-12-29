@@ -129,6 +129,17 @@ async function fakeGoogle(context) {
   return google;
 }
 
+// Elements past the edge of the screen, and texts cut off inside their box.
+export const cutOff = (page) => page.evaluate(() => {
+  const root = document.querySelector('dialog[open]') ?? document.body;
+  return [...root.querySelectorAll('*')].filter((el) => {
+    if (el.closest('.sr-only, #top-bar, .back-title, dialog.leaving, svg') || !el.getClientRects().length) return false;
+    const box = el.getBoundingClientRect();
+    if (box.right > innerWidth + 0.5 || box.left < -0.5) return true;
+    return el.matches('button, span, strong, small, label, p, h1, h2, a') && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0;
+  }).map((el) => `${el.tagName} ${el.className} ${el.textContent.slice(0, 30)}`);
+});
+
 /** A fresh profile with a server of its own and one page, which has loaded the app. */
 async function openApp({ device, serviceWorker = false, clock, ai = false }) {
   const server = await startServer();
@@ -172,6 +183,8 @@ async function openApp({ device, serviceWorker = false, clock, ai = false }) {
       await app.ready();
     },
     async reload() {
+      // db.js works in order: once this is answered, what the last tap changed is stored.
+      await app.db('getValue', 'counter');
       await page.reload();
       await app.ready();
     },

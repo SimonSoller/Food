@@ -1,12 +1,17 @@
 // State, persistence, navigation and service worker updates.
 import * as db from './db.js';
 import { cleanProfile } from './backup.js';
+import { setUse, starterDishes, withStarters } from './dishes.js';
+import { lacksSteps, stepsKey } from './estimate.js';
 import { createFoods } from './foods.js';
-import { createNav, detailOf } from './nav.js';
+import { createNav, detailOf, parentView } from './nav.js';
+import { ownValues } from './nutrition.js';
 import { current } from './quota.js';
 import { stalePhotos } from './upkeep.js';
 import { dismissDialog, dropToastAction, hideError, patch, showError, toast } from './ui/dom.js';
 import { allowAsking, dropEstimates, pump, startEstimates } from './ui/estimate.js';
+import { renderCook } from './ui/cook.js';
+import { renderDish, renderDishes } from './ui/dishes.js';
 import { renderMeal } from './ui/meal.js';
 import { enterScreen } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
@@ -14,12 +19,15 @@ import { renderToday } from './ui/today.js';
 import { renderIdeas } from './ui/ideas.js';
 import { renderDay, renderHistory } from './ui/history.js';
 import { renderSettings } from './ui/settings.js';
+import { renderPrepared } from './ui/prepared.js';
+import { keepAwake } from './ui/wake.js';
 
 /** @typedef {import('./types.js').App} App */
 /** @typedef {import('./types.js').State} State */
 /** @typedef {import('./types.js').View} View */
 
 const VIEWS = { today: renderToday, ideas: renderIdeas, history: renderHistory, settings: renderSettings };
+const TAB_NAMES = { today: 'Heute', ideas: 'Vorschläge', history: 'Verlauf', settings: 'Einstellungen' };
 const main = document.getElementById('main');
 
 // The name of each value in the state -> its key in the database.
@@ -36,6 +44,7 @@ const fresh = () => ({
 const state = {
   meals: [],
   dishes: [],
+  starters: [],
   prepared: [],
   ...fresh(),
   foods: createFoods([]),
@@ -52,24 +61,34 @@ async function load() {
   state.profile = cleanProfile(state.profile);
 }
 
-// The food table comes from our own origin, offline from the service worker.
-async function loadFoods() {
+async function ownFile(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
+
+// The food table and the starter dishes come from our own origin, offline from the service worker.
+async function loadData() {
   try {
-    const response = await fetch('data/foods.json');
-    if (!response.ok) throw new Error(String(response.status));
-    state.foods = createFoods((await response.json()).foods);
+    const [foods, dishes] = await Promise.all([ownFile('data/foods.json'), ownFile('data/dishes.json')]);
+    state.foods = createFoods(foods.foods);
+    state.starters = dishes.dishes;
   } catch (error) {
     showError('Die Nährwerttabelle fehlt. Bitte die App neu öffnen.', error);
   }
 }
 
 const mealOf = (id) => state.meals.find((meal) => meal.id === id);
+const dishOf = (id) => app.allDishes().find((dish) => dish.id === id);
+const preparedOf = (id) => state.prepared.find((entry) => entry.id === id);
 
 // Only what is still there can be shown.
 function known(view) {
   if (view.detail === null) return view;
-  const { day, meal } = detailOf(view.detail);
-  return (day && view.tab === 'history') || (meal && mealOf(meal)) ? view : { tab: view.tab, detail: null };
+  const { day, meal, dishes, dish, cook, prepared } = detailOf(view.detail);
+  const there = (day && view.tab === 'history') || dishes || (meal && mealOf(meal))
+    || ((dish || cook) && dishOf(dish ?? cook)) || (prepared && preparedOf(prepared));
+  return there ? view : { tab: view.tab, detail: null };
 }
 
 const nav = createNav({
@@ -87,14 +106,26 @@ const nav = createNav({
   },
 });
 
-function screenOf({ tab, detail }) {
-  if (detail !== null && known({ tab, detail }).detail !== null) {
-    const { day, meal } = detailOf(detail);
-    if (day) return renderDay(app, day);
-    const up = detail === meal ? (tab === 'today' ? 'Heute' : 'Verlauf') : 'Zurück';
-    return renderMeal(app, mealOf(meal), up);
-  }
-  return VIEWS[tab](app);
+// The name of the screen one level up, for the back button.
+function upName(view) {
+  const { detail } = parentView(view);
+  if (detail === null) return TAB_NAMES[view.tab];
+  return detail === 'dishes' ? 'Meine Gerichte' : 'Zurück';
+}
+
+// What is shown below a tab, or null if the tab itself is shown.
+const shown = (view) => (view.detail !== null && known(view).detail !== null ? detailOf(view.detail) : null);
+
+function screenOf(view) {
+  const what = shown(view);
+  if (!what) return VIEWS[view.tab](app);
+  if (what.day) return renderDay(app, what.day);
+  const up = upName(view);
+  if (what.meal) return renderMeal(app, mealOf(what.meal), up);
+  if (what.dishes) return renderDishes(app, up);
+  if (what.dish) return renderDish(app, dishOf(what.dish), up);
+  if (what.cook) return renderCook(app, dishOf(what.cook), up);
+  return renderPrepared(app, preparedOf(what.prepared), up);
 }
 
 const setJobs = (id, job) => {
@@ -105,6 +136,21 @@ const setJobs = (id, job) => {
 };
 
 const contents = (meal) => JSON.stringify([meal.items, meal.portion]);
+
+// The starter dishes with their values, which the person's own corrections change.
+let resolved = null;
+function starters() {
+  const { starters: list, meals, foods } = state;
+  if (resolved?.list !== list || resolved.meals !== meals) {
+    resolved = { list, meals, dishes: starterDishes(list, { foods, own: ownValues(meals) }) };
+  }
+  return resolved.dishes;
+}
+
+const without = (list, id) => list.filter((entry) => entry.id !== id);
+const replaced = (list, record) => (list.some((entry) => entry.id === record.id)
+  ? list.map((entry) => (entry.id === record.id ? record : entry))
+  : [...list, record]);
 
 // Everything replaced at once; what is under way is dropped first, so that nothing of it comes back.
 async function replace(records, values, next) {
@@ -130,6 +176,7 @@ const app = {
     const scope = `${state.tab}:${state.detail ?? ''}`;
     for (const node of screen) node.dataset.key = `${scope}:${node.dataset.key}`;
     patch(main, screen);
+    keepAwake(!!shown(state)?.cook);
     document.getElementById('tabs').dataset.tab = state.tab; // where style.css puts the marker
     for (const tab of document.querySelectorAll('#tabs button')) {
       if (tab.dataset.tab === state.tab) tab.setAttribute('aria-current', 'page');
@@ -187,6 +234,48 @@ const app = {
         pump();
       },
     });
+  },
+
+  allDishes: () => withStarters(state.dishes, starters()),
+
+  saveDish(dish) {
+    // Steps written by hand: nothing more to ask.
+    const key = stepsKey(dish.id);
+    if (state.jobs[key] && !lacksSteps(dish)) setJobs(key, null);
+    state.dishes = replaced(state.dishes, dish);
+    app.write(db.putRecord('dishes', dish));
+    app.render();
+  },
+
+  /** With „Rückgängig“: the stored dish and what is known of its use. */
+  deleteDish(id) {
+    const stored = state.dishes.find((dish) => dish.id === id);
+    const use = state.profile.dishes[id];
+    if (state.jobs[stepsKey(id)]) setJobs(stepsKey(id), null);
+    state.dishes = without(state.dishes, id);
+    app.write(db.deleteRecord('dishes', id));
+    app.put('profile', setUse(state.profile, id));
+    app.render();
+    toast('Gericht gelöscht', {
+      label: 'Rückgängig',
+      run: () => {
+        app.put('profile', setUse(state.profile, id, use));
+        if (stored) app.saveDish(stored);
+        else app.render();
+      },
+    });
+  },
+
+  savePrepared(entry) {
+    state.prepared = replaced(state.prepared, entry);
+    // Nothing left is nothing on stock.
+    if (!(entry.left > 0)) state.prepared = without(state.prepared, entry.id);
+    app.write(entry.left > 0 ? db.putRecord('prepared', entry) : db.deleteRecord('prepared', entry.id));
+    app.render();
+  },
+
+  removePrepared(id) {
+    app.savePrepared({ id, left: 0 });
   },
 
   estimateAgain(id) {
@@ -300,7 +389,7 @@ async function start() {
   window.addEventListener('unhandledrejection', (e) => showError('Unerwarteter Fehler.', e.reason));
   window.addEventListener('error', (e) => showError('Unerwarteter Fehler.', e.error));
   try {
-    await Promise.all([load(), loadFoods()]);
+    await Promise.all([load(), loadData()]);
   } catch (error) {
     showError('Die gespeicherten Daten konnten nicht geladen werden. Bitte die App neu öffnen.', error);
     return;

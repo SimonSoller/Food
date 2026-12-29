@@ -15,20 +15,32 @@ const compact = ({ tab, detail }) => ({ tab, detail });
 /** @param {View} a @param {View} b */
 export const sameView = (a, b) => a.tab === b.tab && a.detail === b.detail;
 
-// A meal opened from a day of the history is '2027-01-05/<meal id>': one level up is the day.
-const BELOW_DAY = /^(\d{4}-\d\d-\d\d)\/./;
+// A detail is a path: what was opened from a detail is appended to it, and one level up drops the last part.
+// '2027-01-05' is a day, 'dishes' the list of dishes, 'd:<id>' a dish, 'cook' the cooking view of the dish
+// before it, 'p:<id>' something cooked ahead; anything else is the id of a meal.
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
-/** What a detail shows: { day } or { meal } (its id). */
+export const dishPart = (id) => `d:${encodeURIComponent(id)}`;
+export const preparedPart = (id) => `p:${encodeURIComponent(id)}`;
+const idOf = (part) => decodeURIComponent(part.slice(2));
+
+/** What a detail shows: { day }, { meal }, { dishes }, { dish }, { cook } or { prepared }, the values being ids. */
 export function detailOf(detail) {
-  if (DAY.test(detail)) return { day: detail };
-  return { meal: BELOW_DAY.test(detail) ? detail.slice(11) : detail };
+  const parts = detail.split('/');
+  const last = parts.at(-1);
+  if (DAY.test(last)) return { day: last };
+  if (last === 'dishes') return { dishes: true };
+  if (last === 'cook' && parts.at(-2)?.startsWith('d:')) return { cook: idOf(parts.at(-2)) };
+  if (last.startsWith('d:')) return { dish: idOf(last) };
+  if (last.startsWith('p:')) return { prepared: idOf(last) };
+  return { meal: last };
 }
 
 /** One level up, or the view itself if it is the start of its tab. */
 export function parentView(view) {
   if (view.detail === null) return view;
-  return { tab: view.tab, detail: BELOW_DAY.exec(view.detail)?.[1] ?? null };
+  const cut = view.detail.lastIndexOf('/');
+  return { tab: view.tab, detail: cut < 0 ? null : view.detail.slice(0, cut) };
 }
 
 export const showsList = (view, tab) => !!view && view.tab === tab && view.detail === null;

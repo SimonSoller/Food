@@ -27,9 +27,11 @@ export function restoreBackup(app) {
       return;
     }
     const count = result.data.meals.length;
+    const dishes = result.data.dishes.length;
+    const also = dishes ? ` und ${dishes === 1 ? 'ein Gericht' : `${dishes} Gerichte`}` : '';
     const yes = await dialog({
       title: 'Sicherung wiederherstellen?',
-      text: `Die Sicherung enthält ${count === 1 ? 'eine Mahlzeit' : `${count} Mahlzeiten`}. Alle Einträge auf diesem Gerät werden überschrieben.`,
+      text: `Die Sicherung enthält ${count === 1 ? 'eine Mahlzeit' : `${count} Mahlzeiten`}${also}. Alle Einträge auf diesem Gerät werden überschrieben.`,
       ok: 'Überschreiben',
       danger: true,
     });

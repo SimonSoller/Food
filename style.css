@@ -428,6 +428,43 @@ a { color: var(--accent); }
 .notice-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .footnote { margin: 0 16px 8px; font-size: .8125rem; text-align: center; }
 
+/* Cooked ahead: the cards on „Heute“ */
+.card.stock p { margin: 0; }
+.stock-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }
+.stock-open strong { font-size: 1.25rem; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.stock-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.stock-actions .btn { flex: 1 1 auto; }
+.stock-actions .btn.primary { flex-grow: 3; }
+.card.stock .ask > p { margin-top: 10px; font-weight: 600; }
+.ask .stock-actions { margin-top: 6px; }
+.ask .stock-actions .btn { padding-inline: 12px; font-size: .9375rem; }
+.rows > .share { display: flex; align-items: center; margin: 0; font-size: .9375rem; }
+
+/* A dish, and cooking it */
+.btn.wide { display: block; width: 100%; min-height: 3.125rem; margin-bottom: 24px; }
+.empty-note { margin: 0 16px 24px; }
+.rows > .step-row { display: flex; align-items: flex-start; gap: 6px; padding-right: 8px; }
+.step-row > span { min-width: 1.5em; padding-top: 11px; }
+.step-row .grow { flex: 1; min-width: 0; }
+.btn.remove { flex: none; padding: 0; background: none; color: var(--muted); }
+.card.stepper { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.stepper > span { flex: 1; }
+.stepper strong { min-width: 6.5em; text-align: center; }
+.btn.step { padding: 0; font-size: 1.5rem; font-weight: 400; }
+.recipe { margin: 0; padding: 0; list-style: none; font-size: 1.1875rem; }
+.recipe li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.recipe li span { min-width: 0; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.recipe li strong { flex: none; white-space: nowrap; }
+.recipe-steps { margin: 0; padding-left: 40px; font-size: 1.1875rem; line-height: 1.45; }
+.recipe-steps li + li { margin-top: 12px; }
+.recipe-steps li::marker { color: var(--muted); }
+.cook-actions .btn.wide { margin-bottom: 10px; }
+
+/* A food taken from the table, by hand */
+.chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: -4px 8px 12px; font-size: .9375rem; }
+.chosen p { margin: 0; }
+.chosen .btn { margin-left: -16px; }
+
 /* Verlauf */
 .week h2 { font-size: 1.0625rem; }
 .week p { margin: 0; }

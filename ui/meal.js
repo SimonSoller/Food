@@ -1,11 +1,14 @@
 // One meal: name, time, pictures, sums, ingredients, and everything that can be corrected.
 import { dayKey, isoLocal } from '../days.js';
+import { dishFromMeal, dishLike } from '../dishes.js';
+import { dishPart } from '../nav.js';
 import { addItem, PORTIONS, removeItem, setItem, setPortion, sums } from '../nutrition.js';
 import { dialog, h, svg, toast } from './dom.js';
 import { canAsk, resetTime, statusOf } from './estimate.js';
-import { itemSheet, manualSheet, validGrams } from './manual.js';
-import { parseNumber, plain, whole } from './number.js';
-import { backBar, fieldRow, group, growing, row, segmented } from './parts.js';
+import { itemRow } from './items.js';
+import { manualSheet } from './manual.js';
+import { whole } from './number.js';
+import { backBar, group, growing, row, segmented } from './parts.js';
 import { picturesOf } from './photos.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -107,37 +110,32 @@ function totals(app, meal) {
         (portion) => app.saveMeal(setPortion(now(app, meal.id), portion)))));
 }
 
-function ingredient(app, meal, item, i) {
-  const sum = sums([item], meal.portion);
-  const open = () => itemSheet(item, {
-    change: (change) => app.saveMeal(setItem(now(app, meal.id), i, change)),
-    remove: () => {
-      const current = now(app, meal.id);
-      undoable(app, current, removeItem(current, i), `${item.name} gelöscht`);
-    },
-  });
-  return h('div', { class: 'item-row', 'data-key': `${i}-${item.name}` },
-    h('button', { type: 'button', class: 'item-open', onclick: open },
-      h('span', null, item.name),
-      h('small', { class: 'muted' }, item.unsure ? 'unsicher, ändern'
-        : `${whole(sum.kcal)} kcal · ${whole(sum.protein)} g Eiweiß`)),
-    h('label', { class: 'grams' },
-      h('input', {
-        type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': `${item.name}, Gramm`, value: plain(item.grams),
-        oninput: (e) => {
-          const grams = parseNumber(e.target.value);
-          if (validGrams(grams)) app.saveMeal(setItem(now(app, meal.id), i, { grams }));
-        },
-      }),
-      h('span', { class: 'muted', 'aria-hidden': 'true' }, 'g')));
-}
-
 function ingredients(app, meal) {
   if (meal.state === 'waiting' && !meal.items.length) return null;
   return group('items', 'Zutaten', [
-    ...meal.items.map((item, i) => ingredient(app, meal, item, i)),
+    ...meal.items.map((item, i) => itemRow(item, i, {
+      portion: meal.portion,
+      change: (change) => app.saveMeal(setItem(now(app, meal.id), i, change)),
+      remove: () => {
+        const current = now(app, meal.id);
+        undoable(app, current, removeItem(current, i), `${item.name} gelöscht`);
+      },
+    })),
     row('Zutat hinzufügen', () => addByHand(app, meal.id), { action: true, key: 'add' }),
   ], meal.portion !== 1 && 'Die Gramm gelten für eine Portion, die Kalorien für deine.');
+}
+
+// „Als Gericht merken“, or the way to the dish it already is.
+function remember(app, meal) {
+  if (!meal.items.length) return null;
+  const open = (id) => app.nav.open({ detail: `${app.state.detail}/${dishPart(id)}` });
+  const dish = dishLike(app.allDishes(), meal);
+  if (dish) return row('Zum Gericht', () => open(dish.id), { leads: true, key: 'dish' });
+  return row('Als Gericht merken', () => {
+    const made = dishFromMeal(now(app, meal.id));
+    app.saveDish(made);
+    toast('Als Gericht gemerkt', { label: 'Ansehen', run: () => open(made.id) });
+  }, { action: true, key: 'remember' });
 }
 
 function when(app, meal) {
@@ -195,6 +193,7 @@ export function renderMeal(app, meal, up) {
     ingredients(app, meal),
     when(app, meal),
     group('actions', null, [
+      remember(app, meal),
       askable && row('Neu schätzen', () => estimateAgain(app, meal.id), { action: true, key: 'again' }),
       row('Löschen', () => {
         app.deleteMeal(meal.id);

@@ -16,6 +16,14 @@
 
 /** @typedef {{ tries: number, at: number, error: string | null, redo?: boolean }} Job */
 
+/** @typedef {{ id: string, name: string, minutes: number, reheats: boolean, items: Item[], steps: string[],
+ *   origin: 'starter' | 'own' | 'idea', why?: string }} Dish
+ *   `items` for one portion; `minutes` 0: unknown. */
+
+/** @typedef {{ id: string, dishId: string, name: string, cookedAt: string, portions: number, left: number,
+ *   items: Item[], potGrams: number | null, askedAt?: string }} Prepared
+ *   `items` for one portion; `potGrams` is what all `portions` weigh. */
+
 /** @typedef {{ name: string, aliases: string[], group: 'protein' | 'veg' | 'side', kcal100: number,
  *   protein100: number, carbs100: number, fat100: number }} Food */
 
@@ -29,12 +37,13 @@
 /**
  * @typedef {object} State
  * @property {Meal[]} meals replaced, never changed, as are the meals in it
- * @property {{ id: string }[]} dishes
- * @property {{ id: string }[]} prepared
+ * @property {Dish[]} dishes the stored ones: own, ideas and changed starters
+ * @property {object[]} starters data/dishes.json as it is, names and grams only; never stored
+ * @property {Prepared[]} prepared
  * @property {Profile} profile
  * @property {{ on: boolean, key: string }} ai
  * @property {{ day: string, flashLite: number, helium: number, hydrogen: number, empty: string[] }} counter
- * @property {Record<string, Job>} jobs what is known of asking about a meal, by meal id
+ * @property {Record<string, Job>} jobs what is known of asking about a meal (by meal id) or for steps (stepsKey())
  * @property {{ kind: string, message: string } | null} aiError Google refused: nothing is asked by itself any more
  * @property {number | null} lastBackup
  * @property {number | null} snoozed when the reminder of a backup was put off
@@ -57,6 +66,11 @@
  * @property {(id: string) => void} deleteMeal with „Rückgängig“
  * @property {(id: string) => void} estimateAgain
  * @property {(id: string) => void} keepValues gives up a new estimate
+ * @property {() => Dish[]} allDishes the stored ones and the starters nobody has changed
+ * @property {(dish: Dish) => void} saveDish new or changed
+ * @property {(id: string) => void} deleteDish with „Rückgängig“
+ * @property {(entry: Prepared) => void} savePrepared new or changed; with nothing left it goes
+ * @property {(id: string) => void} removePrepared
  * @property {(ai: { on: boolean, key: string }) => void} saveAi
  * @property {(data: object) => Promise<boolean>} replaceAll restores a backup
  * @property {() => Promise<boolean>} deleteAll

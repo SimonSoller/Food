@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cook, eat, keep, portionOfGrams, statusOf } from '../prepared.js';
+import { cook, eat, giveBack, keep, portionOfGrams, portionsText, potNow, setLeft, statusOf, weighPot } from '../prepared.js';
 
 const items = [{ name: 'Testeintopf', grams: 300, kcal100: 100, protein100: 8, carbs100: 5, fat100: 2, from: 'table' }];
 const dish = { id: 'd1', name: 'Eintopf', items };
@@ -62,4 +62,38 @@ test('„noch da“ asks again on the next day', () => {
   assert.equal(kept.askedAt, '2027-01-08');
   assert.equal(statusOf(kept, day(8)), 'fresh');
   assert.equal(statusOf(kept, day(9)), 'ask');
+});
+
+test('more than is left cannot be eaten', () => {
+  const { prepared, meal } = eat({ ...cooked(), left: 0.5 }, 2, day(6));
+  assert.deepEqual([prepared.left, meal.portion], [0, 0.5]);
+});
+
+test('eating is taken back into the stock, or as the entry that was used up', () => {
+  const before = cooked({ portions: 2 });
+  assert.equal(giveBack(eat(before, 1).prepared, before, 1).left, 2);
+  assert.equal(giveBack({ ...before, left: 0.5 }, before, 1).left, 1.5);
+  assert.equal(giveBack(undefined, { ...before, left: 1 }, 1).left, 1);
+});
+
+test('the portions left can be corrected, a portion weighs the same', () => {
+  const prepared = cooked({ potGrams: 1500 });
+  assert.deepEqual([setLeft(prepared, 1).portions, setLeft(prepared, 1).potGrams], [3, 1500]);
+  const more = setLeft(prepared, 4);
+  assert.deepEqual([more.portions, more.potGrams, portionOfGrams(more, 500)], [4, 2000, 1]);
+  assert.equal(setLeft(cooked(), 2).potGrams, null);
+});
+
+test('a pot weighed later counts what is left', () => {
+  const weighed = weighPot({ ...cooked(), left: 2 }, 900);
+  assert.equal(portionOfGrams(weighed, 450), 1);
+  assert.equal(potNow(weighed), 900);
+  assert.equal(potNow(eat(weighed, 1).prepared), 450);
+  assert.equal(weighPot(weighed, null).potGrams, null);
+  assert.equal(potNow(cooked()), null);
+});
+
+test('portions in words', () => {
+  assert.deepEqual([0.5, 1, 1.5, 2, 0.7, 2.333].map(portionsText),
+    ['½ Portion', '1 Portion', '1½ Portionen', '2 Portionen', '0,7 Portionen', '2,3 Portionen']);
 });

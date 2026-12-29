@@ -40,8 +40,8 @@ function open() {
   return opening;
 }
 
-// One transaction on one store, or on a list of them (then `work` gets the transaction). `work` issues the request and may return a function that yields the result
-// once the transaction has completed.
+// One transaction on one store, or on a list of them (then `work` gets the transaction). `work` issues the request
+// and may return a function that yields the result once the transaction has completed.
 async function transact(store, mode, work) {
   const db = await open();
   return new Promise((resolve, reject) => {

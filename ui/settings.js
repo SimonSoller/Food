@@ -87,7 +87,7 @@ function aiGroup(app) {
     on && outside(KEY_PAGE, 'Schlüssel bei Google holen', { class: 'nav-row action', 'data-key': 'page' }),
   ];
   const notes = on ? [
-    'An Google gehen dein Text und deine Fotos von Mahlzeiten, kein Name und kein Gewicht. Google nutzt sie in der EU nicht zum Trainieren, protokolliert sie aber eine begrenzte Zeit gegen Missbrauch.',
+    'An Google gehen dein Text, deine Fotos von Mahlzeiten und für Kochschritte die Zutaten des Gerichts, kein Name und kein Gewicht. Google nutzt sie in der EU nicht zum Trainieren, protokolliert sie aber eine begrenzte Zeit gegen Missbrauch.',
     'Der Schlüssel bleibt auf diesem Gerät und kommt in keine Sicherung. Fotografiere keine Personen.',
     `Heute verbraucht: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen.`,
   ] : ['Eine KI von Google schätzt aus Text oder Foto, was du gegessen hast. Kostenlos mit eigenem Schlüssel. Ohne sie trägst du von Hand ein.'];
@@ -124,7 +124,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-
 async function deleteAll(app) {
   const yes = await dialog({
     title: 'Alles löschen?',
-    text: 'Alle Mahlzeiten, Fotos, dein Tagesziel und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, dein Tagesziel und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
     ok: 'Alles löschen',
     danger: true,
   });
@@ -144,6 +144,7 @@ export function renderSettings(app) {
       h('button', { type: 'button', class: 'nav-row action', onclick: app.installUpdate }, 'Update installieren')),
     aiGroup(app),
     goalGroup(app),
+    group('dishes', null, row('Meine Gerichte', () => app.nav.open({ detail: 'dishes' }), { leads: true })),
     group('look', 'Darstellung', [
       h('div', null, choices('look', 'Erscheinungsbild', { class: 'segmented' }, (_, name) => h('span', null, name))),
       h('div', null, choices('color', 'Farbe', { class: 'swatches' }, (value, name) =>
@@ -153,7 +154,7 @@ export function renderSettings(app) {
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge und dein Ziel, keine Fotos und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat und dein Ziel, keine Fotos und nicht den Schlüssel.'),
     group('delete', null, row('Alles löschen', () => deleteAll(app), { danger: true })),
     h('div', { class: 'muted group-note', 'data-key': 'note' },
       h('p', null, 'Alle Werte sind Schätzungen und keine medizinische Beratung. Alle Daten liegen nur auf diesem Gerät.'),

@@ -1,23 +1,12 @@
 // At 320 px nothing is cut or reaches past the edge, in both looks, also with long names.
 import assert from 'node:assert/strict';
-import { onBoth } from './helpers.js';
+import { cutOff as cut, onBoth } from './helpers.js';
 
 const LONG = 'Vollkorn-Dinkelbrötchen mit Hüttenkäse und Tomaten';
 const item = { name: LONG, grams: 1250, kcal100: 250, protein100: 20, carbs100: 30, fat100: 5, from: 'ai' };
 const meal = (id, at, extra) => ({
   id, at, source: 'text', input: 'zwei Brötchen', name: LONG, portion: 1, items: [item, { ...item, unsure: true, kcal100: null }],
   assumption: '2 Brötchen, 40 g Käse angenommen', state: 'estimated', byHand: false, favorite: true, photo: null, ...extra,
-});
-
-// Elements past the edge of the screen, and texts cut off inside their box.
-const cut = (page) => page.evaluate(() => {
-  const root = document.querySelector('dialog[open]') ?? document.body;
-  return [...root.querySelectorAll('*')].filter((el) => {
-    if (el.closest('.sr-only, #top-bar, .back-title, dialog.leaving, svg') || !el.getClientRects().length) return false;
-    const box = el.getBoundingClientRect();
-    if (box.right > innerWidth + 0.5 || box.left < -0.5) return true;
-    return el.matches('button, span, strong, small, label, p, h1, h2, a') && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0;
-  }).map((el) => `${el.tagName} ${el.className} ${el.textContent.slice(0, 30)}`);
 });
 
 onBoth('no screen cuts a text at 320 px, dark and light', async (app) => {
