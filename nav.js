@@ -1,0 +1,171 @@
+// Views and their history entries, for the back swipe (iOS) and back button (Android). The URL never changes.
+// A view is { tab, detail }: detail is null for the start of a tab, else the id of what is shown below it. An
+// entry also knows the view of the entry before it, and the screen that was opened from there on another tab,
+// whose back button leads there again.
+
+/** @typedef {import('./types.js').View} View */
+const APP = 'food';
+// A double tap on „‹ Zurück“ must not open what appears under the finger.
+const SETTLE_MS = 350;
+const TABS = ['today', 'ideas', 'history', 'settings'];
+
+const isView = (v) => !!v && TABS.includes(v.tab) && (v.detail === null || typeof v.detail === 'string');
+const compact = ({ tab, detail }) => ({ tab, detail });
+
+/** @param {View} a @param {View} b */
+export const sameView = (a, b) => a.tab === b.tab && a.detail === b.detail;
+
+/** One level up, or the view itself if it is the start of its tab. */
+export const parentView = (view) => (view.detail === null ? view : { tab: view.tab, detail: null });
+
+export const showsList = (view, tab) => !!view && view.tab === tab && view.detail === null;
+
+/**
+ * The view to go back to from `view`, if that screen was opened from another tab and it still exists,
+ * which `known` tells. Null where back means one level up.
+ */
+export function originOf(entry, view, known) {
+  const { opened, prev } = entry ?? {};
+  return opened && prev && prev.tab !== view.tab && sameView(opened, view) && sameView(known(prev), prev)
+    ? prev : null;
+}
+
+// `pos` counts the entries, which tells how far the history moved.
+export const makeEntry = (view, prev, scroll = 0, pos = 0, opened = null) =>
+  ({ app: APP, view: compact(view), prev: prev && compact(prev), scroll, pos, ...(opened && { opened: compact(opened) }) });
+
+/** Null for a missing or foreign history state. */
+export function readEntry(data) {
+  if (data?.app !== APP || !isView(data.view)) return null;
+  return makeEntry(data.view, isView(data.prev) ? data.prev : null, data.scroll > 0 ? data.scroll : 0,
+    data.pos > 0 ? data.pos : 0, isView(data.opened) ? data.opened : null);
+}
+
+/**
+ * get() returns the current view, set(view) shows it in the state, scroll() is the position of the page, which
+ * each tab gets back on returning to it, render(scroll, kind) draws it (scroll null keeps the position; kind is
+ * 'tab', 'open' or 'back' for another screen reached within the app, and unset otherwise, as after the system's
+ * back gesture, which the system animates itself), known(view) drops ids that no longer exist, dismiss() answers
+ * the back gesture for an open dialog and returns whether there was one, now() is the clock of event times.
+ */
+export function createNav({ history, get, set, known, scroll, render, dismiss = () => false, now = () => performance.now() }) {
+  let movedAt = -Infinity; // when another screen last appeared under the finger
+  let leaving = null; // the view history.back() is on its way to; it is asynchronous
+  let leavingByTab = false; // whether the tab bar asked for that
+  let pos = 0; // of the current entry
+  let staying = false; // on the way back to the entry that was left while a dialog was open
+  const places = new Map(); // tab -> where it was left: { view, top }
+  const current = () => readEntry(history.state);
+  const prev = () => current()?.prev ?? null;
+  const origin = () => originOf(current(), get(), known);
+  const replace = (view, before = prev(), top = 0, opened = current()?.opened) =>
+    history.replaceState(makeEntry(view, before, top, pos, opened), '');
+  // The tab bar lies outside the page: a double tap there cannot hit the new view, so it starts no pause.
+  const show = (view, { byTab = false } = {}) => {
+    leaving = null;
+    places.set(get().tab, { view: get(), top: scroll() });
+    if (!byTab && !sameView(get(), view)) movedAt = now();
+    set(view);
+  };
+
+  // Goes to `target`, the current view or one level above it: back through the history where its entries are known.
+  function goUp(target, byTab = false) {
+    if (leaving) return;
+    const from = get();
+    if (sameView(target, from)) {
+      show(target);
+      render(0);
+      return;
+    }
+    const before = prev();
+    if (before && sameView(before, target)) {
+      leaving = target;
+      leavingByTab = byTab;
+      history.back();
+    } else {
+      show(target, { byTab });
+      replace(target);
+      render(0, 'back');
+    }
+  }
+
+  return {
+    /** Whether a tap at this time follows a change of screen too closely to be meant for the new one. */
+    justMoved: (time) => time - movedAt < SETTLE_MS,
+
+    /** Whether back() leads to the screen of another tab. */
+    returns: () => !!origin(),
+
+    /** For the back button: to where this screen was opened from, else one level up. */
+    back() {
+      const target = origin();
+      if (!target) goUp(parentView(get()));
+      else if (!leaving) {
+        leaving = target;
+        leavingByTab = false;
+        history.back();
+      }
+    },
+
+    start() {
+      pos = readEntry(history.state)?.pos ?? 0; // kept over a reload
+      replace(get(), null);
+    },
+
+    /** Opens a detail, given as the parts of the view that change. */
+    open(change) {
+      const from = get();
+      const view = { ...from, ...change };
+      if (sameView(view, from)) return;
+      replace(from, prev(), scroll());
+      show(view);
+      history.pushState(makeEntry(view, from, 0, ++pos, view.tab !== from.tab ? view : null), '');
+      render(0, 'open');
+    },
+
+    /** The open tab leads to its start; another one comes back as it was left. */
+    tab(tab) {
+      if (tab === get().tab) {
+        goUp({ tab, detail: null }, true);
+        return;
+      }
+      const place = places.get(tab);
+      const view = known(place?.view ?? { tab, detail: null });
+      show(view, { byTab: true });
+      replace(view);
+      // The position is only good while the tab still shows the same.
+      render(place && sameView(place.view, view) ? place.top : 0, 'tab');
+    },
+
+    /** For popstate, with the state of the entry now current. */
+    pop(data) {
+      const entry = readEntry(data);
+      if (staying) {
+        staying = false;
+        return;
+      }
+      // A dialog takes the back gesture for itself: the view stays, and so does the history.
+      if (!leaving && dismiss()) {
+        staying = true;
+        const steps = entry ? pos - entry.pos : 0;
+        if (steps) history.go(steps);
+        else history.forward(); // go(0) would reload
+        return;
+      }
+      if (entry) pos = entry.pos;
+      let view = entry ? entry.view : get();
+      let top = entry ? entry.scroll : null;
+      const target = leaving;
+      // The entry behind can differ from what was remembered (after going forward again).
+      if (target) {
+        view = target;
+        top = entry && sameView(entry.view, target) ? entry.scroll : 0;
+      }
+      view = known(view);
+      const byTab = !!target && leavingByTab;
+      show(view, { byTab });
+      replace(view, entry?.prev ?? null, top ?? 0, entry?.opened ?? null);
+      render(top, target ? 'back' : undefined);
+    },
+  };
+}

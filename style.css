@@ -1,0 +1,342 @@
+/* Every colour of the app, dark (the default) and light; theme.js picks the look and the colour. */
+:root {
+  --bg: #000;
+  --card: #1c1c1e;
+  --raised: #3a3a3c;
+  --field: rgb(118 118 128 / .24); /* behind a segmented control */
+  --faint: rgb(118 118 128 / .16); /* a pressed row */
+  --divider: rgb(84 84 88 / .65);
+  --text: #fff;
+  --muted: rgb(235 235 245 / .62);
+  --danger: #ff4245;
+  /* The colours to choose from, values of the Tailwind palette. --accent is the chosen one. */
+  --sky: #00bcff;
+  --teal: #00d5be;
+  --lime: #9ae600;
+  --orange: #ff8904;
+  --rose: #ff637e;
+  --violet: #a684ff;
+  --accent: var(--sky);
+  /* The floating glass: tab bar and toast. Opaque without backdrop-filter. */
+  --glass: rgb(30 30 32 / .9);
+  --glass-solid: #1e1e20;
+  --glass-line: rgb(255 255 255 / .16);
+  --pill: rgb(255 255 255 / .08); /* behind the active tab */
+  /* Accent for text on the glass: mixed towards the text colour, to stay readable over any content. */
+  --accent-glass: var(--text);
+  --glass-mix: 65%;
+  /* Only what floats casts a shadow. */
+  --shadow: 0 8px 30px -6px rgb(0 0 0 / .7);
+  --pressed: brightness(1.25);
+  --status-strip: #3a3a3c; /* under the white text of the iPhone's status bar */
+  --r-card: 26px;
+  /* The floating bar at the lower edge; in rem, so that it grows with the text. */
+  --tabs-height: 3.875rem;
+  --side: 12px;
+  --inset-top: env(safe-area-inset-top, 0px);
+  --safe-top: var(--inset-top); /* where content may start; more on the iPhone, see below */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  color-scheme: dark;
+}
+
+:root[data-look="light"] {
+  --bg: #f2f2f7;
+  --card: #fff;
+  --raised: #e5e5ea;
+  --field: rgb(118 118 128 / .12);
+  --faint: rgb(118 118 128 / .12);
+  --divider: rgb(60 60 67 / .2);
+  --text: #000;
+  --muted: rgb(60 60 67 / .78);
+  --danger: #d02e31;
+  --sky: #0069a8;
+  --teal: #00786f;
+  --lime: #3c6300;
+  --orange: #ca3500;
+  --rose: #c70036;
+  --violet: #7f22fe;
+  --glass: rgb(255 255 255 / .9);
+  --glass-solid: #fff;
+  --glass-line: rgb(0 0 0 / .08);
+  --pill: rgb(118 118 128 / .14);
+  --glass-mix: 80%;
+  --shadow: 0 8px 30px -6px rgb(0 0 0 / .22);
+  --pressed: brightness(.92);
+  color-scheme: light;
+}
+
+:root[data-color="teal"] { --accent: var(--teal); }
+:root[data-color="lime"] { --accent: var(--lime); }
+:root[data-color="orange"] { --accent: var(--orange); }
+:root[data-color="rose"] { --accent: var(--rose); }
+:root[data-color="violet"] { --accent: var(--violet); }
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root { --accent-glass: color-mix(in srgb, var(--accent) var(--glass-mix), var(--text)); }
+}
+@media (max-width: 359px) { :root { --side: 8px; } }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+/* No zooming, neither by two fingers nor by a double tap; iOS does not take this from the viewport tag. On
+   everything, not only the page: what scrolls by itself may start over. */
+* { touch-action: pan-x pan-y; }
+
+/* The page itself never scrolls, only <main>. The bottom bar is part of the layout instead of
+   position: fixed, because iOS misplaces fixed bars in installed apps depending on page length. */
+html, body { height: 100vh; height: 100dvh; overflow: hidden; }
+/* Installed on iOS, only 100vh covers the whole screen. */
+@media (display-mode: standalone) { html, body { height: 100vh; } }
+
+html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  /* What the floating bars take of the lower edge, see #bottom. */
+  --below: max(var(--safe-bottom), 10px);
+  --bar-space: calc(var(--tabs-height) + var(--below) + 16px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font: 1.0625rem/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 calc(var(--safe-right) + 12px) var(--bar-space) calc(var(--safe-left) + 12px);
+  /* What is scrolled into view, a focused field too, stays clear of the bars. */
+  scroll-padding-bottom: var(--bar-space);
+}
+main > :first-child { margin-top: calc(var(--safe-top) + 16px); }
+/* What is scrolled into view must not end up under the bar at the top. */
+main > h1 ~ *, main > h1 ~ * :is(section, li, button, input) { scroll-margin-top: calc(var(--safe-top) + 56px); }
+
+h1 { margin: 4px 0 12px; font-size: 2.125rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+h2 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 650; letter-spacing: -.01em; }
+/* Titles break between words; only a word wider than the line is cut. */
+h1, h2 { overflow-wrap: break-word; }
+@media (max-width: 359px) { h1 { font-size: 1.75rem; } }
+p { margin: 0 0 8px; }
+.muted { color: var(--muted); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+button, input { font: inherit; color: inherit; font-variant-numeric: tabular-nums; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 8px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: var(--raised);
+  font-weight: 600;
+}
+.btn:active { filter: var(--pressed); }
+.btn.quiet { background: none; font-weight: 400; color: var(--accent); }
+
+/* Pressed: down quickly, back with a small overshoot. */
+.btn, #tabs svg { transition: transform .22s cubic-bezier(.34, 1.56, .64, 1), background-color .2s, color .2s; }
+.btn:active, #tabs button:active svg { transform: scale(.95); transition: transform .06s ease-out; }
+
+.card {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.card p:last-child { margin-bottom: 0; }
+
+/* The title of the screen, once its heading has scrolled away. What scrolls under the bar fades out below it. */
+#top-bar {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: calc(var(--safe-top) + 10px) 16px 10px;
+  background: var(--bg);
+  text-align: center;
+  white-space: nowrap;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+#top-bar::after { content: ''; position: absolute; top: 100%; right: 0; left: 0; height: 12px; background: linear-gradient(var(--bg), transparent); }
+#top-bar.titled { visibility: visible; opacity: 1; transition: opacity .2s; }
+#top-bar span { display: block; overflow: hidden; text-overflow: ellipsis; }
+#top-bar span::after { content: attr(data-title); }
+
+.version { margin-top: 20px; text-align: center; font-size: .875rem; }
+
+/* The tab bar and above it the toast, floating over the page. Not position: fixed, see html above;
+   main keeps --bar-space free for them. */
+#bottom {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0 max(var(--side), var(--safe-right)) var(--below) max(var(--side), var(--safe-left));
+  pointer-events: none;
+}
+/* Beside and below the capsules the page fades out. */
+#bottom::before { content: ''; position: absolute; top: -12px; right: 0; bottom: 0; left: 0; background: linear-gradient(to top, var(--bg) calc(var(--below) + 6px), transparent); }
+#tabs, #toast.visible { background: var(--glass-solid); box-shadow: inset 0 0 0 1px var(--glass-line), var(--shadow); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  #tabs, #toast.visible { background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #tabs, #toast.visible { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Forced colours drop shadows and tints; the capsules keep an edge. */
+@media (forced-colors: active) { #tabs, #toast.visible { outline: 1px solid; outline-offset: -1px; } }
+#tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: var(--tabs-height);
+  padding: 4px;
+  border-radius: calc(var(--tabs-height) / 2);
+  pointer-events: auto;
+}
+#tabs button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  /* Four side by side: a large system font grows them only as far as they fit. */
+  font-size: max(11px, min(.6875rem, 2.9vw));
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#tabs button[aria-current="page"] { color: var(--accent-glass); }
+#tabs button[aria-current="page"] svg { color: var(--accent); }
+#tabs svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* The pill behind the active tab; app.js names the tab on the nav. */
+#tabs .marker { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 999px; background: var(--pill); transition: transform .26s ease-out; }
+#tabs[data-tab="ideas"] .marker { transform: translateX(100%); }
+#tabs[data-tab="history"] .marker { transform: translateX(200%); }
+#tabs[data-tab="settings"] .marker { transform: translateX(300%); }
+@media (forced-colors: active) { #tabs [aria-current="page"] { outline: 2px solid; outline-offset: -2px; } }
+
+/* Messages */
+.banner {
+  position: fixed;
+  top: calc(var(--safe-top) + 8px);
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 10px 12px;
+  border: 2px solid var(--danger);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.banner span { flex: 1; min-width: 0; }
+
+#toast {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  bottom: calc(100% + 8px);
+  z-index: 4;
+  padding: 0;
+  text-align: center;
+  pointer-events: none;
+}
+#toast.visible { padding: 12px 16px; border-radius: 1.625rem; }
+/* With an action: taps still pass through, except on its button. */
+#toast.actionable { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 18px; text-align: left; }
+#toast.actionable span { flex: 1; min-width: 0; }
+#toast .btn { flex: none; color: var(--accent-glass); font-weight: 600; pointer-events: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Grouped rows, as in the settings of the phone: a title, one card of rows and a note below. */
+.group { margin-bottom: 24px; }
+.group-title { margin: 0 16px 8px; font-size: 1.0625rem; }
+.group-note { margin: 8px 16px 0; font-size: .8125rem; }
+.group-note p { margin-bottom: 4px; }
+.rows { overflow: hidden; border-radius: var(--r-card); background: var(--card); }
+.rows > * { position: relative; width: 100%; min-height: 52px; padding: 8px 16px; }
+.rows > div { padding-block: 10px; }
+/* Hairlines between rows, from where the text starts. */
+.rows > * + *::before { content: ''; position: absolute; top: 0; right: 0; left: 16px; border-top: 1px solid var(--divider); }
+/* A row that is a button. */
+.nav-row { display: flex; align-items: center; gap: 12px; border: 0; background: none; text-align: left; }
+.nav-row:active { background: var(--faint); }
+.nav-row:focus-visible { outline-offset: -2px; }
+.nav-row.action { color: var(--accent); }
+
+/* One of a few, side by side: radios that lie unseen over their segment. */
+.segmented { display: flex; padding: 2px; border-radius: 999px; background: var(--field); }
+.segmented label, .swatches label { position: relative; }
+.segmented label { display: flex; flex: 1 1 auto; }
+.segmented input, .swatches input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segmented span { display: grid; flex: 1; place-items: center; min-height: 40px; padding: 0 6px; border-radius: 999px; font-size: .9375rem; }
+.segmented input:checked + span { background: var(--raised); font-weight: 600; }
+:root[data-look="light"] .segmented input:checked + span { background: var(--card); box-shadow: var(--shadow); }
+.segmented input:focus-visible + span, .swatches input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 359px) { .segmented span { padding-inline: 4px; font-size: max(11px, min(.8125rem, 3.6vw)); } }
+/* The colours that mark the chosen segment are not drawn there. */
+@media (forced-colors: active) { .segmented input:checked + span { outline: 2px solid; outline-offset: -2px; } }
+.swatches { display: flex; justify-content: space-between; }
+.swatches label { width: 44px; height: 44px; }
+.swatches span { display: block; width: 32px; height: 32px; margin: 6px; border-radius: 50%; background: var(--swatch); forced-color-adjust: none; pointer-events: none; }
+.swatches input:checked + span { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--swatch); }
+
+/* The installed iPhone app. iOS 26 blurs what lies just below the status bar it draws over the page, about
+   another 30 px: everything at the top starts that much lower. Nothing is added where the inset is 0.
+   A light look: iOS may keep the white text of its status bar, which then needs something dark behind it.
+   Where it follows theme.js, the inset is 0 and the strip is gone. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root { --safe-top: calc(var(--inset-top) + min(var(--inset-top), 24px)); }
+    :root[data-look="light"] body::before { content: ''; position: fixed; z-index: 6; top: 0; right: 0; left: 0; height: var(--inset-top); background: var(--status-strip); pointer-events: none; }
+  }
+}
