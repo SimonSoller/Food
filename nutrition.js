@@ -1,0 +1,107 @@
+// What a meal contains. The AI only names ingredients; every sum is computed here (plan.md, chapter 4).
+import { normalize } from './foods.js';
+
+export const PORTIONS = [0.5, 1, 1.5, 2];
+
+const MAX_KCAL100 = 900;
+const MAX_MACRO100 = 100;
+const KCAL_PER_PROTEIN_GRAM = 4;
+// Rounded label values may put the protein slightly above the calories.
+const PROTEIN_ROUNDING_KCAL = 5;
+const VALUES = ['kcal100', 'protein100', 'carbs100', 'fat100'];
+
+const within = (value, max) => Number.isFinite(value) && value >= 0 && value <= max;
+const copies = (items) => items.map((item) => ({ ...item }));
+const newestFirst = (meals) => [...meals].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+
+/** Unrounded sums of `portion` portions; unknown values count 0. */
+export function sums(items, portion = 1) {
+  const total = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  for (const item of items) {
+    const factor = item.grams * portion / 100;
+    total.kcal += (item.kcal100 ?? 0) * factor;
+    total.protein += (item.protein100 ?? 0) * factor;
+    total.carbs += (item.carbs100 ?? 0) * factor;
+    total.fat += (item.fat100 ?? 0) * factor;
+  }
+  return total;
+}
+
+/** Whether values per 100 g can be true. */
+export function plausible({ kcal100, protein100 }) {
+  return within(kcal100, MAX_KCAL100) && within(protein100, MAX_MACRO100)
+    && protein100 * KCAL_PER_PROTEIN_GRAM <= kcal100 + PROTEIN_ROUNDING_KCAL;
+}
+
+const pick = (source) => Object.fromEntries(VALUES.map((key) => [key, source[key] ?? null]));
+
+/**
+ * An ingredient from the AI's answer: the own correction wins, then the food table, then a plausible AI value.
+ * @param {{ foods: { find: (name: string, kcalHint?: number) => object | null }, own: Map<string, object> }} sources
+ */
+export function resolveItem(raw, { foods, own }) {
+  const item = { name: raw.name, grams: within(raw.grams, Infinity) ? raw.grams : 0 };
+  const corrected = own.get(normalize(raw.name));
+  if (corrected) return { ...item, ...corrected, from: 'hand' };
+  const food = foods.find(raw.name, Number.isFinite(raw.kcal100) ? raw.kcal100 : undefined);
+  if (food) return { ...item, ...pick(food), from: 'table' };
+  if (!plausible(raw)) return { ...item, ...pick({}), from: 'ai', unsure: true };
+  const macro = (value) => (within(value, MAX_MACRO100) ? value : null);
+  return {
+    ...item, kcal100: raw.kcal100, protein100: raw.protein100, carbs100: macro(raw.carbs100), fat100: macro(raw.fat100),
+    from: 'ai',
+  };
+}
+
+/** The values the user entered by hand, by normalized name; the newest meal wins. */
+export function ownValues(meals) {
+  const own = new Map();
+  for (const meal of newestFirst(meals)) {
+    for (const item of meal.items) {
+      const name = normalize(item.name);
+      if (item.from === 'hand' && Number.isFinite(item.kcal100) && !own.has(name)) own.set(name, pick(item));
+    }
+  }
+  return own;
+}
+
+/** The last meal with this input that the user changed or the check confirmed, or null. */
+export function rememberedMeal(meals, input) {
+  const wanted = normalize(input);
+  if (!wanted) return null;
+  const meal = newestFirst(meals).find((m) => (m.byHand || m.state === 'checked') && m.state !== 'waiting'
+    && m.items.length && normalize(m.input) === wanted);
+  return meal ? { name: meal.name, items: copies(meal.items), assumption: meal.assumption } : null;
+}
+
+// Every change by hand goes through here: it wins over the AI from now on.
+function changed(meal, change) {
+  const { review, ...rest } = meal;
+  return { ...rest, items: copies(meal.items), ...change, byHand: true, state: meal.state === 'waiting' ? 'estimated' : meal.state };
+}
+
+function edited(item, change) {
+  const next = { ...item, ...change };
+  if (VALUES.some((key) => key in change && change[key] !== item[key])) {
+    next.from = 'hand';
+    delete next.unsure;
+  }
+  return next;
+}
+
+/** Changes ingredient `index`; a changed value per 100 g makes it the user's own. */
+export function setItem(meal, index, change) {
+  return changed(meal, { items: meal.items.map((item, i) => (i === index ? edited(item, change) : { ...item })) });
+}
+
+export function setPortion(meal, portion) {
+  return changed(meal, { portion });
+}
+
+export function addItem(meal, item) {
+  return changed(meal, { items: [...copies(meal.items), { from: 'hand', ...item }] });
+}
+
+export function removeItem(meal, index) {
+  return changed(meal, { items: copies(meal.items.filter((_, i) => i !== index)) });
+}
