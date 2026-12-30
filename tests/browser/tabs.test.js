@@ -13,7 +13,7 @@ async function second(app) {
 }
 
 const goal = async (page, label, value) => {
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Einstellungen', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Mehr', exact: true }).click();
   await page.getByRole('textbox', { name: label }).fill(value);
 };
 
@@ -36,7 +36,7 @@ onBoth('a change in one tab is not undone by the other', async (app) => {
 onBoth('a field in use is not reloaded until it is left; a hidden tab reloads at once', async (app) => {
   const { page } = app;
   const other = await second(app);
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   const kcal = page.getByRole('textbox', { name: 'Kalorien' });
   await kcal.focus();
   await goal(other, 'Eiweiß', '80');

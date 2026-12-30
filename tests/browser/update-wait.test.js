@@ -25,7 +25,7 @@ async function release(app, reload = true) {
 
 async function installed(app) {
   await app.ready();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   assert.equal(await app.page.getByText(`Version ${OLD + 1}`).count(), 1);
   assert.equal(await offer(app.page).count(), 0);
 }

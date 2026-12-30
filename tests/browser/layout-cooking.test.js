@@ -37,21 +37,21 @@ onBoth('no screen of cooking ahead cuts a text at 320 px, dark and light', async
     await fine(`${look} entry`);
     await go(app.button('Heute').first());
     await app.heading('Heute').waitFor(); // back through the history takes a moment
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await go(app.button('Meine Gerichte'));
     await fine(`${look} dishes`);
     await go(page.locator('.meal-row').filter({ hasText: LONG }));
     await fine(`${look} dish`);
     await go(app.button('Koche ich'));
-    while (await app.button('Eine Portion mehr').isEnabled()) await app.button('Eine Portion mehr').click();
+    while (await app.button('Für mich: eine Portion mehr').isEnabled()) await app.button('Für mich: eine Portion mehr').click();
     await fine(`${look} cooking`);
-    await go(app.tabButton('Einstellungen'));
-    await app.heading('Einstellungen').waitFor();
+    await go(app.tabButton('Mehr'));
+    await app.heading('Mehr').waitFor();
     await go(app.button('Meine Gerichte'));
     await go(page.locator('.meal-row').filter({ hasText: 'Suppe' }));
     await go(app.button('Koche ich'));
     await fine(`${look} cooking without steps`);
-    await go(app.tabButton('Einstellungen'));
-    await app.heading('Einstellungen').waitFor();
+    await go(app.tabButton('Mehr'));
+    await app.heading('Mehr').waitFor();
   }
 });

@@ -1,7 +1,7 @@
 // The later check of quick estimates by a large model (plan.md, chapter 4, "Nachprüfen"): which meals, when, and how
 // the answer is taken over. `now` is in ms. The job itself is in jobs.js.
 import { sums } from './nutrition.js';
-import { allowed, nextReset, pacificDay } from './quota.js';
+import { allowed, MODELS, nextReset, pacificDay } from './quota.js';
 
 export const QUIET_MS = 5000; // nothing changed this long: quick corrections and entries in a row go together
 export const RETRY_MS = 3_600_000; // a meal sent without a result is not sent again as it was for this long
@@ -19,6 +19,60 @@ const UNCHECKABLE = ['hand', 'prepared'];
 export function needsCheck(meal, now) {
   return meal.state === 'estimated' && !meal.byHand && !meal.exact && !UNCHECKABLE.includes(meal.source)
     && (meal.items.length > 0 || (!!meal.photo && meal.source !== 'voice')) && now - Date.parse(meal.at) <= MAX_AGE_MS;
+}
+
+// Whether no further check may be started today.
+function usedUp(checks, counter, now) {
+  if (!(allowed(counter, 'helium', now) || allowed(counter, 'hydrogen', now))) return true;
+  return nextReset(now) - now > EXPIRING_MS
+    && checks.filter((at) => pacificDay(at) === pacificDay(now)).length >= CHECKS_PER_DAY;
+}
+
+/**
+ * Where the values of a meal come from, as the list, the meal and the report for an AI say it:
+ * 'quick' (estimated once), 'checked' (by the larger model), 'adjusted' (by the person), or 'hand' (entered by hand),
+ * 'prepared' (cooked ahead), 'table' (exact amounts, without the AI). Null without values.
+ * @returns {'quick' | 'checked' | 'adjusted' | 'hand' | 'prepared' | 'table' | null}
+ */
+export function originOf(meal) {
+  if (meal.state === 'waiting' || !meal.items.length) return null;
+  if (meal.source === 'hand') return 'hand';
+  // A name typed by hand changes no value.
+  if (meal.byHand && !meal.nameOnly) return 'adjusted';
+  if (meal.source === 'prepared') return 'prepared';
+  if (meal.exact) return 'table';
+  return meal.state === 'checked' ? 'checked' : 'quick';
+}
+
+/**
+ * What can be said about the check of a meal with ingredients that nothing else is being asked about, without promising
+ * what will not happen:
+ * 'checked'; 'changed' (checked, then changed by hand); 'hand' (changed by hand, so not checked); 'running' (asked
+ * right now); 'due' (will be checked); 'later' (another day); 'quick' (an estimate that stays one as things are);
+ * null where there is nothing to check.
+ * @param {object} meal
+ * @param {object} state
+ * @param {number} state.now
+ * @param {boolean} state.possible the AI is on and Google has not refused it
+ * @param {{ check: object | null, checks: number[], gone?: string[] }} state.background
+ * @param {object | null} [state.counter] of quota.js
+ * @returns {'checked' | 'changed' | 'hand' | 'running' | 'due' | 'later' | 'quick' | null}
+ */
+export function checkState(meal, { now, possible, background, counter = null }) {
+  if (meal.exact || UNCHECKABLE.includes(meal.source)) return null;
+  const adjusted = meal.byHand && !meal.nameOnly;
+  if (meal.state === 'checked') return adjusted ? 'changed' : 'checked';
+  if (meal.state !== 'estimated') return null;
+  if (adjusted) return 'hand';
+  const gone = background.gone ?? [];
+  if (!needsCheck(meal, now) || !possible || [MODELS.helium, MODELS.hydrogen].every((model) => gone.includes(model))) {
+    return 'quick';
+  }
+  const job = background.check;
+  if (job?.requests.some((request) => request.result === null)
+    && job.snapshot.some((was) => was.id === meal.id && was.print === print(meal))) return 'running';
+  if (job || !usedUp(background.checks, counter, now)) return 'due';
+  return needsCheck(meal, nextReset(now)) ? 'later' : 'quick';
 }
 
 /**
@@ -39,10 +93,8 @@ export function needsCheck(meal, now) {
 export function checkDue({
   meals, now, checks, tried = [], job, counter = null, lastChange, opened = false, leaving = false,
 }) {
-  if (job || !(allowed(counter, 'helium', now) || allowed(counter, 'hydrogen', now))) return null;
+  if (job || usedUp(checks, counter, now)) return null;
   if (!opened && !leaving && lastChange && now - lastChange < QUIET_MS) return null;
-  if (nextReset(now) - now > EXPIRING_MS
-    && checks.filter((at) => pacificDay(at) === pacificDay(now)).length >= CHECKS_PER_DAY) return null;
   const recent = tried.filter(({ at }) => now - at < RETRY_MS);
   const sent = (meal) => recent.some((was) => was.id === meal.id && was.print === print(meal));
   const due = meals.filter((meal) => needsCheck(meal, now) && !(leaving && meal.photo) && !sent(meal));
@@ -78,19 +130,22 @@ export function snapshot(meals) {
   return meals.map((meal) => ({ id: meal.id, print: print(meal) }));
 }
 
+const names = (items) => JSON.stringify(items.map((item) => item.name.toLowerCase()).sort());
+
 /**
  * Takes the answer over. Meals deleted, changed (by hand or otherwise) or already checked since they were sent are
  * skipped. So is an answer with an unusable ingredient: the meal stays 'estimated', because a 'checked' one counts as
  * confirmed and is remembered for the same input; a later check may try again.
  * @param {object[]} meals
  * @param {{ id: string, print: string }[]} sent from snapshot()
- * @param {{ ref: number, items: object[], reason: string }[]} checks from readChecks()
+ * @param {{ ref: number, name?: string, items: object[], reason: string }[]} checks from readChecks(); the name is taken
+ *   over where ingredients were added or removed and nobody has named the meal
  * @param {(raw: object) => object} resolve a raw ingredient to an Item (resolveItem)
  * @returns {{ updates: object[], silent: number, visible: number }}
  */
 export function applyChecks(meals, sent, checks, resolve) {
   const result = { updates: [], silent: 0, visible: 0 };
-  for (const { ref, items: raw, reason } of checks) {
+  for (const { ref, name, items: raw, reason } of checks) {
     const was = sent[ref - 1];
     const meal = was && meals.find((m) => m.id === was.id);
     if (!meal || meal.byHand || meal.state !== 'estimated' || print(meal) !== was.print) continue;
@@ -102,6 +157,8 @@ export function applyChecks(meals, sent, checks, resolve) {
     const { review, ...rest } = meal;
     result.updates.push({
       ...rest, items, state: 'checked',
+      // Other ingredients may make the name wrong.
+      ...(name && !meal.named && names(items) !== names(meal.items) && { name }),
       // After a visible change the old assumption no longer holds; „Rückgängig“ brings it back.
       ...(!silent && {
         assumption: reason,
@@ -117,6 +174,7 @@ export function applyChecks(meals, sent, checks, resolve) {
 export function undoReview(meal) {
   if (!meal.review) return meal;
   const { review, ...rest } = meal;
+  delete rest.nameOnly;
   return { ...rest, ...review.before, byHand: true };
 }
 

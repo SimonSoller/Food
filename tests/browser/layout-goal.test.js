@@ -10,7 +10,7 @@ onBoth('nothing of the goal and its data is cut at 320 and 390 px, dark and ligh
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await app.db('putValue', 'profile', { body: { ...BODY, weight: 120, sport: 'more' }, goal: { protein: 100000 } });
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await page.getByText('So wird gerechnet').click();
   const fine = async (where) => assert.deepEqual(await cutOff(page), [], where);
   for (const width of [320, 390]) {
@@ -22,8 +22,8 @@ onBoth('nothing of the goal and its data is cut at 320 and 390 px, dark and ligh
       await app.heading('Meine Angaben').waitFor();
       await fine(`${width} ${look} data`);
       await app.settle();
-      await app.tabButton('Einstellungen').click();
-      await app.heading('Einstellungen').waitFor();
+      await app.tabButton('Mehr').click();
+      await app.heading('Mehr').waitFor();
       await app.settle();
     }
   }

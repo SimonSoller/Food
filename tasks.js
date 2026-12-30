@@ -34,13 +34,16 @@ const INGREDIENTS = `Zutaten:
 - Zustand wie genannt oder zu sehen. Ist er offen, nimm roh mit Rohgewicht.
 - grams: Gramm der ganzen Zutat in dieser Portion (ml zählen als g), ohne Schale und Knochen.
 - kcal100, protein100, carbs100, fat100: Werte je 100 g für genau den genannten Zustand (roh und gekocht sind sehr verschieden).
+- Geschmack, Sorte und Marke gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist: „Proteinshake Vanille Kirschkuchen“ ist nur „Proteinshake, Vanille Kirschkuchen“, „Skyr Himbeere“ nur ein Skyr, „Riegel Geschmack Käsekuchen“ nur ein Riegel. „Mit Banane“ oder „mit Himbeeren“ ist dagegen eine eigene Zutat. Bei erkannter Marke deren übliche Werte.
 - Rechne keine Summen aus.`;
 
 const AMOUNTS = `Mengen:
 - Genannte Mengen und Zahlen genau übernehmen. Sichtbare Stücke zählen.
 - Fehlt eine Menge, nimm eine in Deutschland übliche, realistische Portion an. Anhalt: Brötchen 60 g, Scheibe Brot 45 g, Scheibe Käse oder Wurst 25 g, Butter je Brot 10 g, Ei 55 g, Banane 120 g, Apfel 150 g, Nudeln roh 100 g, Reis roh 70 g (gekocht 180 g), Glas 250 g, 1 EL Öl 10 g.
+- „Ein“ oder „eine“ bei kleinem Süßem oder Gebäck meint ein einzelnes Stück, nicht die Packung und keine Portion. Anhalt: Praline oder Dominostein 12 g, Keks 8 g, Riegel Schokolade 20 g, Minigebäck 25 g.
 - Bratfett, Öl im Dressing, Soßen und Aufstriche als eigene Zutaten mitzählen, auch wenn man sie nicht sieht.
-- Getränke sind eigene Zutaten, auch ohne Kalorien.`;
+- Getränke sind eigene Zutaten, auch ohne Kalorien.
+- Pulverprodukt ohne Menge: eine Portion mit 30 g Pulver, Milch dazu nur, wenn genannt.`;
 
 const LABEL = 'Zeigt ein Bild eine Nährwerttabelle, nimm genau ihre Werte je 100 g (kcal, nicht kJ).';
 
@@ -216,7 +219,7 @@ export function checkTask(meals) {
     ].join('\n');
   });
   return task('background', [
-    'Prüfe diese schnellen Schätzungen aus einem Ernährungstagebuch gründlich: fehlende oder falsche Zutaten, Portionsgrößen, verstecktes Fett und Soßen, Werte je 100 g.',
+    'Prüfe diese schnellen Schätzungen aus einem Ernährungstagebuch gründlich: fehlende oder falsche Zutaten, Portionsgrößen, verstecktes Fett und Soßen, Werte je 100 g, ein Geschmack oder eine Sorte fälschlich als eigene Zutat.',
     images.length && 'Die Bilder folgen in der Reihenfolge ihrer Nummern. Jedes gehört nur zu dem ref, bei dem seine Nummer steht.',
     DATA_RULE,
     data(blocks.join('\n\n')),
@@ -225,9 +228,10 @@ export function checkTask(meals) {
     images.length && LABEL,
     `Antwort in checks, je ref genau ein Eintrag:
 - ref: die Nummer der Mahlzeit.
+- name: kurzer deutscher Name der Mahlzeit; unverändert, wenn er noch passt.
 - items: die vollständige geprüfte Zutatenliste, auch die unveränderten. Ändere nur, was deutlich besser begründet ist; die Angabe geht vor.
 - reason: in höchstens 8 Wörtern die wichtigste Änderung, z. B. „mehr Öl angenommen“; leer, wenn alles passt.`,
-  ], object({ checks: array(object({ ref: INTEGER, items: ITEMS, reason: STRING })) }), images);
+  ], object({ checks: array(object({ ref: INTEGER, name: STRING, items: ITEMS, reason: STRING })) }), images);
 }
 
 const within = (value, max) => (typeof value === 'number' && value >= 0 && value <= max ? value : null);
@@ -312,7 +316,9 @@ export function readChecks(value, refs) {
   const answers = list(value?.checks);
   const checks = answers
     .filter((check) => refs.includes(check?.ref) && answers.filter((other) => other?.ref === check.ref).length === 1)
-    .map((check) => ({ ref: check.ref, items: allItems(check.items), reason: clean(check.reason, MAX_NOTE) }))
+    .map((check) => ({
+      ref: check.ref, name: clean(check.name, MAX_NAME), items: allItems(check.items), reason: clean(check.reason, MAX_NOTE),
+    }))
     .filter((check) => check.items);
   return checks.length ? checks : null;
 }

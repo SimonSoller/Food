@@ -2,31 +2,17 @@
 import { countUse, setUse } from '../dishes.js';
 import { isSpent, stepsKey } from '../estimate.js';
 import { goalOf } from '../goal.js';
-import { scaleItems, slotOf, SLOTS } from '../portions.js';
+import { mixPortions, SLOTS } from '../portions.js';
 import { cook, eat, portionsText } from '../prepared.js';
 import { h, toast } from './dom.js';
 import { askSteps, canAsk, resetTime, stepsStatus } from './estimate.js';
-import { context, fitted, SLOT_NAMES } from './fit.js';
+import {
+  counters, forget, isFitted, plan, portionNote, portionTitle, setFitted, setSlot, SLOT_NAMES,
+} from './fit.js';
 import { plain } from './number.js';
 import { backBar, group, row, segmented, switchRow } from './parts.js';
 
 /** @typedef {import('../types.js').App} App */
-
-const DEFAULT_COUNT = 3;
-const MAX_COUNT = 12;
-
-// How many portions are cooked of each dish, kept over renders. A suggestion starts with one, unless it is to be
-// cooked ahead.
-const counts = new Map();
-// Likewise: the meal chosen for several portions, and where the fitting was switched off.
-const slots = new Map();
-const unfitted = new Set();
-
-function forget(key) {
-  counts.delete(key);
-  slots.delete(key);
-  unfitted.delete(key);
-}
 
 /** Counts the dish and returns how to take that back. */
 function counted(app, id) {
@@ -36,8 +22,9 @@ function counted(app, id) {
 }
 
 // One portion, eaten now. Nothing goes to the stock.
-function eatNow(app, dish, items) {
+function eatNow(app, dish, items, key) {
   const uncount = counted(app, dish.id);
+  forget(key);
   const { meal } = eat(cook(dish, { items, portions: 1, now: new Date() }), 1);
   app.saveMeal(meal);
   app.nav.back();
@@ -50,31 +37,20 @@ function eatNow(app, dish, items) {
   });
 }
 
-function toStock(app, dish, items, portions, key) {
+// Only one's own portions are kept; `shared`: the pot held more than these.
+function toStock(app, dish, items, portions, shared, key) {
   const uncount = counted(app, dish.id);
-  const entry = cook(dish, { items, portions, now: new Date() });
+  const entry = cook(dish, { items, portions, shared, now: new Date() });
   app.savePrepared(entry);
   forget(key);
   app.nav.back();
-  toast(`${portionsText(portions)} im Vorrat`, {
+  toast(`${portionsText(portions)} aufgehoben`, {
     label: 'Rückgängig',
     run: () => {
       uncount();
       app.removePrepared(entry.id);
     },
   });
-}
-
-function stepper(app, id, count, label) {
-  const button = (label, sign, next) => h('button', {
-    type: 'button', class: 'btn step', 'aria-label': label, disabled: next < 1 || next > MAX_COUNT,
-    onclick: () => { counts.set(id, next); app.render(); },
-  }, sign);
-  return h('div', { class: 'card stepper', 'data-key': 'count', role: 'group', 'aria-label': label },
-    h('span', null, label),
-    button('Eine Portion weniger', '−', count - 1),
-    h('strong', { 'aria-live': 'polite' }, portionsText(count)),
-    button('Eine Portion mehr', '+', count + 1));
 }
 
 // Without steps: a suggestion can be asked for, and what became of that.
@@ -98,49 +74,50 @@ function suggestion(app, dish) {
   ]);
 }
 
-/**
- * One portion is fitted to what is left for its meal today, several to the size of a meal as such: lunch, unless
- * chosen otherwise (plan.md, chapter 5).
- * @param {App} app @param {object} dish @param {string} up @param {import('./fit.js').Mode} [mode] of a suggestion
- */
+/** @param {App} app @param {object} dish @param {string} up @param {import('./fit.js').Mode} [mode] of a suggestion */
 export function renderCook(app, dish, up, mode) {
-  const key = mode ? `${mode.prep}:${dish.id}` : dish.id;
-  const count = counts.get(key) ?? (mode && !mode.prep ? 1 : DEFAULT_COUNT);
-  const prep = !!mode?.prep || count > 1;
-  // A suggestion for cooking ahead was made for a meal already; one for tonight says nothing about other days.
-  const slot = prep ? slots.get(key) ?? (mode?.prep ? mode.slot : 'lunch') : mode?.slot ?? slotOf(new Date());
-  const { dish: portion, changed } = fitted(app, dish, context(app, { slot, prep }));
-  const items = unfitted.has(key) ? dish.items : portion.items;
+  const planned = plan(app, dish, mode);
+  const { key, mine, others, slot, portion, changed } = planned;
+  const items = isFitted(key) ? portion.items : dish.items;
+  const pot = mixPortions(items, dish.items, mine, others);
   const steps = dish.steps.filter((step) => step.trim());
   const empty = !dish.items.length;
+  // „Gegessen“ is one portion of one's own; with more than that, keeping them comes first.
+  const first = mine === 1;
+  const keep = h('button', {
+    type: 'button', class: `btn wide${first ? '' : ' primary'}`, disabled: empty, 'data-key': 'keep',
+    onclick: () => toStock(app, dish, items, mine, others > 0, key),
+  }, 'Aufheben für später');
+  const eaten = h('button', {
+    type: 'button', class: `btn wide${first ? ' primary' : ''}`, disabled: empty, 'data-key': 'eat',
+    onclick: () => eatNow(app, dish, items, key),
+  }, 'Gegessen');
   return [
     backBar(app, up, dish.name || 'Gericht'),
     h('h1', { 'data-key': 'title' }, dish.name || 'Gericht'),
     dish.minutes > 0 && h('p', { class: 'muted input-line', 'data-key': 'minutes' }, `${dish.minutes} Minuten`),
-    stepper(app, key, count, mode && !mode.prep ? 'Menge' : 'Vorkochen'),
-    count > 1 && goalOf(app.state.profile, new Date()).kcal > 0 && h('div', { class: 'slot', 'data-key': 'slot' },
+    ...counters(app, planned),
+    mine > 1 && goalOf(app.state.profile, new Date()).kcal > 0 && h('div', { class: 'slot', 'data-key': 'slot' },
       segmented('cook-slot', 'Mahlzeit', SLOTS.map((name) => [name, SLOT_NAMES[name]]), slot, (name) => {
-        slots.set(key, name);
+        setSlot(key, name);
         app.render();
       })),
-    changed && h('div', { class: 'rows prep', 'data-key': 'fit' }, switchRow('An mein Ziel anpassen', !unfitted.has(key), (on) => {
-      if (on) unfitted.delete(key);
-      else unfitted.add(key);
+    changed && h('div', { class: 'rows prep', 'data-key': 'fit' }, switchRow('An mein Ziel anpassen', isFitted(key), (on) => {
+      setFitted(key, on);
       app.render();
     })),
     h('section', { class: 'group', 'data-key': 'items' },
-      h('h2', { class: 'group-title' }, `Zutaten für ${portionsText(count)}`),
+      h('h2', { class: 'group-title' }, portionTitle(planned, dish.items, items)),
+      // Without the fitting, and for an own dish that stayed as it is, the line is only about the others.
+      !empty && (others > 0 || (isFitted(key) && (mode || changed))) && portionNote(planned, dish.items, items),
       empty
         ? h('p', { class: 'muted empty-note' }, 'Noch keine Zutaten.')
-        : h('ul', { class: 'rows recipe' }, scaleItems(items, count).map((item, i) => h('li', { 'data-key': String(i) },
+        : h('ul', { class: 'rows recipe' }, pot.map((item, i) => h('li', { 'data-key': String(i) },
           h('span', null, item.name), h('strong', null, `${plain(item.grams)} g`))))),
     steps.length > 0 && h('section', { class: 'group', 'data-key': 'steps' },
       h('h2', { class: 'group-title' }, 'Schritte'),
       h('ol', { class: 'card recipe-steps' }, steps.map((step, i) => h('li', { 'data-key': String(i) }, step)))),
     !steps.length && suggestion(app, dish),
-    h('div', { class: 'cook-actions', 'data-key': 'done' },
-      h('button', { type: 'button', class: 'btn primary wide', disabled: empty, onclick: () => toStock(app, dish, items, count, key) },
-        'Gekocht, in den Vorrat'),
-      h('button', { type: 'button', class: 'btn wide', disabled: empty, onclick: () => eatNow(app, dish, items) }, 'Gegessen')),
+    h('div', { class: 'cook-actions', 'data-key': 'done' }, first ? [eaten, keep] : [keep, eaten]),
   ].filter(Boolean);
 }

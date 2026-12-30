@@ -2,7 +2,7 @@
 import { animate, reducedMotion } from './motion.js';
 import { parseNumber } from './number.js';
 
-const EVENTS = ['click', 'input', 'change', 'focus', 'blur', 'pointerdown', 'pointermove', 'toggle'];
+const EVENTS = ['click', 'input', 'change', 'focus', 'blur', 'pointerdown', 'pointermove', 'toggle', 'keydown'];
 
 export const h = (tag, ...rest) => build(document.createElement(tag), ...rest);
 export const svg = (tag, ...rest) => build(document.createElementNS('http://www.w3.org/2000/svg', tag), ...rest);

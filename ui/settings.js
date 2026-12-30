@@ -1,4 +1,4 @@
-// The „Einstellungen“ tab: AI and key, daily goal, look, backup, deleting, notes and version.
+// The „Mehr“ tab: the settings: AI and key, daily goal, look, backup, deleting, notes and version.
 import { checkKey, isKey } from '../gemini.js';
 import { BODY_NAMES, goalOf, SEX, UNDER_HINT } from '../goal.js';
 import { current, LIMITS, MODELS } from '../quota.js';
@@ -241,7 +241,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-
 async function deleteAll(app) {
   const yes = await dialog({
     title: 'Alles löschen?',
-    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, Aufnahmen, dein Tagesziel, deine Angaben, dein Gewichtsverlauf, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+    text: 'Alle Mahlzeiten, Gerichte, Vorgekochtes, Fotos, Aufnahmen, dein Tagesziel, deine Angaben, dein Gewichtsverlauf, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
     ok: 'Alles löschen',
     danger: true,
   });
@@ -257,7 +257,7 @@ async function deleteAll(app) {
 export function renderSettings(app) {
   const { lastBackup } = app.state;
   return [
-    h('h1', { 'data-key': 'title' }, 'Einstellungen'),
+    h('h1', { 'data-key': 'title' }, 'Mehr'),
     updateOffer(app),
     aiGroup(app),
     goalGroup(app),
@@ -275,7 +275,7 @@ export function renderSettings(app) {
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat, dein Ziel, deine Angaben, dein Gewicht und das Essensprofil, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, Vorgekochtes, dein Ziel, deine Angaben, dein Gewicht und das Essensprofil, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
     group('share', 'Weitergeben',
       row('Für KI teilen', () => shareForAi(app), { leads: true, disabled: !app.state.meals.length, key: 'ai-share' }),
       'Schickt deine Mahlzeiten, dein Gewicht, deine Angaben und dein Essensprofil mit einer fertigen Frage an eine KI deiner Wahl, zum Beispiel Claude. Verschickt wird erst, wenn du eine App auswählst.'),

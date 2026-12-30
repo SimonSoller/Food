@@ -38,7 +38,7 @@ onBoth('a meal by hand, a changed amount, the goal and the sums of the day', asy
   const { page } = app;
   await app.button('Tagesziel festlegen').click();
   await app.heading('Meine Angaben').waitFor();
-  await app.tab('Einstellungen'); // from that page to the start of the tab
+  await app.tab('Mehr'); // from that page to the start of the tab
   await page.getByRole('textbox', { name: 'Kalorien' }).fill('2.000');
   await page.getByRole('textbox', { name: 'Eiweiß' }).fill('100');
   await app.tab('Heute');

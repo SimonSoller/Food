@@ -81,7 +81,7 @@ onBoth('a new day renames the entry; „Meine Angaben“ and „Heute“ stay in
   await visibility(page, 'visible');
   await page.getByText('gestern').waitFor();
 
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Meine Angaben').click();
   await app.settle();
   const field = page.getByLabel('Gewicht', { exact: false }).first();
@@ -94,7 +94,7 @@ onBoth('a new day renames the entry; „Meine Angaben“ and „Heute“ stay in
   assert.deepEqual((await profile(app)).weights, [{ day: '2027-01-05', kg: 66 }, { day: '2027-01-06', kg: 67.5 }]);
   // Emptied, the history stays.
   // The tab comes back as it was left.
-  await app.tabButton('Einstellungen').click();
+  await app.tabButton('Mehr').click();
   await app.settle();
   await field.fill('');
   await field.blur();

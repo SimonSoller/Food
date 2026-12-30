@@ -103,7 +103,7 @@ onBoth('switching the AI off drops the check, also a start that is still under w
     google.background = [{ startAfter: gate.after, value: MORE }];
     await seedOne(app);
     await started(app, 1);
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await page.getByRole('switch', { name: 'Schätzen mit KI' }).click();
     await ended(app);
     gate.open();
@@ -119,7 +119,7 @@ onBoth('a changed key drops with the old one', { clock: EVENING }, async (app) =
   await seedOne(app);
   await started(app, 1);
   await numbered(app);
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.unfoldKey();
   await page.locator('input[type="password"]').fill('another-invented-key');
   await until(() => google.drops.length === 2, 'the drop');
@@ -136,6 +136,6 @@ onBoth('a refused key is said in the settings and nothing is asked again', { clo
   await page.clock.fastForward('10:00');
   assert.equal(google.starts.length, 1);
   assert.equal(await page.getByText('Google lehnt den Schlüssel ab.').count(), 0);
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await page.getByText('Google lehnt den Schlüssel ab.').waitFor();
 });

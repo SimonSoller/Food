@@ -49,8 +49,8 @@ onBoth('no screen cuts a text at 320 px, dark and light', async (app) => {
     await app.settle();
     await fine(`${look} day`);
     await app.tabButton('Verlauf').click();
-    await app.tab('Einstellungen');
-    await fine(`${look} Einstellungen`);
+    await app.tab('Mehr');
+    await fine(`${look} Mehr`);
     // A tab comes back as it was left; a second tap leads to its start.
     await app.tabButton('Heute').click();
     await app.tabButton('Heute').click();

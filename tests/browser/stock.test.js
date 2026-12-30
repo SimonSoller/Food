@@ -35,7 +35,7 @@ onBoth('once a day; what is not eaten never appears', { clock: NOON }, async (ap
   assert.match(made.body.input, /Nicht verwenden: Pilze; Nüsse/);
   assert.match(made.body.input, /Schlage 8 /);
   assert.equal(google.requests.length, 0);
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   await page.getByRole('article', { name: 'Zauberpfanne' }).waitFor();
   assert.equal(await page.getByText('Nusspfanne').count(), 0);
 
@@ -48,12 +48,12 @@ onBoth('once a day; what is not eaten never appears', { clock: NOON }, async (ap
   await started(app, 2);
 });
 
-onBoth('ideas arriving while „Vorschläge“ is open leave the cards where they are', { clock: NOON }, async (app) => {
+onBoth('ideas arriving while „Essen“ is open leave the cards where they are', { clock: NOON }, async (app) => {
   const { google, page } = app;
   await seed(app, [], PROFILE);
   await started(app, 1);
   await numbered(app);
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   const names = () => page.locator('.suggestion strong').allInnerTexts();
   const before = await names();
   assert.equal(before.length, 3);
@@ -64,7 +64,7 @@ onBoth('ideas arriving while „Vorschläge“ is open leave the cards where the
   assert.deepEqual(await names(), before);
   // The next visit sorts anew.
   await app.tab('Heute');
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   await page.getByRole('article', { name: 'Zauberpfanne' }).waitFor();
 });
 
@@ -74,7 +74,7 @@ onBoth('ideas that come after „Alles löschen“ bring nothing back', { clock:
   google.background = [{ startAfter: gate.after, value: ANSWER }];
   await seed(app, [], PROFILE);
   await started(app, 1);
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Alles löschen').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Alles löschen' }).click();
   await page.getByText('Alles gelöscht').waitFor();

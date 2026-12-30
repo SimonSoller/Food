@@ -17,7 +17,7 @@ async function openOwn(app, profile) {
   if (profile) await app.db('putValue', 'profile', profile);
   await app.db('putRecord', 'dishes', OWN);
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Meine Gerichte').click();
   await app.settle();
   await app.page.getByRole('button', { name: /^Testtopf/ }).click();
@@ -40,7 +40,7 @@ onBoth('a second fridge photo takes the waiting one along', { ai: true, clock: N
   google.answers = [{ found: ['Eier'] }];
   await app.db('putValue', 'intro', 'done');
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   const photos = async (n) => {
     const chooser = page.waitForEvent('filechooser');
     await app.button('Foto').click();
@@ -79,7 +79,7 @@ onBoth('what was cooked ahead is named first and not suggested again', { clock: 
   await app.db('putValue', 'intro', 'done');
   await app.db('putValue', 'profile', { dishes: { 'starter-chili': { rating: 1, count: 5 } } });
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   const card = page.getByRole('article', { name: 'Chili con Carne' });
   await card.waitFor();
   await app.db('putRecord', 'prepared', {
@@ -87,7 +87,7 @@ onBoth('what was cooked ahead is named first and not suggested again', { clock: 
     items: [item('Testbrei', 300, 150, 10)], potGrams: null,
   });
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   const stock = page.locator('[data-key$="stock"]');
   await stock.getByText('noch 2 Portionen · heute aufessen').waitFor();
   assert.equal(await card.count(), 0);
@@ -96,7 +96,7 @@ onBoth('what was cooked ahead is named first and not suggested again', { clock: 
   await stock.getByRole('button', { name: /^Chili/ }).click();
   await app.settle();
   await app.heading('Chili con Carne').waitFor();
-  await app.button('Vorschläge').first().click();
+  await app.button('Essen').first().click();
   await app.settle();
   await page.getByRole('switch', { name: 'Zum Vorkochen' }).check();
   assert.equal(await stock.count(), 0);
@@ -105,7 +105,7 @@ onBoth('what was cooked ahead is named first and not suggested again', { clock: 
 onBoth('„Neue Ideen holen“ is always there with the AI, quiet while there is enough', { ai: true, clock: NOON }, async (app) => {
   await app.db('putValue', 'intro', 'done');
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.equal(await app.page.locator('.suggestion').count(), 3);
   assert.match(await app.button('Neue Ideen holen').getAttribute('class'), /\bquiet\b/);
   const other = await app.button('Andere zeigen').boundingBox();
@@ -134,13 +134,13 @@ onBoth('cooking an own dish is fitted: several portions for lunch or as chosen, 
   assert.deepEqual(await cutOff(page), []);
   await fit.check();
   await radio('Abend').click();
-  await app.button('Eine Portion weniger').click();
-  await app.button('Eine Portion weniger').click();
+  await app.button('Für mich: eine Portion weniger').click();
+  await app.button('Für mich: eine Portion weniger').click();
   assert.equal(await radio('Mittag').count(), 0); // one portion: today's meal by the time
-  await app.button('Eine Portion mehr').click();
+  await app.button('Für mich: eine Portion mehr').click();
   const shown = await amounts();
-  await app.button('Gekocht, in den Vorrat').click();
-  await page.getByText('2 Portionen im Vorrat').waitFor();
+  await app.button('Aufheben für später').click();
+  await page.getByText('2 Portionen aufgehoben').waitFor();
   const [entry] = await app.db('getAll', 'prepared');
   assert.deepEqual(entry.items.map((entry) => `${entry.grams * 2} g`), shown);
 });
@@ -170,7 +170,7 @@ onBoth('a model Google no longer has is named in the settings until the key chan
   google.background = [{ status: 404 }, {}];
   await seed(app, [storedMeal('m1', 'Brei', [['Zauberbrei', 200, 100]])]);
   await until(() => google.starts.length === 2, 'the stand-in');
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   const line = page.getByText('Das Modell Helium gibt es bei Google nicht mehr.');
   await line.waitFor();
   assert.equal(await page.locator('#error').isVisible(), false);

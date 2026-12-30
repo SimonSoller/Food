@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFoods } from '../foods.js';
 import {
-  PORTIONS, addItem, ownValues, plausible, rememberedMeal, removeItem, resolveItem, setItem, setPortion, sums,
-} from '../nutrition.js';
+  PORTIONS, addItem, ownValues, plausible, rememberedMeal, removeItem, resolveItem, setItem, setPortion, sums, stepPortion } from '../nutrition.js';
 
 const item = (name, grams, kcal100, protein100, extra = {}) => ({
   name, grams, kcal100, protein100, carbs100: null, fat100: null, from: 'ai', ...extra,
@@ -86,7 +85,11 @@ test('the last corrected or checked meal with the same input is remembered', () 
   ];
   const found = rememberedMeal(meals, '  TESTESSEN! ');
   assert.equal(found.name, 'Geprüft');
-  assert.deepEqual(Object.keys(found), ['name', 'items', 'assumption']);
+  assert.deepEqual(Object.keys(found), ['name', 'items', 'assumption', 'state']);
+  // What was adjusted by hand stays so, a name alone as a name alone.
+  assert.equal(rememberedMeal([meals[0]], 'testessen').byHand, true);
+  const named = rememberedMeal([meal({ byHand: true, nameOnly: true })], 'testessen');
+  assert.deepEqual([named.byHand, named.nameOnly, named.state], [true, true, undefined]);
   assert.notEqual(found.items[0], meals[1].items[0]);
   assert.equal(rememberedMeal(meals, 'anderes'), null);
   assert.equal(rememberedMeal([meal({ input: '', byHand: true })], ''), null);
@@ -111,4 +114,13 @@ test('changes by hand mark the meal and never touch the original', () => {
   for (const next of [setPortion(original, 1), addItem(original, item('B', 1, 1, 0)), removeItem(original, 9)]) {
     assert.equal(next.byHand, true);
   }
+});
+
+test('a portion goes in eighths from ⅛ to 4, or to what is there', () => {
+  assert.deepEqual([stepPortion(1, 1), stepPortion(1, -1)], [1.125, 0.875]);
+  assert.deepEqual([stepPortion(0.125, -1), stepPortion(4, 1)], [0.125, 4]);
+  assert.deepEqual([stepPortion(0.7, 1), stepPortion(0.7, -1)], [0.75, 0.625]);
+  assert.deepEqual([stepPortion(0.625, 1, 0.7), stepPortion(0.7, 1, 0.7)], [0.7, 0.7]);
+  assert.equal(stepPortion(0.1, -1, 0.1), 0.1);
+  assert.equal(stepPortion(6, 1), 6); // from older data: not cut down by „+“
 });

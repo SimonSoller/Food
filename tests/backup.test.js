@@ -22,6 +22,7 @@ const data = () => ({
     dishes: { d1: { count: 4, last: '2027-01-02', rating: -1 } }, portions: { Testbrei: 30 },
     shares: { breakfast: 20, lunch: 40, dinner: 40 },
     weights: [{ day: '2026-12-30', kg: 114.2 }, { day: '2027-01-04', kg: 113.7 }],
+    goalLog: [{ day: '2026-12-30', kcal: 1900, protein: 90 }, { day: '2027-01-04', kcal: null, protein: 90 }],
   },
 });
 const file = (change) => {
@@ -196,4 +197,12 @@ test('a waiting voice meal without text is kept like a photo without text, and n
   assert.deepEqual(written.meals.map((m) => [m.state, m.source, m.photo]),
     [['estimated', 'voice', null], ['waiting', 'voice', null]]);
   assert.doesNotMatch(JSON.stringify(written), /UklG/);
+});
+
+test('cooked food keeps the mark that others ate from the pot; without it none appears', () => {
+  const input = data();
+  assert.equal(readBackup(file()).data.prepared[0].shared, undefined);
+  input.prepared[0].shared = true;
+  assert.equal(readBackup(JSON.stringify(makeBackup(input, now))).data.prepared[0].shared, true);
+  assert.ok(errorsOf(file((b) => { b.prepared[0].shared = 'ja'; })));
 });

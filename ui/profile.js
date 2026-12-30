@@ -1,5 +1,5 @@
 // The food profile (plan.md, chapter 6): what somebody does not eat, likes and always has. Its pages in the
-// settings, and the short start on the first visit of „Vorschläge“.
+// settings, and the short start on the first visit of „Essen“.
 import { setUse } from '../dishes.js';
 import { DIETS, excluded, notEaten } from '../diet.js';
 import { foldAll, termGroup, toggleChip } from './chips.js';
@@ -83,7 +83,7 @@ function like(app, dish, on) {
 /** Two short steps, both of which may be left as they are. @param {App} app */
 export function renderIntro(app) {
   const { intro, profile } = app.state;
-  const title = h('h1', { 'data-key': 'title' }, 'Vorschläge');
+  const title = h('h1', { 'data-key': 'title' }, 'Essen');
   if (intro !== 'likes') {
     return [
       title,

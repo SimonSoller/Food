@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanProfile, makeBackup, readBackup } from '../backup.js';
-import { goalOf, SPORT, WORK } from '../goal.js';
+import { goalAt, goalOf, SPORT, WORK, withGoalLog } from '../goal.js';
 
 const now = new Date('2027-03-01T12:00:00');
 const BODY = { sex: 'f', born: 1987, height: 170, weight: 65, work: 'mixed', sport: 'none' };
@@ -100,4 +100,43 @@ test('a backup carries the body data; implausible values are refused and repaire
   assert.ok(Object.values(cleanProfile({ body: wrong }).body).every((value) => value === null));
   made.profile.body = wrong;
   assert.ok(readBackup(JSON.stringify(made)).errors.length);
+});
+
+const logBody = { sex: 'f', born: 1987, height: 170, weight: 65, work: 'mixed', sport: 'none' };
+const logged = (profile, at) => withGoalLog(profile, new Date(at));
+
+test('the history of the goal: one entry a day, the last counts, nothing while nothing changes', () => {
+  const start = cleanProfile({ body: logBody });
+  const one = logged(start, '2027-01-05T09:00:00');
+  assert.deepEqual(one.goalLog, [{ day: '2027-01-05', kcal: 2250, protein: 50 }]);
+  assert.equal(logged(one, '2027-01-05T23:59:00'), one);
+  assert.equal(logged(one, '2027-02-01T12:00:00'), one);
+  const twice = logged({ ...one, goal: { ...one.goal, kcal: 1900 } }, '2027-01-06T08:00:00');
+  const again = logged({ ...twice, goal: { ...twice.goal, kcal: 1800 } }, '2027-01-06T20:00:00');
+  assert.deepEqual(again.goalLog.map((e) => [e.day, e.kcal]), [['2027-01-05', 2250], ['2027-01-06', 1800]]);
+  // Taken back on the same day: as if it had never been.
+  assert.deepEqual(logged({ ...again, goal: { ...again.goal, kcal: null } }, '2027-01-06T21:00:00').goalLog, one.goalLog);
+  assert.deepEqual([goalAt(again.goalLog, '2027-01-04'), goalAt(again.goalLog, '2027-01-05').kcal, goalAt(again.goalLog, '2028-01-01').kcal],
+    [null, 2250, 1800]);
+});
+
+test('no goal writes nothing; a goal that goes away is noted; a new year counts; a wrong clock is mended', () => {
+  const empty = cleanProfile({});
+  assert.equal(logged(empty, '2027-01-05T12:00:00'), empty);
+  const one = logged(cleanProfile({ body: logBody }), '2027-12-31T23:00:00');
+  const off = logged({ ...one, goal: { ...one.goal, auto: false } }, '2028-01-01T00:05:00');
+  assert.deepEqual(off.goalLog.at(-1), { day: '2028-01-01', kcal: null, protein: null });
+  // A year older: less by the formula.
+  const older = logged(one, '2028-01-01T00:05:00');
+  assert.equal(older.goalLog.length, goalOf(one, new Date('2028-01-01T12:00:00')).kcal === one.goalLog[0].kcal ? 1 : 2);
+  const ahead = { ...one, goalLog: [{ day: '2029-01-01', kcal: 1, protein: 1 }] };
+  assert.deepEqual(logged(ahead, '2027-12-31T12:00:00').goalLog, one.goalLog);
+});
+
+test('the history survives a backup; bad entries are left out and old backups have none', () => {
+  const profile = logged(cleanProfile({ body: logBody }), '2027-01-05T09:00:00');
+  assert.deepEqual(cleanProfile(JSON.parse(JSON.stringify(profile))).goalLog, profile.goalLog);
+  assert.deepEqual(cleanProfile({ goalLog: [{ day: 'x', kcal: 1 }, null, { day: '2027-01-02', kcal: -4, protein: 'a' }] }).goalLog,
+    [{ day: '2027-01-02', kcal: null, protein: null }]);
+  assert.deepEqual(cleanProfile({}).goalLog, []);
 });

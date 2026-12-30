@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createFoods } from '../foods.js';
 import { sums } from '../nutrition.js';
 import {
-  adaptPortion, DEFAULT_SHARES, groupOf, learnedShares, prepTarget, scaleItems, slotOf, slotTarget,
+  adaptPortion, DEFAULT_SHARES, groupOf, learnedShares, mixPortions, portionFactor, prepTarget, scaleItems, slotOf, slotTarget,
 } from '../portions.js';
 
 const food = (name, group, kcal100, protein100) => ({ name, aliases: [], group, kcal100, protein100, carbs100: 0, fat100: 0 });
@@ -159,4 +159,25 @@ test('scaling for several portions', () => {
 
 test('the default shares are the start values', () => {
   assert.deepEqual(DEFAULT_SHARES, { breakfast: 25, lunch: 35, dinner: 40 });
+});
+
+test('how many portions a fitted one is, to an eighth', () => {
+  const dish = (grams) => [{ name: 'Testreis', grams, kcal100: 100, protein100: 2 }];
+  assert.equal(portionFactor(dish(668), dish(818)), 1.25);
+  assert.equal(portionFactor(dish(400), dish(430)), 1.125);
+  assert.equal(portionFactor(dish(400), dish(405)), 1);
+  assert.equal(portionFactor(dish(400), dish(400)), 1);
+  assert.equal(portionFactor(dish(400), dish(300)), 0.75);
+  assert.equal(portionFactor([], []), 1);
+});
+
+test('the pot: one’s own fitted portions and normal ones for others', () => {
+  const item = (name, grams) => ({ name, grams, kcal100: 100, protein100: 2 });
+  const normal = [item('Testreis', 100), item('Testöl', 10), item('Testfleisch', 150)];
+  const mine = [item('Testreis', 135), item('Testöl', 13), item('Testfleisch', 150)];
+  const grams = (own, others) => mixPortions(mine, normal, own, others).map((entry) => entry.grams);
+  assert.deepEqual(mixPortions(mine, normal, 1, 0), mine);
+  assert.deepEqual(grams(1, 1), [235, 25, 300]); // fitted and normal, not twice the fitted one
+  assert.deepEqual(grams(3, 3), [705, 70, 900]);
+  assert.deepEqual(grams(3, 0), scaleItems(mine, 3).map((entry) => entry.grams));
 });

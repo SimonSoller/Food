@@ -24,7 +24,7 @@ async function release(app, reload = true) {
 
 async function installed(app) {
   await app.ready();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   assert.equal(await app.page.getByText(`Version ${OLD + 1}`).count(), 1);
   assert.equal(await offer(app.page).count(), 0);
 }
@@ -42,6 +42,7 @@ onBoth('offered on „Heute“ without a reload; after the tap the new version r
     await field(page).fill('Zauberbrei');
     await app.tab('Verlauf');
     await page.getByLabel('Anderen Tag nachtragen').fill('2027-01-03');
+    await app.button('Tag öffnen').click();
     await app.settle();
     await field(page).fill('Zauberkuchen');
     await app.tab('Heute');
@@ -50,10 +51,10 @@ onBoth('offered on „Heute“ without a reload; after the tap the new version r
     // Right under the title, above everything else.
     assert.equal(await page.locator('main > :nth-child(2)').getByRole('button', { name: 'Jetzt installieren' }).count(), 1);
     await page.getByText('Eine neue Version der App liegt bereit.').waitFor();
-    await app.tab('Vorschläge');
+    await app.tab('Essen');
     await app.button('Überspringen').click();
     await page.getByRole('textbox', { name: 'Was ist da?' }).fill('Eier und');
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await offer(page).waitFor();
     await app.tab('Heute');
     const loaded = page.waitForEvent('load');
@@ -61,11 +62,12 @@ onBoth('offered on „Heute“ without a reload; after the tap the new version r
     await loaded;
     await app.ready();
     assert.equal(await field(page).inputValue(), 'Zauberbrei');
-    await app.tab('Vorschläge');
+    await app.tab('Essen');
     assert.equal(await page.getByRole('textbox', { name: 'Was ist da?' }).inputValue(), 'Eier und');
     assert.equal(await page.evaluate(() => sessionStorage.getItem('food-drafts')), null);
     await app.tab('Verlauf');
     await page.getByLabel('Anderen Tag nachtragen').fill('2027-01-03');
+    await app.button('Tag öffnen').click();
     await app.settle();
     assert.equal(await field(page).inputValue(), 'Zauberkuchen');
     await installed(app);

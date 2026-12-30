@@ -16,7 +16,7 @@ onBoth('a backup holds no key and no photo, and brings everything back after del
   await app.db('putRecord', 'meals', { ...meal(5, { photo: 'p1' }), at: new Date().toISOString() });
   await app.db('putValue', 'profile', { goal: { kcal: 2000, protein: 100, direction: 'keep' } });
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
 
   const download = page.waitForEvent('download');
   await app.button('Sicherung erstellen').click();
@@ -46,7 +46,7 @@ onBoth('a backup holds no key and no photo, and brings everything back after del
 onBoth('a broken file changes nothing', async (app) => {
   const { page } = app;
   await app.enter('250 g Magerquark');
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   const chooser = page.waitForEvent('filechooser');
   await app.button('Sicherung wiederherstellen').click();
   await (await chooser).setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"other"}') });
@@ -70,7 +70,7 @@ onBoth('a photo-only meal that was still waiting comes back as â€žWerte fehlenâ€
   const { page } = app;
   const waiting = meal(1, { at: new Date().toISOString(), source: 'photo', input: '', name: 'Foto', items: [], state: 'waiting' });
   const file = JSON.stringify({ app: 'food', version: 1, createdAt: waiting.at, meals: [waiting], dishes: [], prepared: [], profile: {} });
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   const chooser = page.waitForEvent('filechooser');
   await app.button('Sicherung wiederherstellen').click();
   await (await chooser).setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(file) });

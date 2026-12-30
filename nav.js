@@ -7,7 +7,7 @@
 const APP = 'food';
 // A double tap on „‹ Zurück“ must not open what appears under the finger.
 const SETTLE_MS = 350;
-const TABS = ['today', 'ideas', 'history', 'settings'];
+const TABS = ['today', 'ideas', 'history', 'stats', 'settings'];
 
 const isView = (v) => !!v && TABS.includes(v.tab) && (v.detail === null || typeof v.detail === 'string');
 const compact = ({ tab, detail }) => ({ tab, detail });

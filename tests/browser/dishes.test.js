@@ -6,7 +6,7 @@ import { onBoth } from './helpers.js';
 const stored = (app, name) => app.db('getAll', name);
 
 async function openList(app) {
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Meine Gerichte').click();
   await app.settle();
 }
@@ -87,7 +87,7 @@ onBoth('a backup brings back dishes and the stock, without the starters nobody c
   await app.db('putRecord', 'prepared', entry);
   await app.db('putValue', 'profile', { dishes: { d1: { count: 1, last: entry.cookedAt } } });
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   const download = page.waitForEvent('download');
   await app.button('Sicherung erstellen').click();
   const file = await readFile(await (await download).path(), 'utf8');

@@ -1,6 +1,8 @@
 // The daily goal: calculated from what somebody says about themself, unless a number was typed by hand.
 // Everybody reads the goal through goalOf(), so that both count the same everywhere.
 
+import { dayKey } from './days.js';
+
 /** @typedef {import('./types.js').Profile} Profile */
 
 // Times the basal rate: what a day is like, plus sport (sessions of 30 to 60 minutes a week).
@@ -17,6 +19,7 @@ const BMI = 25; // the protein values are meant for normal weight
 export const SEX = { f: -161, m: 5, x: -78 };
 export const BODY_LIMITS = { born: [1900, 2100], height: [100, 250], weight: [30, 300] };
 export const WEIGHTS_KEPT = 2000;
+export const GOALS_KEPT = 2000;
 // How the choices are called on the screen and in what is shared.
 export const BODY_CHOICES = {
   sex: [['f', 'Frau'], ['m', 'Mann'], ['x', 'Keine Angabe']],
@@ -105,4 +108,39 @@ export function goalOf({ goal, body }, now) {
   const steps = goal.auto ? calculate(body, direction, now) : null;
   const pick = (name) => (goal[name] > 0 ? goal[name] : steps?.[name] ?? null);
   return { kcal: pick('kcal'), protein: pick('protein'), direction, steps };
+}
+
+/**
+ * The history of the goal: one entry for each day from which another goal counted, the last one of a day counts.
+ * The newest are kept.
+ */
+export const tidyGoalLog = (entries) => [...new Map(entries.map((entry) => [entry.day, entry]))]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .slice(-GOALS_KEPT)
+  .map(([day, { kcal, protein }]) => ({ day, kcal, protein }));
+
+/**
+ * The profile with the goal of today in its history; the same object if nothing is to be written. Today's entry is
+ * replaced, and dropped where the goal is again what it was before today. Only app.js calls this, for every profile
+ * it stores, so that the history follows whatever changes the goal.
+ * @param {Profile} profile @param {Date} now
+ */
+export function withGoalLog(profile, now) {
+  const day = dayKey(now);
+  const { kcal, protein } = goalOf(profile, now);
+  const log = profile.goalLog ?? [];
+  // A day after today can only come from a wrong clock.
+  const before = log.filter((entry) => entry.day < day);
+  const last = before.at(-1);
+  const same = last ? last.kcal === kcal && last.protein === protein : kcal === null && protein === null;
+  const next = same ? before : tidyGoalLog([...before, { day, kcal, protein }]);
+  const unchanged = next.length === log.length && next.every((entry, i) => entry.day === log[i].day
+    && entry.kcal === log[i].kcal && entry.protein === log[i].protein);
+  return unchanged ? profile : { ...profile, goalLog: next };
+}
+
+/** The goal that counted on `day`, or null for a day before the history begins. */
+export function goalAt(log, day) {
+  for (let i = log.length - 1; i >= 0; i -= 1) if (log[i].day <= day) return log[i];
+  return null;
 }

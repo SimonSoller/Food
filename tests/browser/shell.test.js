@@ -4,7 +4,7 @@ import { onBoth, TABS } from './helpers.js';
 
 const current = (app) => app.page.locator('#tabs [aria-current="page"]').allTextContents();
 
-onBoth('each of the four tabs shows its heading and is marked', async (app) => {
+onBoth('each of the five tabs shows its heading and is marked', async (app) => {
   await app.heading('Heute').waitFor();
   assert.deepEqual(await current(app), ['Heute']);
   for (const name of [...TABS].reverse()) {
@@ -29,7 +29,7 @@ onBoth('tabs add nothing to the history, so back leaves the app', async (app) =>
 onBoth('the chosen look and colour survive a reload and apply before the app runs', async (app) => {
   const look = () => app.page.evaluate(() => ({ ...document.documentElement.dataset }));
   assert.deepEqual(await look(), { look: 'dark', color: 'sky' });
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.page.getByRole('radio', { name: 'Hell', exact: true }).click();
   await app.page.getByRole('radio', { name: 'Violett' }).click();
   assert.deepEqual(await look(), { look: 'light', color: 'violet' });

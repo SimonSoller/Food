@@ -1,7 +1,8 @@
 process.env.TZ = 'Europe/Berlin';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyChecks, checkDue, confirmReview, needsCheck, snapshot, undoReview } from '../check.js';
+import { applyChecks, checkDue, checkState, confirmReview, needsCheck, originOf, snapshot, undoReview } from '../check.js';
+import { setPortion } from '../nutrition.js';
 
 const at = (text) => Date.parse(`${text}+01:00`);
 const NOW = at('2027-01-05T19:00:00');
@@ -169,4 +170,71 @@ test('undo and confirm', () => {
   assert.equal(kept.review, undefined);
   assert.ok(checked.review);
   assert.equal(undoReview(original), original);
+});
+
+test('the name follows the ingredients: only where they changed and nobody has named the meal', () => {
+  const shake = item(300, { name: 'Proteinshake' });
+  const two = (extra) => meal('a', { name: 'Shake und Kuchen', items: [shake, item(250, { name: 'Kirschkuchen', ...extra })] });
+  const run = (before, items, name) => applyChecks([before], snapshot([before]), [{ ref: 1, name, items, reason: 'x' }], same)
+    .updates[0];
+  // Visibly: „Rückgängig“ brings the old name back.
+  const visible = run(two(), [shake], 'Proteinshake, Kirschkuchen');
+  assert.equal(visible.name, 'Proteinshake, Kirschkuchen');
+  assert.equal(visible.review.before.name, 'Shake und Kuchen');
+  assert.equal(undoReview(visible).name, 'Shake und Kuchen');
+  // Silently, the same rule.
+  const silent = run(two({ kcal100: 0 }), [shake], 'Proteinshake');
+  assert.deepEqual([silent.name, silent.review], ['Proteinshake', undefined]);
+  assert.equal(run({ ...two(), named: true }, [shake], 'Proteinshake').name, 'Shake und Kuchen');
+  assert.equal(run(two(), [shake, item(400, { name: 'kirschkuchen' })], 'Anders').name, 'Shake und Kuchen');
+  assert.equal(run(two(), [shake], '').name, 'Shake und Kuchen');
+  assert.equal(run(two(), [shake], undefined).name, 'Shake und Kuchen');
+});
+
+test('what is said about the check of a meal never promises what will not happen', () => {
+  const idle = { check: null, checks: [], gone: [] };
+  const say = (extra, more) => checkState(meal('a', extra), { now: NOW, possible: true, background: idle, ...more });
+  assert.equal(say(), 'due');
+  assert.equal(say({ state: 'checked' }), 'checked');
+  assert.equal(say({ state: 'checked', byHand: true }), 'changed');
+  assert.equal(say({ byHand: true }), 'hand');
+  for (const extra of [{ source: 'hand', byHand: true }, { source: 'prepared' }, { exact: true }, { state: 'waiting' }]) {
+    assert.equal(say(extra), null);
+  }
+  assert.equal(say({ at: '2026-12-20T12:00:00+01:00' }), 'quick');
+  assert.equal(say({}, { possible: false }), 'quick');
+  assert.equal(say({}, { background: { ...idle, gone: ['gemini-helium'] } }), 'due');
+  assert.equal(say({}, { background: { ...idle, gone: ['gemini-helium', 'gemini-4-hydrogen'] } }), 'quick');
+  // Asked right now, unless it has been changed since.
+  const [was] = snapshot([meal('a')]);
+  const check = { snapshot: [was], requests: [{ result: null }] };
+  assert.equal(say({}, { background: { ...idle, check } }), 'running');
+  assert.equal(say({ portion: 2 }, { background: { ...idle, check } }), 'due');
+  assert.equal(say({}, { background: { ...idle, check: { snapshot: [was], requests: [] } } }), 'due');
+  // Today's checks are used up.
+  const used = { ...idle, checks: [1, 2, 3, 4, 5, 6].map((i) => NOW - i * 60_000) };
+  assert.equal(say({}, { background: used }), 'later');
+  assert.equal(say({ at: '2026-12-29T20:00:00+01:00' }, { background: used }), 'quick');
+});
+
+test('where the values of a meal come from', () => {
+  const of = (extra) => originOf(meal('a', extra));
+  assert.equal(of(), 'quick');
+  assert.equal(of({ state: 'checked' }), 'checked');
+  assert.equal(of({ byHand: true }), 'adjusted');
+  assert.equal(of({ state: 'checked', byHand: true }), 'adjusted');
+  // A name alone changes no value.
+  assert.equal(of({ byHand: true, nameOnly: true }), 'quick');
+  assert.equal(of({ state: 'checked', byHand: true, nameOnly: true }), 'checked');
+  assert.equal(of({ source: 'hand', byHand: true }), 'hand');
+  assert.equal(of({ source: 'prepared', state: 'checked' }), 'prepared');
+  assert.equal(of({ source: 'prepared', byHand: true }), 'adjusted');
+  assert.equal(of({ exact: true }), 'table');
+  assert.equal(of({ state: 'waiting' }), null);
+  assert.equal(of({ items: [] }), null);
+  // Undone, or changed once more, a name alone is no longer alone.
+  const [checked] = apply(200, [meal('a', { byHand: false })]).updates;
+  assert.equal(originOf(undoReview({ ...checked, nameOnly: true })), 'adjusted');
+  assert.equal(originOf(setPortion(meal('a', { byHand: true, nameOnly: true }), 2)), 'adjusted');
+  assert.equal(needsCheck(meal('a', { byHand: true, nameOnly: true }), NOW), false, 'a name by hand still wins');
 });

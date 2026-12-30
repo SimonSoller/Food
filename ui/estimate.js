@@ -74,6 +74,13 @@ export function allowAsking() {
   dueAtOnce('fatal');
 }
 
+/** The request for this meal is not wanted any more: its text is another now. */
+export function stopAsking(id) {
+  if (running?.id !== id) return;
+  running.controller.abort();
+  running = null;
+}
+
 /** Takes back what is under way. The answer, should it still come, goes nowhere. */
 export function dropEstimates() {
   running?.controller.abort();
@@ -246,13 +253,16 @@ async function ask(sent, own) {
   if (running !== own) return;
   const meal = app.state.meals.find((m) => m.id === sent.id);
   if (meal !== sent) return; // changed meanwhile: look again
+  // A text that was corrected waits in the job until there are values for it.
+  const job = app.state.jobs[sent.id];
+  const text = job?.input ?? sent.input;
   // A picture or recording that is gone leaves nothing to ask about.
-  if (!images.length && !audio && !sent.input.trim()) {
+  if (!images.length && !audio && !text.trim()) {
     setJob(sent.id, null);
-    app.saveMeal({ ...sent, state: 'estimated' });
+    if (!job?.redo) app.saveMeal({ ...sent, state: 'estimated' });
     return;
   }
-  const result = await request(mealTask({ text: sent.input, images, audio }), own);
+  const result = await request(mealTask({ text, images, audio }), own);
   if (result) apply(sent, result, !!audio);
 }
 
@@ -368,10 +378,16 @@ function apply(sent, { value, failure }, heard) {
   const sources = { foods: app.state.foods, own: ownValues(app.state.meals) };
   const items = answer.items.map((item) => resolveItem(item, sources));
   // A name given by hand stays. Other changes by hand are gone with the old values.
+  const retext = job.input !== undefined;
   const renamed = meal.name !== sent.name || !!sent.named;
-  const { exact, review, ...rest } = meal;
-  const name = renamed || sent.byHand ? meal.name : answer.name;
-  const next = { ...rest, name, items, assumption: answer.assumption, state: 'estimated', byHand: renamed };
+  const { exact, review, nameOnly, ...rest } = meal;
+  // With another text the name follows it, unless somebody gave it.
+  const name = renamed || (sent.byHand && !retext) ? meal.name : answer.name;
+  const next = {
+    ...rest, name, items, assumption: answer.assumption, state: 'estimated', byHand: renamed,
+    ...(renamed && { nameOnly: true }),
+    ...(retext && { input: job.input, ...(meal.source === 'voice' && { typed: true }) }),
+  };
   // From here on a spoken meal is like a typed one; the recording is not kept.
   if (heard) {
     Object.assign(next, { input: joinSaid(meal.input, answer.said), photo: null });

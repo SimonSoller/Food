@@ -13,8 +13,8 @@ import { micButton, record, voiceRow } from './voice.js';
 
 /** @typedef {import('../types.js').App} App */
 
-const MAX_INPUT = 2000;
-const NO_AI = 'Sprechen geht mit KI. Einschalten kannst du sie in den Einstellungen.';
+export const MAX_INPUT = 2000;
+const NO_AI = 'Sprechen geht mit KI. Einschalten kannst du sie unter „Mehr“.';
 // What is typed and not sent yet survives renders and changing tabs.
 const drafts = new Map();
 
@@ -39,12 +39,12 @@ function openByHand(app, day, meal) {
   app.nav.open({ detail: detail(day, meal) });
   if (!app.state.hinted) {
     app.put('hinted', true);
-    toast('Schätzen mit KI kannst du in den Einstellungen einschalten.');
+    toast('Schätzen mit KI kannst du unter „Mehr“ einschalten.');
   }
 }
 
 /** What is known of a text without asking: the remembered meal, then exact amounts. Else null. */
-function known({ meals, foods }, text) {
+export function known({ meals, foods }, text) {
   const remembered = rememberedMeal(meals, text);
   if (remembered) return remembered;
   const exact = parseExact(text, foods);

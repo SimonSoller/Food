@@ -16,7 +16,7 @@ async function addDish(app) {
 
 /** From anywhere to the cooking view of the stored dish. */
 async function toCooking(app) {
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Meine Gerichte').click();
   await app.settle();
   await app.page.getByRole('button', { name: /^Testpfanne/ }).click();

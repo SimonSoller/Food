@@ -9,11 +9,12 @@ const EMPTY_BELOW = 0.05;
 
 const copies = (items) => items.map((item) => ({ ...item }));
 
-/** A new entry of the stock. `items` are those of one portion. */
-export function cook(dish, { items = dish.items, portions = DEFAULT_PORTIONS, now, potGrams = null }) {
+/** A new entry of the stock. `items` are those of one portion; `shared`: others ate from the same pot. */
+export function cook(dish, { items = dish.items, portions = DEFAULT_PORTIONS, now, potGrams = null, shared = false }) {
   return {
     id: newId('p'), dishId: dish.id, name: dish.name, cookedAt: dayKey(now), portions, left: portions,
     items: copies(items), potGrams,
+    ...(shared && { shared: true }),
   };
 }
 
@@ -61,12 +62,33 @@ export function potNow(prepared) {
   return prepared.potGrams > 0 ? prepared.potGrams * prepared.left / prepared.portions : null;
 }
 
-const HALVES = { 0.5: '½', 1.5: '1½', 2.5: '2½', 3.5: '3½' };
+const FRACTIONS = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'];
+const SPOKEN = ['', 'ein Achtel', 'ein Viertel', 'drei Achtel', 'ein Halb', 'fünf Achtel', 'drei Viertel', 'sieben Achtel'];
+
+// The whole portions and the eighths beside them, or null for a number that is no number of eighths.
+function inEighths(n) {
+  const eighths = Math.round(n * 8);
+  return Math.abs(n * 8 - eighths) < 1e-6 ? [Math.floor(eighths / 8), eighths % 8] : null;
+}
+
+/** „1⅜“; what is no eighth stays a decimal with a comma. */
+export function countText(n) {
+  const parts = inEighths(n);
+  if (!parts) return String(Math.round(n * 10) / 10).replace('.', ',');
+  const [whole, rest] = parts;
+  return `${whole || !rest ? whole : ''}${FRACTIONS[rest]}`;
+}
+
+const unit = (n) => (n === 1 || (n < 1 && inEighths(n)) ? 'Portion' : 'Portionen');
 
 /** „1½ Portionen“ */
-export function portionsText(portions) {
-  const count = HALVES[portions] ?? String(Math.round(portions * 10) / 10).replace('.', ',');
-  return `${count} ${portions === 1 || portions === 0.5 ? 'Portion' : 'Portionen'}`;
+export const portionsText = (portions) => `${countText(portions)} ${unit(portions)}`;
+
+/** The same for a screen reader: „1 und drei Achtel Portionen“. */
+export function spokenPortions(portions) {
+  const [whole, rest] = inEighths(portions) ?? [0, 0];
+  if (!rest) return portionsText(portions);
+  return `${whole ? `${whole} und ` : ''}${SPOKEN[rest]} ${unit(portions)}`;
 }
 
 /** How many portions `grams` from the pot are, or null if the pot was not weighed. */

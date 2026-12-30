@@ -160,10 +160,19 @@ test('readDishes: whole dishes only', () => {
 test('readChecks: asked refs, each once, with whole lists', () => {
   const entry = (ref, more) => ({ ref, items: [rice], reason: ' mehr  Öl ', ...more });
   const value = { checks: [entry(1, { x: 1 }), entry(2), entry(2), entry(9), entry('3'), entry(4, { items: [] }),
-    entry(5, { items: [rice, { name: 'Öl' }] }), entry(6, { reason: 5 }), null] };
+    entry(5, { items: [rice, { name: 'Öl' }] }), entry(6, { reason: 5, name: ' Reis  mit Öl ' }), null] };
   assert.deepEqual(readChecks(value, [1, 2, 3, 4, 5, 6]),
-    [{ ref: 1, items: [rice], reason: 'mehr Öl' }, { ref: 6, items: [rice], reason: '' }]);
+    [{ ref: 1, name: '', items: [rice], reason: 'mehr Öl' }, { ref: 6, name: 'Reis mit Öl', items: [rice], reason: '' }]);
   assert.equal(readChecks({ checks: [entry(9)] }, [1]), null);
+});
+
+test('flavours and brands belong to their product, in meals and in the check, which may rename', () => {
+  for (const { prompt } of [mealTask({ text: 'Proteinshake Vanille Kirschkuchen' }), checkTask(meals)]) {
+    assert.match(prompt, /Geschmack, Sorte und Marke gehören zum Produkt/);
+    assert.match(prompt, /30 g Pulver/);
+    assert.match(prompt, /meint ein einzelnes Stück/);
+  }
+  assert.ok(checkTask(meals).schema.properties.checks.items.required.includes('name'));
 });
 
 test('builders do not change what they are given', () => {

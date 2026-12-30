@@ -15,7 +15,7 @@ const folded = async (app) => {
 
 onBoth('a tested key folds away and stays so; another key opens it again', { ai: true, clock: NOON }, async (app) => {
   const { page } = app;
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   // Stored before this was remembered: open.
   assert.equal(await field(page).count(), 1);
   assert.equal(await fold(app).count(), 0);
@@ -29,20 +29,20 @@ onBoth('a tested key folds away and stays so; another key opens it again', { ai:
   assert.equal((await ai(app)).tested, true);
 
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await folded(app);
   await fold(app).click();
   await page.getByText('An Google gehen').waitFor();
   await page.getByText('Heute verbraucht: 0 von 18 schnellen Anfragen.').waitFor();
   await app.tab('Heute');
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   assert.equal(await field(page).count(), 1); // still open
 
   await field(page).fill('another-invented-key');
   assert.equal((await ai(app)).tested, false);
   assert.ok(await fold(app).isDisabled());
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   assert.equal(await field(page).count(), 1);
   assert.equal(await fold(app).count(), 0);
 });
@@ -54,13 +54,13 @@ onBoth('an answered estimate counts as a test; a key refused later opens it with
     await app.enter('Zauberbrei');
     await app.meal('Zauberbrei mit Obst').waitFor();
     await until(async () => (await ai(app)).tested === true, 'tested');
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await folded(app);
 
     await app.tab('Heute');
     await app.enter('Zauberkuchen');
     await page.getByText('Google lehnt den Schlüssel ab.').waitFor();
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await page.locator('.test-result').getByText('Google lehnt den Schlüssel ab.').waitFor();
     assert.equal(await field(page).count(), 1);
     assert.equal((await ai(app)).tested, false);
@@ -72,7 +72,7 @@ onBoth('nothing folds away while the key is being typed', { ai: true, clock: NOO
   google.answers = [{ after: gate.after, value: mealAnswer('Zauberbrei mit Obst', [['Zauberbrei', 200, 100, 5]]) }];
   await app.enter('Zauberbrei');
   await until(() => google.requests.length === 1, 'the request');
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await field(page).focus();
   gate.open();
   await until(async () => (await ai(app)).tested === true, 'tested');
@@ -86,10 +86,11 @@ onBoth('the mark stays out of the backup, reaches a second tab and goes with „
     const other = await app.context.newPage();
     other.on('pageerror', (error) => app.errors.push(`pageerror: ${error.message}`));
     await other.goto(app.server.url);
-    await other.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Einstellungen' }).click();
+    await other.getByRole('heading', { level: 1 }).waitFor(); // the tabs answer only once the app has started
+    await other.getByRole('navigation', { name: 'Bereiche' }).getByRole('button', { name: 'Mehr' }).click();
     await field(other).waitFor();
     await visibility(other, 'hidden');
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await app.button('Schlüssel prüfen').click();
     await folded(app);
     await other.getByRole('button', { name: /^Schlüssel und Hinweise/ }).waitFor();
@@ -113,7 +114,7 @@ onBoth('folded and open, nothing is cut at 320 px, with large text, dark and lig
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await app.db('putValue', 'ai', { on: true, key: KEY, tested: true });
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   for (const size of ['100%', '150%']) {
     await page.evaluate((value) => { document.documentElement.style.fontSize = value; }, size);
     for (const look of ['dark', 'light']) {

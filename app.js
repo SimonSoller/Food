@@ -8,10 +8,11 @@ import { createNav, detailOf, parentView } from './nav.js';
 import { ownValues } from './nutrition.js';
 import { current } from './quota.js';
 import { excluded, notEaten } from './diet.js';
+import { withGoalLog } from './goal.js';
 import { changes } from './sync.js';
 import { stalePhotos } from './upkeep.js';
 import { dismissDialog, dropToastAction, hideError, patch, showError, toast } from './ui/dom.js';
-import { allowAsking, dropEstimates, dropJob, pump, startEstimates } from './ui/estimate.js';
+import { allowAsking, dropEstimates, dropJob, pump, startEstimates, stopAsking } from './ui/estimate.js';
 import { renderCook } from './ui/cook.js';
 import {
   dropBackground, forgetGone, mealChanged, reconsider, resumeBackground, startBackground,
@@ -30,6 +31,7 @@ import { renderIntro, renderProfile } from './ui/profile.js';
 import { renderSuggestion } from './ui/suggestion.js';
 import { renderDay, renderHistory } from './ui/history.js';
 import { renderSettings } from './ui/settings.js';
+import { renderStats } from './ui/stats.js';
 import { renderPrepared } from './ui/prepared.js';
 import { cancelVoice, listening, startVoice, voiceOnScreen, voicePending } from './ui/voice.js';
 import { keepAwake } from './ui/wake.js';
@@ -38,10 +40,10 @@ import { keepAwake } from './ui/wake.js';
 /** @typedef {import('./types.js').State} State */
 /** @typedef {import('./types.js').View} View */
 
-// The first visit of „Vorschläge“ starts the food profile.
+// The first visit of „Essen“ starts the food profile.
 const ideas = (app) => (app.state.intro === 'done' ? renderIdeas(app) : renderIntro(app));
-const VIEWS = { today: renderToday, ideas, history: renderHistory, settings: renderSettings };
-const TAB_NAMES = { today: 'Heute', ideas: 'Vorschläge', history: 'Verlauf', settings: 'Einstellungen' };
+const VIEWS = { today: renderToday, ideas, history: renderHistory, stats: renderStats, settings: renderSettings };
+const TAB_NAMES = { today: 'Heute', ideas: 'Essen', history: 'Verlauf', stats: 'Auswertung', settings: 'Mehr' };
 const main = document.getElementById('main');
 
 // The name of each value in the state -> its key in the database.
@@ -255,6 +257,11 @@ async function replace(records, values, next) {
   const { checks, lastIdeas, gone } = state.background;
   const background = { ...idle(), checks, lastIdeas, gone };
   dropToastAction();
+  if (next.profile) {
+    // A restored profile: its history of the goal goes on from today.
+    next.profile = withGoalLog(next.profile, new Date());
+    if (values[VALUES.profile]) values[VALUES.profile] = next.profile;
+  }
   if (!await app.write(db.replaceAll(records, { ...values, [VALUES.background]: background }))) {
     pump();
     return false;
@@ -311,10 +318,11 @@ const app = {
 
   /** One of the values of VALUES, replaced and stored. */
   put(name, value) {
-    state[name] = value;
+    // The one place that writes the history of the goal.
+    state[name] = name === 'profile' ? withGoalLog(value, new Date()) : value;
     // What ideas are needed, and whether Google may be asked.
     if (name === 'profile' || name === 'intro' || name === 'aiError') reconsider();
-    return app.write(db.putValue(VALUES[name], value));
+    return app.write(db.putValue(VALUES[name], state[name]));
   },
 
   saveMeal(meal) {
@@ -428,14 +436,23 @@ const app = {
     app.savePrepared({ id, left: 0 });
   },
 
-  estimateAgain(id) {
+  /** `input`: the text was corrected, and is estimated instead of the old one. */
+  estimateAgain(id, input) {
     const meal = mealOf(id);
     if (!meal) return;
     const redo = meal.state !== 'waiting' && meal.items.length > 0;
+    // „Nochmal versuchen“ asks with the corrected text again.
+    const text = input ?? state.jobs[id]?.input;
+    stopAsking(id);
+    // Old values stay with their old text until the new ones are there. Without values there is nothing to keep.
+    const typed = !redo && text !== undefined && {
+      input: text, ...(!meal.named && meal.name === meal.input && { name: text || meal.name }),
+      ...(meal.source === 'voice' && { typed: true }),
+    };
     // A meal without values waits again; one with values keeps them until the new ones are there.
     // What was changed by hand stays so until new values are there (ui/estimate.js).
-    app.saveMeal({ ...meal, state: redo ? meal.state : 'waiting' });
-    setJobs(id, { tries: 0, at: 0, error: null, ...(redo && { redo }) });
+    setJobs(id, { tries: 0, at: 0, error: null, ...(redo && { redo }), ...(text !== undefined && { input: text }) });
+    app.saveMeal({ ...meal, state: redo ? meal.state : 'waiting', ...typed });
     app.put('aiError', null);
     app.render();
     pump();
@@ -508,11 +525,17 @@ async function removeOldPictures() {
   }
 }
 
+// The goal can change without anybody touching it: a year older, or a new version that keeps its history.
+function followGoal() {
+  if (withGoalLog(state.profile, new Date()) !== state.profile) app.put('profile', state.profile);
+}
+
 // „Heute“ is another day after midnight.
 function followTheDay() {
   const next = new Date();
   next.setHours(24, 0, 1, 0);
   setTimeout(() => {
+    app.catchUp().then(followGoal);
     app.render();
     followTheDay();
   }, next - Date.now());
@@ -618,6 +641,7 @@ async function start() {
   nav.start();
   window.addEventListener('popstate', (e) => nav.pop(e.state));
   startVoice(() => app.render());
+  followGoal();
   app.render();
   await removeOldPictures();
   startEstimates(app);

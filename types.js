@@ -10,8 +10,10 @@
 /**
  * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared', input: string,
  *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
- *   byHand: boolean, named?: true, favorite: boolean, photo: string | null, exact?: true,
+ *   byHand: boolean, named?: true, nameOnly?: true, typed?: true, favorite: boolean, photo: string | null, exact?: true,
  *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
+ *   `byHand`: the AI must not overwrite it; `nameOnly`: only the name is the person's; `typed`: a spoken text that was
+ *   corrected by typing
  */
 
 /** @typedef {{ id: string, at: number, images: string[], audio?: string }} Photo pictures (base64 JPEG) and, from
@@ -39,8 +41,8 @@
  *   `items` for one portion; `minutes` 0: unknown. */
 
 /** @typedef {{ id: string, dishId: string, name: string, cookedAt: string, portions: number, left: number,
- *   items: Item[], potGrams: number | null, askedAt?: string }} Prepared
- *   `items` for one portion; `potGrams` is what all `portions` weigh. */
+ *   items: Item[], potGrams: number | null, askedAt?: string, shared?: true }} Prepared
+ *   `items` for one portion; `potGrams` is what all `portions` weigh; `shared`: the pot held food for others too. */
 
 /** @typedef {{ name: string, aliases: string[], group: 'protein' | 'veg' | 'side', kcal100: number,
  *   protein100: number, carbs100: number, fat100: number }} Food */
@@ -50,13 +52,14 @@
  *   what the goal is calculated from (goal.js); 'x': no answer; `born`: the year; cm and kg */
 
 /** @typedef {{ goal: { kcal: number | null, protein: number | null, direction: 'lose' | 'keep' | 'gain', auto: boolean },
- *   body: Body, weights: { day: string, kg: number }[],
+ *   body: Body, weights: { day: string, kg: number }[], goalLog: { day: string, kcal: number | null, protein: number | null }[],
  *   diet: 'all' | 'vegetarian' | 'vegan', likes: string[], dislikes: string[], intolerances: string[], pantry: string[], dishes: object,
  *   portions: object, shares: { breakfast: number, lunch: number, dinner: number } }} Profile
  *   `weights`: the history, see withWeight() in goal.js; `body.weight` is what counts
- *   `goal.kcal` and `goal.protein` are only what was typed by hand: the goal is goalOf() of goal.js */
+ *   `goal.kcal` and `goal.protein` are only what was typed by hand: the goal is goalOf() of goal.js;
+ *   `goalLog`: from which day on which goal counted, written by app.js only (withGoalLog) */
 
-/** @typedef {'today' | 'ideas' | 'history' | 'settings'} Tab */
+/** @typedef {'today' | 'ideas' | 'history' | 'stats' | 'settings'} Tab */
 /** @typedef {{ tab: Tab, detail: string | null }} View `detail` is the id of what is shown below a tab. */
 
 /**

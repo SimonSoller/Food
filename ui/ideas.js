@@ -1,4 +1,4 @@
-// The „Vorschläge“ tab: what is there, for which meal, and three dishes.
+// The „Essen“ tab: what is there, for which meal, and three dishes.
 import { notEaten } from '../diet.js';
 import { getRecord, putRecord } from '../db.js';
 import { newId } from '../days.js';
@@ -157,7 +157,7 @@ function fridge(app) {
         mic,
         h('button', { type: 'button', class: 'btn primary', onclick: (e) => typed(app, field(e)) }, 'Dazu'))),
     !canAsk(app.state) && h('p', { class: 'muted hint', 'data-key': 'no-ai' },
-      'Ohne KI tippst du ein, was da ist. Fotos und neue Ideen gibt es mit KI (Einstellungen).'),
+      'Ohne KI tippst du ein, was da ist. Fotos und neue Ideen gibt es mit KI (einschalten unter „Mehr“).'),
     reading(app),
     list.length > 0 && h('ul', { class: 'tags', 'data-key': 'tags', 'aria-label': 'Das ist da' }, list.map((item) => h('li', {
       class: item.mustGo ? 'tag urgent' : 'tag', 'data-key': item.name,
@@ -289,7 +289,7 @@ export function renderIdeas(app) {
     app.render();
   };
   return [
-    h('h1', { 'data-key': 'title' }, 'Vorschläge'),
+    h('h1', { 'data-key': 'title' }, 'Essen'),
     fridge(app),
     h('div', { class: 'slot', 'data-key': 'slot' },
       segmented('slot', 'Mahlzeit', SLOTS.map((slot) => [slot, SLOT_NAMES[slot]]), mode.slot, (slot) => {
