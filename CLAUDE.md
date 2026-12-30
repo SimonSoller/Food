@@ -87,7 +87,7 @@ Rest:
   `voice` (recording for „Sprechen“), `goalfit` (the offer to adjust the goal after the entries, and the way back),
   `complete` (asking about days that look incomplete), `wake` (screen stays on), `backup`, `share`, `number`,
   `stepper` (how many portions), `chart` (values over days as SVG), `chips` (lists of words), `fit` (how much of a dish
-  is cooked and how that is said)
+  is cooked and how that is said), `zoom` (a photo full screen, to zoom into)
 
 Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
 Shared `ui/` modules never import views. Pure modules import only pure modules.

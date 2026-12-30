@@ -17,6 +17,7 @@ import { amounts, growing } from './parts.js';
 import { MAX_PICTURES, pickPictures, shrink } from './photos.js';
 import { receiveSheet } from './sharing.js';
 import { clock, micButton, record, voiceRow } from './voice.js';
+import { openViewer } from './zoom.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -236,7 +237,7 @@ const icon = (path) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true',
 // Takes entry `index` out; the focus goes to the one in its place, the one before, or „Foto“.
 function takeOut(index, remove) {
   remove();
-  const left = document.querySelectorAll('.composer .shot button');
+  const left = document.querySelectorAll('.composer .shot-remove');
   (left[Math.min(index, left.length - 1)] ?? document.querySelector('.composer .camera'))?.focus();
 }
 
@@ -250,7 +251,10 @@ function shots(app, day) {
   }, h('span', { 'aria-hidden': 'true' }, '✕'));
   return h('ul', { class: 'shots', 'data-key': 'shots', 'aria-label': 'Noch nicht eingetragen' },
     pictures.map((image, i) => h('li', { class: 'shot', 'data-key': `shot-${i}` },
-      h('img', { src: `data:image/jpeg;base64,${image}`, alt: `Foto ${i + 1}` }),
+      h('button', {
+        type: 'button', class: 'shot-view', 'aria-label': `Foto ${i + 1} ansehen`,
+        onclick: (e) => openViewer(pictures, i, e.currentTarget),
+      }, h('img', { src: `data:image/jpeg;base64,${image}`, alt: `Foto ${i + 1}` })),
       cross(`Foto ${i + 1} entfernen`, i, () => removePicture(app, day, image)))),
     audio && h('li', { class: 'shot recorded', 'data-key': 'recorded' },
       h('span', null, `Aufnahme ${clock(wavSeconds(audio) * 1000)}`),

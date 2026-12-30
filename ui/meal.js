@@ -19,6 +19,7 @@ import { amountStepper } from './stepper.js';
 import { picturesOf } from './photos.js';
 import { reviewHint } from './review.js';
 import { shareMeal } from './sharing.js';
+import { openViewer } from './zoom.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -213,9 +214,12 @@ function status(app, meal) {
 
 function pictures(app, meal) {
   const images = meal.photo ? picturesOf(app, meal.photo) : [];
-  return images.length > 0 && h('div', { class: 'pictures', 'data-key': 'pictures' }, images.map((data, i) => h('img', {
-    src: `data:image/jpeg;base64,${data}`, 'data-key': String(i), alt: images.length > 1 ? `Foto ${i + 1}` : 'Foto der Mahlzeit',
-  })));
+  return images.length > 0 && h('div', { class: 'pictures', 'data-key': 'pictures' }, images.map((data, i) => h('button', {
+    type: 'button', class: 'picture', 'data-key': String(i), 'aria-label': `Foto ${i + 1} ansehen`,
+    onclick: (e) => openViewer(images, i, e.currentTarget),
+  }, h('img', {
+    src: `data:image/jpeg;base64,${data}`, alt: images.length > 1 ? `Foto ${i + 1}` : 'Foto der Mahlzeit',
+  }))));
 }
 
 const CHECK_LINES = {
