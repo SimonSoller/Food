@@ -5,11 +5,13 @@ import { dayKey, favorites, isoLocal, newId, repeat, repeatables } from '../days
 import { byName } from '../mine.js';
 import { rememberedMeal, resolveItem, sourcesOf, sums } from '../nutrition.js';
 import { parseSimple } from '../simple.js';
-import { h, openSheet, svg, toast } from './dom.js';
+import { readShared } from '../sharing.js';
+import { dialog, h, openSheet, svg, toast } from './dom.js';
 import { canAsk, pump } from './estimate.js';
 import { manualSheet } from './manual.js';
 import { amounts, growing } from './parts.js';
 import { MAX_PICTURES, pickPictures, shrink } from './photos.js';
+import { receiveSheet } from './sharing.js';
 import { micButton, record, voiceRow } from './voice.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -55,16 +57,51 @@ export function known({ meals, foods, profile }, text) {
   return { name: items.map((item) => item.name).join(', '), items, exact: true };
 }
 
+function emptied(day, field) {
+  drafts.delete(day);
+  field.value = '';
+  field.parentNode.setAttribute('data-text', ' ');
+}
+
+// What somebody else shared: shown first, and never sent to the AI. `done` runs once it is taken.
+function receive(app, day, shared, done = () => {}) {
+  receiveSheet(app, shared, (fields) => {
+    done();
+    const meal = newMeal(day, { source: 'shared', ...fields });
+    app.saveMeal(meal);
+    toast('Eingetragen', { label: 'Rückgängig', run: () => app.removeMeal(meal.id) });
+  }, done);
+}
+
+// A clean message opens at once, so that the field with its limit never cuts it.
+function pasted(app, day, e) {
+  const read = readShared(e.clipboardData?.getData('text/plain'));
+  if (!read?.shared) return;
+  e.preventDefault();
+  receive(app, day, read.shared);
+}
+
 function addText(app, day, field) {
   const text = field.value.trim();
   if (!text) {
     field.focus();
     return;
   }
+  const read = readShared(text);
+  if (read?.error) {
+    dialog({
+      title: 'Nicht lesbar',
+      text: 'Die geteilte Nachricht ist nicht vollständig. Kopiere sie noch einmal ganz und füge sie neu ein. Nichts wurde eingetragen.',
+      ok: null, cancel: 'OK',
+    });
+    return;
+  }
+  if (read) {
+    receive(app, day, read.shared, () => emptied(day, document.querySelector(`textarea[data-voice="${field.dataset.voice}"]`) ?? field));
+    return;
+  }
   // Emptied at once, so that a second tap adds nothing.
-  drafts.delete(day);
-  field.value = '';
-  field.parentNode.setAttribute('data-text', ' ');
+  emptied(day, field);
   const found = known(app.state, text);
   const ask = !found && canAsk(app.state);
   const meal = newMeal(day, { input: text, name: text, state: ask ? 'waiting' : 'estimated', ...found });
@@ -72,6 +109,12 @@ function addText(app, day, field) {
   if (ask) pump();
   if (!found && !ask) openByHand(app, day, meal);
   else field.focus();
+}
+
+// What is typed goes along with a picture or a recording, but no shared message: that goes to nobody.
+function sayable(day) {
+  const text = (drafts.get(day) ?? '').trim();
+  return readShared(text) ? '' : text;
 }
 
 async function addPictures(app, day, files, field) {
@@ -82,7 +125,7 @@ async function addPictures(app, day, files, field) {
     toast('Das Bild konnte nicht gelesen werden.');
     return;
   }
-  const text = (drafts.get(day) ?? '').trim();
+  const text = sayable(day);
   drafts.delete(day);
   if (field.isConnected) {
     field.value = '';
@@ -104,7 +147,7 @@ function addRecording(app, day, owner, audio) {
     toast(NO_AI);
     return;
   }
-  const text = (drafts.get(day) ?? '').trim();
+  const text = sayable(day);
   drafts.delete(day);
   const field = document.querySelector(`textarea[data-voice="${owner}"]`);
   if (field) {
@@ -172,6 +215,7 @@ export function composer(app, day) {
         enterkeyhint: 'send',
         'data-voice': screen,
         oninput: (e) => drafts.set(day, e.target.value),
+        onpaste: (e) => pasted(app, day, e),
         onkeydown: (e) => {
           if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
           e.preventDefault();

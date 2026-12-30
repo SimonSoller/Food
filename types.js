@@ -3,13 +3,14 @@
 
 /**
  * @typedef {{ name: string, grams: number, kcal100: number | null, protein100: number | null,
- *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine', unsure?: true,
+ *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine' | 'shared', unsure?: true,
  *   count?: number, unit?: string }} Item
- *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food.
+ *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food;
+ *   `shared`: from a message of somebody else (sharing.js).
  */
 
 /**
- * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared', input: string,
+ * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared' | 'shared', input: string,
  *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
  *   byHand: boolean, named?: true, nameOnly?: true, typed?: true, favorite: boolean, photo: string | null, exact?: true,
  *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
@@ -42,8 +43,11 @@
  *   `items` for one portion; `minutes` 0: unknown. */
 
 /** @typedef {{ id: string, dishId: string, name: string, cookedAt: string, portions: number, left: number,
- *   items: Item[], potGrams: number | null, askedAt?: string, shared?: true }} Prepared
- *   `items` for one portion; `potGrams` is what all `portions` weigh; `shared`: the pot held food for others too. */
+ *   items: Item[], potGrams: number | null, askedAt?: string, shared?: true, others?: number,
+ *   given?: true }} Prepared
+ *   `items` for one portion; `potGrams` is what all `portions` weigh; `shared`: the pot held food for others too, `others`
+ *   portions of it;
+ *   `given`: somebody else cooked it and shared it, eaten it counts as `source: 'shared'`. */
 
 /** @typedef {{ name: string, aliases: string[], group: 'protein' | 'veg' | 'side', kcal100: number,
  *   protein100: number, carbs100: number, fat100: number }} Food */
