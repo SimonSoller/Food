@@ -46,7 +46,7 @@
  *   protein100: number, carbs100: number, fat100: number }} Food */
 
 /** @typedef {{ sex: 'f' | 'm' | 'x' | null, born: number | null, height: number | null, weight: number | null,
- *   work: 'sit' | 'mixed' | 'stand' | 'heavy' | null, sport: 'none' | 'some' | 'much' | null }} Body
+ *   work: 'sit' | 'mixed' | 'stand' | 'heavy' | null, sport: 'none' | 'one' | 'two' | 'more' | null }} Body
  *   what the goal is calculated from (goal.js); 'x': no answer; `born`: the year; cm and kg */
 
 /** @typedef {{ goal: { kcal: number | null, protein: number | null, direction: 'lose' | 'keep' | 'gain', auto: boolean },
