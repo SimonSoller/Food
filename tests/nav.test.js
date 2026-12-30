@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNav, detailOf, dishPart, preparedPart, makeEntry, originOf, parentView, readEntry, showsList } from '../nav.js';
+import { createNav, detailOf, dishPart, preparedPart, suggestionPart, makeEntry, originOf, parentView, readEntry, showsList } from '../nav.js';
 
 const view = (tab, detail = null) => ({ tab, detail });
 
@@ -250,4 +250,12 @@ test('dishes, cooking and the stock are paths, one level up at a time', () => {
   assert.deepEqual(parentView(view('history', '2027-01-05/m-1/d:d-1')), view('history', '2027-01-05/m-1'));
   assert.deepEqual(detailOf(dishPart('a/b')), { dish: 'a/b' });
   assert.deepEqual(detailOf(preparedPart('p-1')), { prepared: 'p-1' });
+});
+
+test('a suggestion keeps what it was made for, also when it is cooked', () => {
+  const part = suggestionPart('d 1:x', { slot: 'dinner', prep: false });
+  assert.deepEqual(detailOf(part), { suggestion: 'd 1:x', mode: { slot: 'dinner', prep: false } });
+  const ahead = suggestionPart('d', { slot: 'lunch', prep: true });
+  assert.deepEqual(detailOf(`${ahead}/cook`), { cook: 'd', mode: { slot: 'lunch', prep: true } });
+  assert.deepEqual(detailOf('profile'), { page: 'profile' });
 });

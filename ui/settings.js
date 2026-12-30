@@ -5,7 +5,7 @@ import { createBackup, restoreBackup } from './backup.js';
 import { dialog, h, toast } from './dom.js';
 import { allowAsking, pump } from './estimate.js';
 import { parseNumber, plain } from './number.js';
-import { fieldRow, group, row, switchRow } from './parts.js';
+import { fieldRow, group, row, segmented, switchRow } from './parts.js';
 import { BUILD } from '../version.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -15,6 +15,12 @@ const LICENSE = 'https://creativecommons.org/licenses/by/4.0/deed.de';
 const SOURCE = 'Auszug aus: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 – '
   + 'Deutsche Nährstoffdatenbank, Karlsruhe. DOI 10.25826/Data20251217-134202-0';
 const MAX_GOAL = 100_000;
+// „Mein Ziel“: how large a suggested portion may be.
+const DIRECTIONS = [
+  ['lose', 'Abnehmen', 'Vorgeschlagene Portionen dürfen kleiner ausfallen, bis ¾.'],
+  ['keep', 'Halten', 'Vorgeschlagene Portionen dürfen etwas kleiner oder größer ausfallen (¾ bis 1¼).'],
+  ['gain', 'Zunehmen', 'Vorgeschlagene Portionen dürfen größer ausfallen, bis 1¼.'],
+];
 
 const outside = (href, text, attrs) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', ...attrs }, text);
 
@@ -87,7 +93,7 @@ function aiGroup(app) {
     on && outside(KEY_PAGE, 'Schlüssel bei Google holen', { class: 'nav-row action', 'data-key': 'page' }),
   ];
   const notes = on ? [
-    'An Google gehen dein Text, deine Fotos von Mahlzeiten und für Kochschritte die Zutaten des Gerichts, kein Name und kein Gewicht. Google nutzt sie in der EU nicht zum Trainieren, protokolliert sie aber eine begrenzte Zeit gegen Missbrauch.',
+    'An Google gehen dein Text, deine Fotos von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts und für neue Ideen: was da ist, Vorräte, was du magst, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name und kein Gewicht. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
     'Der Schlüssel bleibt auf diesem Gerät und kommt in keine Sicherung. Fotografiere keine Personen.',
     `Heute verbraucht: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen.`,
   ] : ['Eine KI von Google schätzt aus Text oder Foto, was du gegessen hast. Kostenlos mit eigenem Schlüssel. Ohne sie trägst du von Hand ein.'];
@@ -106,7 +112,14 @@ function goalGroup(app) {
       app.render();
     },
   });
-  return group('goal', 'Tagesziel', [field('Kalorien', 'kcal', 'kcal'), field('Eiweiß', 'g', 'protein')],
+  const direction = h('div', { 'data-key': 'direction' },
+    h('p', { class: 'row-title' }, 'Mein Ziel'),
+    segmented('direction', 'Mein Ziel', DIRECTIONS.map(([value, text]) => [value, text]), goal.direction, (value) => {
+      app.put('profile', { ...app.state.profile, goal: { ...app.state.profile.goal, direction: value } });
+      app.render();
+    }));
+  return group('goal', 'Tagesziel', [field('Kalorien', 'kcal', 'kcal'), field('Eiweiß', 'g', 'protein'), direction],
+    `${DIRECTIONS.find(([value]) => value === goal.direction)[2]}${goal.kcal ? '' : ' Wirkt erst mit einem Kalorienziel.'}`,
     'Du legst das Ziel selbst fest. Die App rechnet keins aus und bewertet nichts.');
 }
 
@@ -124,7 +137,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-
 async function deleteAll(app) {
   const yes = await dialog({
     title: 'Alles löschen?',
-    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, dein Tagesziel und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, dein Tagesziel, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
     ok: 'Alles löschen',
     danger: true,
   });
@@ -144,7 +157,11 @@ export function renderSettings(app) {
       h('button', { type: 'button', class: 'nav-row action', onclick: app.installUpdate }, 'Update installieren')),
     aiGroup(app),
     goalGroup(app),
-    group('dishes', null, row('Meine Gerichte', () => app.nav.open({ detail: 'dishes' }), { leads: true })),
+    group('dishes', null, [
+      row('Essensprofil', () => app.nav.open({ detail: 'profile' }), { leads: true, key: 'profile' }),
+      row('Vorräte', () => app.nav.open({ detail: 'pantry' }), { leads: true, key: 'pantry' }),
+      row('Meine Gerichte', () => app.nav.open({ detail: 'dishes' }), { leads: true, key: 'dishes' }),
+    ]),
     group('look', 'Darstellung', [
       h('div', null, choices('look', 'Erscheinungsbild', { class: 'segmented' }, (_, name) => h('span', null, name))),
       h('div', null, choices('color', 'Farbe', { class: 'swatches' }, (value, name) =>
@@ -154,7 +171,7 @@ export function renderSettings(app) {
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat und dein Ziel, keine Fotos und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat, dein Ziel und das Essensprofil, keine Fotos und nicht den Schlüssel.'),
     group('delete', null, row('Alles löschen', () => deleteAll(app), { danger: true })),
     h('div', { class: 'muted group-note', 'data-key': 'note' },
       h('p', null, 'Alle Werte sind Schätzungen und keine medizinische Beratung. Alle Daten liegen nur auf diesem Gerät.'),

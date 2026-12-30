@@ -20,3 +20,8 @@ test('pictures go without a meal, after the check and after 7 days', () => {
   const photos = [['kept', 1], ['checked', 1], ['old', 7], ['orphan', 0]].map(([id, age]) => ({ id, at: NOW - age * DAY }));
   assert.deepEqual(stalePhotos(photos, meals, NOW), ['checked', 'old', 'orphan']);
 });
+
+test('pictures still to be read are kept, but not beyond 7 days', () => {
+  const photos = [{ id: 'f1', at: NOW - DAY }, { id: 'f2', at: NOW - 7 * DAY }];
+  assert.deepEqual(stalePhotos(photos, [], NOW, ['f1', 'f2']), ['f2']);
+});

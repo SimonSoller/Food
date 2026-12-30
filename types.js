@@ -14,10 +14,16 @@
  *   review?: { before: { name: string, items: Item[], portion: number }, reason: string } }} Meal
  */
 
-/** @typedef {{ tries: number, at: number, error: string | null, redo?: boolean }} Job */
+/**
+ * @typedef {{ tries: number, at: number, error: string | null, redo?: boolean, photo?: string, removed?: string[],
+ *   slot?: 'breakfast' | 'lunch' | 'dinner', prep?: boolean }} Job `photo`, `removed`: reading the fridge (the stored
+ *   pictures, what was taken out meanwhile); `slot`, `prep`: new ideas
+ */
+
+/** @typedef {{ day: string, items: { name: string, mustGo?: boolean }[] }} Fridge what is there on `day` */
 
 /** @typedef {{ id: string, name: string, minutes: number, reheats: boolean, items: Item[], steps: string[],
- *   origin: 'starter' | 'own' | 'idea', why?: string }} Dish
+ *   origin: 'starter' | 'own' | 'idea', why?: string, createdAt?: number }} Dish
  *   `items` for one portion; `minutes` 0: unknown. */
 
 /** @typedef {{ id: string, dishId: string, name: string, cookedAt: string, portions: number, left: number,
@@ -43,11 +49,14 @@
  * @property {Profile} profile
  * @property {{ on: boolean, key: string }} ai
  * @property {{ day: string, flashLite: number, helium: number, hydrogen: number, empty: string[] }} counter
- * @property {Record<string, Job>} jobs what is known of asking about a meal (by meal id) or for steps (stepsKey())
+ * @property {Record<string, Job>} jobs what is known of asking about a meal (by meal id), for
+ *   steps (stepsKey()), to read the fridge ('fridge') and for new ideas ('ideas')
  * @property {{ kind: string, message: string } | null} aiError Google refused: nothing is asked by itself any more
  * @property {number | null} lastBackup
  * @property {number | null} snoozed when the reminder of a backup was put off
  * @property {boolean} hinted whether it was said that the AI can be switched on
+ * @property {Fridge | null} fridge not in the backup
+ * @property {'likes' | 'done' | null} intro the step of the start of the profile; null: the first
  * @property {ReturnType<typeof import('./foods.js').createFoods>} foods the food table
  * @property {Tab} tab
  * @property {string | null} detail
@@ -69,6 +78,7 @@
  * @property {() => Dish[]} allDishes the stored ones and the starters nobody has changed
  * @property {(dish: Dish) => void} saveDish new or changed
  * @property {(id: string) => void} deleteDish with „Rückgängig“
+ * @property {(dishes: Dish[]) => void} addIdeas and drops the oldest unused ones beyond the limit
  * @property {(entry: Prepared) => void} savePrepared new or changed; with nothing left it goes
  * @property {(id: string) => void} removePrepared
  * @property {(ai: { on: boolean, key: string }) => void} saveAi

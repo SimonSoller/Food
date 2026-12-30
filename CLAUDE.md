@@ -45,8 +45,10 @@ Pure modules (no DOM, no storage; tested):
 - `nav.js` back navigation (history is passed in)
 - `nutrition.js` sums, plausible values, changes by hand; `foods.js` lookup in the food table (`data/foods.json`)
 - `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile
-- `dishes.js` own dishes, starter dishes and their use; `prepared.js` what was cooked ahead
-- `quota.js` requests per day; `estimate.js` which meal or recipe is asked when, and whether an answer is still wanted
+- `dishes.js` own dishes, starter dishes, new ideas and their use; `prepared.js` what was cooked ahead
+- `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
+  what somebody does not eat; `portions.js` how large a portion
+- `quota.js` requests per day; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
 - `upkeep.js` reminder of a backup, old pictures
 
@@ -58,11 +60,13 @@ Rest:
 - `types.js` JSDoc typedefs (nothing imports it at runtime)
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
-- `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`
+- `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`,
+  `suggestion` (a suggested dish), `profile` (food profile, pantry, first visit)
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests), `photos`
-  (shrinking, file picker), `wake` (screen stays on), `backup`, `share`, `number`
+  (shrinking, file picker), `wake` (screen stays on), `backup`, `share`, `number`, `chips` (lists of words), `fit` (the portion of a
+  suggestion)
 
 Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
 Shared `ui/` modules never import views. Pure modules import only pure modules.
@@ -87,6 +91,9 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
   the console. Never send the header `Api-Revision`. Never use a paid model. Every request counts against a free quota:
   keep the limits of plan.md, chapter 8, also when measuring.
 - The AI never adds up: the app computes every sum from the ingredients.
+- A dish from the AI is checked with `excluded()` before it is stored or shown (`newIdeas`), and suggestions are checked
+  again on every render, so that a changed intolerance counts at once.
+- There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second.
 - Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
 - What the user changed by hand always wins over the AI.
 - Starter dishes (`state.starters`) are never stored or backed up until changed; the copy keeps the id and stands in for

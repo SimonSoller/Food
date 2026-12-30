@@ -82,3 +82,18 @@ test('at least 8 dishes stay for each common exclusion', () => {
     assert.ok(left >= 8, `${term}: ${left}`);
   }
 });
+
+test('the steps of the starters exclude no dish that its ingredients would not, but for „Hackfleisch“ and pork', () => {
+  const terms = ['Pilze', 'Fisch', 'Meeresfrüchte', 'Nüsse', 'Erdnüsse', 'Sesam', 'Sellerie', 'Senf', 'Soja', 'Laktose', 'Käse',
+    'Gluten', 'Ei', 'Honig', 'Gelatine', 'Schwein', 'Rind', 'Huhn', 'Geflügel', 'Fleisch', 'vegetarisch', 'vegan'];
+  const found = [];
+  for (const term of terms) {
+    for (const dish of dishes) {
+      if (!excluded(dish, [term]) && dish.steps.some((step) => excluded({ name: step, items: [] }, [term]))) {
+        found.push(`${term}: ${dish.name}`);
+      }
+    }
+  }
+  // A step says just „Hackfleisch“, which may be pork; the ingredients say beef.
+  assert.deepEqual(found, ['Schwein: Chili con Carne', 'Schwein: Spaghetti Bolognese']);
+});

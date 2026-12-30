@@ -460,6 +460,48 @@ a { color: var(--accent); }
 .recipe-steps li::marker { color: var(--muted); }
 .cook-actions .btn.wide { margin-bottom: 10px; }
 
+/* Vorschläge: what is there */
+.hint { margin: 8px 16px 0; font-size: .8125rem; }
+.composer .notice { margin: 12px 0 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.tag { display: flex; max-width: 100%; border: 1.5px solid transparent; border-radius: 999px; background: var(--card); }
+.tag.urgent { border-color: var(--accent); }
+.tag button { display: flex; align-items: center; gap: 4px; min-width: 2.75rem; min-height: 2.75rem; border: 0; border-radius: 999px; background: none; }
+.tag button:active { background: var(--faint); }
+.tag-name { min-width: 0; padding: 2px 0 2px 12px; text-align: left; font-size: .9375rem; }
+.tag-name > span:first-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.tag-name small { color: var(--accent); font-size: .75rem; }
+.tag-go { flex: none; justify-content: center; padding: 0; color: var(--muted); }
+.tag-go[aria-pressed="true"] { color: var(--accent); }
+.cross { color: var(--muted); font-size: .75rem; }
+.tags-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: 2px 0 -12px; padding-left: 16px; font-size: .8125rem; }
+.tags-note .icon { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.slot { margin-bottom: 8px; }
+.rows.prep { margin-bottom: 16px; }
+.rows.mine { margin-bottom: 24px; }
+
+/* The three dishes */
+.card.suggestion { padding-bottom: 8px; }
+.suggestion-open strong { font-size: 1.25rem; }
+.suggestion-foot { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.suggestion-foot p { flex: 1; min-width: 0; margin: 0; font-size: .9375rem; }
+.suggestion.off .stock-open, .suggestion.off .suggestion-foot p { opacity: .5; }
+.btn.thumb { flex: none; display: grid; place-items: center; width: 2.75rem; padding: 0; background: none; color: var(--muted); }
+.btn.thumb.down .icon { transform: rotate(180deg); }
+.btn.thumb[aria-pressed="true"] { background: var(--raised); color: var(--accent); }
+.btn.thumb[aria-pressed="true"] .icon { fill: currentColor; }
+.btn.quiet.wide { margin: -14px 0 24px; }
+
+/* The food profile */
+.btn.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.chip .cross { margin-left: 8px; }
+.terms .chips { margin-bottom: 12px; }
+.terms .btn.chip:not([aria-pressed="true"]) { background: var(--raised); }
+.card.terms { padding: 12px; }
+.adder { display: flex; gap: 8px; }
+.adder input[type="text"] { flex: 1; width: 0; }
+.row-title { margin-bottom: 8px; }
+
 /* A food taken from the table, by hand */
 .chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: -4px 8px 12px; font-size: .9375rem; }
 .chosen p { margin: 0; }

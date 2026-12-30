@@ -1,5 +1,5 @@
 // Offline cache. VERSION is a content hash of the precached files: `npm run stamp`.
-const VERSION = '921388818a99';
+const VERSION = '02a70d30f48e';
 const PREFIX = 'food-';
 const CACHE = PREFIX + VERSION;
 const PRECACHE = [
@@ -17,6 +17,7 @@ const PRECACHE = [
   'dishes.js',
   'estimate.js',
   'foods.js',
+  'fridge.js',
   'gemini.js',
   'nutrition.js',
   'portions.js',
@@ -44,6 +45,10 @@ const PRECACHE = [
   'ui/estimate.js',
   'ui/today.js',
   'ui/ideas.js',
+  'ui/fit.js',
+  'ui/chips.js',
+  'ui/profile.js',
+  'ui/suggestion.js',
   'ui/history.js',
   'ui/settings.js',
   'ui/wake.js',

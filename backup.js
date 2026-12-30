@@ -157,6 +157,7 @@ const dish = record({
   steps: list(text(MAX_TEXT), MAX_PARTS),
   origin: oneOf(['starter', 'own', 'idea'], 'own'),
   why: optional(text(MAX_TEXT)),
+  createdAt: optional(number(0, Number.MAX_SAFE_INTEGER)),
 });
 
 const preparedDish = record({

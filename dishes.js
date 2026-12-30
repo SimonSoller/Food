@@ -1,6 +1,7 @@
 // The dishes: the own ones, the starter dishes that come with the app, and how often they were cooked (plan.md,
 // chapters 6 and 7). A starter is not stored until it is changed; the stored copy keeps its id and stands in for it.
 import { dayKey, newId } from './days.js';
+import { excluded } from './diet.js';
 import { normalize } from './foods.js';
 import { resolveItem } from './nutrition.js';
 
@@ -38,6 +39,68 @@ export const dishLike = (dishes, meal) => dishes.find((dish) => signature(dish) 
 
 /** A change by hand: from now on it is the person's own dish. */
 export const editDish = (dish, change) => ({ ...dish, ...change, origin: 'own' });
+
+const MAX_NAMES = 20; // of dishes, that go to the AI at all (plan.md, chapter 6)
+const MAX_UNUSED_IDEAS = 60;
+
+/** The names of the dishes the user likes or has cooked, the most cooked first. */
+export function likedNames(dishes, usage) {
+  const count = (dish) => usage[dish.id]?.count ?? 0;
+  return dishes
+    .filter((dish) => usage[dish.id]?.rating !== -1 && (usage[dish.id]?.rating === 1 || count(dish) > 0))
+    .sort((a, b) => count(b) - count(a))
+    .slice(0, MAX_NAMES)
+    .map((dish) => dish.name);
+}
+
+/**
+ * The names of dishes that go to the AI, at most 20 together: `known`, what the user likes or cooks, and `notThese`,
+ * filled up with rejected, then other ideas (the newest first) and starters. An own dish neither liked nor cooked is
+ * never named. Nothing with any of `avoid` in it is named either.
+ */
+export function namesForAi(dishes, usage, avoid) {
+  const allowed = dishes.filter((dish) => !excluded(dish, avoid));
+  const known = likedNames(allowed, usage);
+  const rank = (dish) => {
+    if (usage[dish.id]?.rating === -1) return 0;
+    return dish.origin === 'idea' ? 1 : 2;
+  };
+  const notThese = allowed
+    .filter((dish) => dish.origin !== 'own' && !known.includes(dish.name))
+    .sort((a, b) => rank(a) - rank(b) || (b.createdAt ?? 0) - (a.createdAt ?? 0))
+    .slice(0, MAX_NAMES - known.length)
+    .map((dish) => dish.name);
+  return { known, notThese };
+}
+
+/** The ids of the oldest ideas, neither cooked nor rated up, beyond the 60 that are kept; never one of `keep`. */
+export function staleIdeas(dishes, usage, keep) {
+  const unused = dishes.filter((dish) => dish.origin === 'idea'
+    && !(usage[dish.id]?.count > 0) && usage[dish.id]?.rating !== 1);
+  return unused
+    .filter((dish) => !keep.has(dish.id))
+    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+    .slice(0, Math.max(0, unused.length - MAX_UNUSED_IDEAS))
+    .map((dish) => dish.id);
+}
+
+/**
+ * The dishes of an answer (readDishes) that may go into the stock of ideas: with their values, nothing of `terms`
+ * in them, their steps included, and no name that is there already.
+ */
+export function newIdeas(answer, { dishes, terms, sources, now }) {
+  const names = new Set(dishes.map((dish) => normalize(dish.name)));
+  const found = [];
+  for (const raw of answer) {
+    const name = normalize(raw.name);
+    const items = raw.items.map((item) => resolveItem(item, sources));
+    const texts = [raw.name, ...raw.steps].map((text) => ({ name: text, items: [] }));
+    if (names.has(name) || [{ name: '', items }, ...texts].some((part) => excluded(part, terms))) continue;
+    names.add(name);
+    found.push(newDish({ ...raw, items, origin: 'idea', createdAt: now }));
+  }
+  return found;
+}
 
 /** The profile with dish `id` cooked or eaten once more. */
 export function countUse(profile, id, now) {

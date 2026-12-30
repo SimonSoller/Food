@@ -14,8 +14,11 @@ export function backupDue(meals, last, snoozed, now) {
   return new Set(meals.map((meal) => dayKey(meal.at))).size >= DAYS_WORTH_SAVING;
 }
 
-/** The ids of pictures to remove: without a meal, of a checked meal, or older than 7 days. */
-export function stalePhotos(photos, meals, now) {
-  const wanted = new Set(meals.filter((meal) => meal.state !== 'checked').map((meal) => meal.photo));
+/**
+ * The ids of pictures to remove: without a meal, of a checked meal, or older than 7 days. `waiting`: pictures of
+ * something else that are still to be read.
+ */
+export function stalePhotos(photos, meals, now, waiting = []) {
+  const wanted = new Set([...meals.filter((meal) => meal.state !== 'checked').map((meal) => meal.photo), ...waiting]);
   return photos.filter((photo) => !wanted.has(photo.id) || now - photo.at >= PHOTO_KEPT_MS).map((photo) => photo.id);
 }

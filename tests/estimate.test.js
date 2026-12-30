@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  accepts, failed, MAX_TRIES, nextUp, phaseOf, RETRY_AFTER_MS, sending, wakeAt, acceptsSteps, nextSteps, pendingSteps, stepsKey,
+  accepts, failed, MAX_TRIES, nextUp, phaseOf, RETRY_AFTER_MS, sending, wakeAt, acceptsSteps, nextSteps, nextList, pendingSteps, stepsKey,
 } from '../estimate.js';
 
 const meal = (id, at, extra = {}) => ({
@@ -76,4 +76,13 @@ test('steps for a dish that was deleted or changed are not wanted', () => {
   assert.ok(!acceptsSteps({ ...sent, steps: ['Selbst geschrieben.'] }, sent, {}));
   assert.ok(!acceptsSteps(undefined, sent, {}));
   assert.ok(!acceptsSteps(sent, sent, undefined));
+});
+
+test('reading the fridge and new ideas wait like a meal', () => {
+  const jobs = { ideas: { tries: 1, at: 1000, error: 'busy' } };
+  assert.equal(nextList(jobs, 1000), null);
+  assert.equal(nextList(jobs, 1000 + RETRY_AFTER_MS), 'ideas');
+  assert.equal(nextList({ ...jobs, fridge: { tries: 0, at: 0 } }, 5e9), 'fridge');
+  assert.equal(nextList({ ideas: { tries: MAX_TRIES, at: 0 } }, 5e9), null);
+  assert.equal(wakeAt([], jobs), 1000 + RETRY_AFTER_MS);
 });

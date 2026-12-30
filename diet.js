@@ -115,7 +115,7 @@ const KINDS = {
       '\\balster'),
     not: cut('(kichererbsen|soja|guarkern|lein)mehl', '(reis|glas)nudel\\w*', '(reis|mais|mandel|kokos|kartoffel)mehl',
       'mehlig\\w*', 'buchweizen\\w*', 'maistortilla\\w*', 'tortillachips', 'reiswaffel\\w*', 'johannisbrot\\w*',
-      'pizzatomaten', 'bierschinken'),
+      'pizzatomaten', 'bierschinken', 'zerbrosel\\w*'),
   },
   egg: {
     has: any('tiramisu', 'quiche', 'hollandaise', 'crepe', 'carbonara', 'biskuit', '\\bei\\b', '\\beier', '\\beigelb',

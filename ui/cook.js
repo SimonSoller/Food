@@ -5,6 +5,7 @@ import { scaleItems } from '../portions.js';
 import { cook, eat, portionsText } from '../prepared.js';
 import { h, toast } from './dom.js';
 import { askSteps, canAsk, resetTime, stepsStatus } from './estimate.js';
+import { context, fitted } from './fit.js';
 import { plain } from './number.js';
 import { backBar, group, row } from './parts.js';
 
@@ -13,7 +14,8 @@ import { backBar, group, row } from './parts.js';
 const DEFAULT_COUNT = 3;
 const MAX_COUNT = 12;
 
-// How many portions are cooked of each dish, kept over renders.
+// How many portions are cooked of each dish, kept over renders. A suggestion starts with one, unless it is to be
+// cooked ahead.
 const counts = new Map();
 
 /** Counts the dish and returns how to take that back. */
@@ -24,9 +26,9 @@ function counted(app, id) {
 }
 
 // One portion, eaten now. Nothing goes to the stock.
-function eatNow(app, dish) {
+function eatNow(app, dish, items) {
   const uncount = counted(app, dish.id);
-  const { meal } = eat(cook(dish, { portions: 1, now: new Date() }), 1);
+  const { meal } = eat(cook(dish, { items, portions: 1, now: new Date() }), 1);
   app.saveMeal(meal);
   app.nav.back();
   toast('1 Portion eingetragen', {
@@ -38,11 +40,11 @@ function eatNow(app, dish) {
   });
 }
 
-function toStock(app, dish, portions) {
+function toStock(app, dish, items, portions, key) {
   const uncount = counted(app, dish.id);
-  const entry = cook(dish, { portions, now: new Date() });
+  const entry = cook(dish, { items, portions, now: new Date() });
   app.savePrepared(entry);
-  counts.delete(dish.id);
+  counts.delete(key);
   app.nav.back();
   toast(`${portionsText(portions)} im Vorrat`, {
     label: 'Rückgängig',
@@ -53,13 +55,13 @@ function toStock(app, dish, portions) {
   });
 }
 
-function stepper(app, id, count) {
+function stepper(app, id, count, label) {
   const button = (label, sign, next) => h('button', {
     type: 'button', class: 'btn step', 'aria-label': label, disabled: next < 1 || next > MAX_COUNT,
     onclick: () => { counts.set(id, next); app.render(); },
   }, sign);
-  return h('div', { class: 'card stepper', 'data-key': 'count', role: 'group', 'aria-label': 'Vorkochen' },
-    h('span', null, 'Vorkochen'),
+  return h('div', { class: 'card stepper', 'data-key': 'count', role: 'group', 'aria-label': label },
+    h('span', null, label),
     button('Eine Portion weniger', '−', count - 1),
     h('strong', { 'aria-live': 'polite' }, portionsText(count)),
     button('Eine Portion mehr', '+', count + 1));
@@ -86,29 +88,36 @@ function suggestion(app, dish) {
   ]);
 }
 
-/** @param {App} app @param {object} dish @param {string} up */
-export function renderCook(app, dish, up) {
-  const count = counts.get(dish.id) ?? DEFAULT_COUNT;
+/**
+ * One portion of a suggestion is fitted to what is left for its meal today, several to the size of a meal as such.
+ * @param {App} app @param {object} dish @param {string} up @param {import('./fit.js').Mode} [mode] of a suggestion
+ */
+export function renderCook(app, dish, up, mode) {
+  const key = mode ? `${mode.prep}:${dish.id}` : dish.id;
+  const count = counts.get(key) ?? (mode && !mode.prep ? 1 : DEFAULT_COUNT);
+  const items = mode
+    ? fitted(app, dish, context(app, { slot: mode.slot, prep: mode.prep || count > 1 })).dish.items
+    : dish.items;
   const steps = dish.steps.filter((step) => step.trim());
   const empty = !dish.items.length;
   return [
     backBar(app, up, dish.name || 'Gericht'),
     h('h1', { 'data-key': 'title' }, dish.name || 'Gericht'),
     dish.minutes > 0 && h('p', { class: 'muted input-line', 'data-key': 'minutes' }, `${dish.minutes} Minuten`),
-    stepper(app, dish.id, count),
+    stepper(app, key, count, mode && !mode.prep ? 'Menge' : 'Vorkochen'),
     h('section', { class: 'group', 'data-key': 'items' },
       h('h2', { class: 'group-title' }, `Zutaten für ${portionsText(count)}`),
       empty
         ? h('p', { class: 'muted empty-note' }, 'Noch keine Zutaten.')
-        : h('ul', { class: 'rows recipe' }, scaleItems(dish.items, count).map((item, i) => h('li', { 'data-key': String(i) },
+        : h('ul', { class: 'rows recipe' }, scaleItems(items, count).map((item, i) => h('li', { 'data-key': String(i) },
           h('span', null, item.name), h('strong', null, `${plain(item.grams)} g`))))),
     steps.length > 0 && h('section', { class: 'group', 'data-key': 'steps' },
       h('h2', { class: 'group-title' }, 'Schritte'),
       h('ol', { class: 'card recipe-steps' }, steps.map((step, i) => h('li', { 'data-key': String(i) }, step)))),
     !steps.length && suggestion(app, dish),
     h('div', { class: 'cook-actions', 'data-key': 'done' },
-      h('button', { type: 'button', class: 'btn primary wide', disabled: empty, onclick: () => toStock(app, dish, count) },
+      h('button', { type: 'button', class: 'btn primary wide', disabled: empty, onclick: () => toStock(app, dish, items, count, key) },
         'Gekocht, in den Vorrat'),
-      h('button', { type: 'button', class: 'btn wide', disabled: empty, onclick: () => eatNow(app, dish) }, 'Gegessen')),
+      h('button', { type: 'button', class: 'btn wide', disabled: empty, onclick: () => eatNow(app, dish, items) }, 'Gegessen')),
   ].filter(Boolean);
 }

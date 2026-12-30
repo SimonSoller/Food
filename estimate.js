@@ -23,6 +23,14 @@ export const nextUp = (meals, jobs, now) => pending(meals, jobs)
 
 export const stepsKey = (dishId) => `steps:${dishId}`;
 
+// The other requests somebody waits for, under their own keys: reading the fridge and new ideas.
+export const LIST_KEYS = ['fridge', 'ideas'];
+const listed = (jobs) => LIST_KEYS.filter((key) => jobs[key]);
+
+/** Which of them to ask now, or null. */
+export const nextList = (jobs, now) => listed(jobs)
+  .find((key) => !isSpent(jobs[key]) && dueAt(jobs[key]) <= now) ?? null;
+
 /** Whether there is not one step to read. */
 export const lacksSteps = (dish) => !dish.steps.some((step) => step.trim());
 
@@ -35,7 +43,8 @@ export const nextSteps = (dishes, jobs, now) => pendingSteps(dishes, jobs)
 
 /** The earliest time at which something is due, or null if nothing waits for a time. */
 export function wakeAt(meals, jobs, dishes = []) {
-  const keys = [...pending(meals, jobs).map((meal) => meal.id), ...pendingSteps(dishes, jobs).map((dish) => stepsKey(dish.id))];
+  const keys = [...pending(meals, jobs).map((meal) => meal.id), ...pendingSteps(dishes, jobs).map((dish) => stepsKey(dish.id)),
+    ...listed(jobs)];
   const times = keys.filter((key) => !isSpent(jobs[key])).map((key) => dueAt(jobs[key]));
   return times.length ? Math.min(...times) : null;
 }

@@ -1,20 +1,23 @@
-// Runs the quick requests, for estimates of meals and for the steps of a dish: one at a time, counted before it is
-// sent. What waits is stored first and asked about afterwards; what is remembered about asking is in state.jobs,
+// Runs the quick requests, for estimates of meals, the steps of a dish, the pictures of the fridge and new ideas:
+// one at a time, counted before it is sent. What waits is stored first and asked about afterwards; what is remembered about asking is in state.jobs,
 // stored too, so that nothing is asked twice after the app was closed. The decisions are in estimate.js.
-import { getRecord } from '../db.js';
-import { editDish } from '../dishes.js';
-import { accepts, acceptsSteps, failed, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
+import { deleteRecord, getRecord } from '../db.js';
+import { editDish, namesForAi, newIdeas } from '../dishes.js';
+import { accepts, acceptsSteps, failed, nextList, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
+import { addItems, fridgeDay, fridgeItems } from '../fridge.js';
 import { generate, GeminiError } from '../gemini.js';
 import { ownValues, resolveItem, sums } from '../nutrition.js';
 import { allowed, count, current, exhaust, MODELS, nextReset, uncount } from '../quota.js';
-import { mealTask, readMeal, readSteps, stepsTask } from '../tasks.js';
+import { dishesTask, fridgeTask, mealTask, readDishes, readFridge, readMeal, readSteps, stepsTask } from '../tasks.js';
 import { showError, toast } from './dom.js';
+import { context } from './fit.js';
 import { whole } from './number.js';
 
 /** @typedef {import('../types.js').App} App */
 
 const KIND = 'flashLite';
 const LONGEST_SLEEP = 3_600_000;
+const IDEAS_ASKED = 3;
 
 /** @type {App} */
 let app;
@@ -73,6 +76,43 @@ export function askSteps(dishId) {
   pump();
 }
 
+/** The same for reading the fridge ('fridge') and for new ideas ('ideas'). */
+export const jobStatus = (app, key) => (app.state.jobs[key] ? statusOf(app, { id: key, state: 'waiting', items: [] }) : null);
+
+function queue(key, fields) {
+  setJob(key, { ...fields, tries: 0, at: 0, error: null });
+  app.put('aiError', null);
+  app.render();
+  pump();
+}
+
+/** Has the pictures stored under `photo` read. */
+export const askFridge = (photo) => queue('fridge', { photo, removed: [] });
+
+/** New dishes for this slot, also „Nochmal versuchen“. @param {import('./fit.js').Mode} mode */
+export const askIdeas = ({ slot, prep }) => queue('ideas', { slot, prep });
+
+/** „Nochmal versuchen“. */
+export function retryJob(key) {
+  const job = app.state.jobs[key];
+  if (job) queue(key, job);
+}
+
+const forget = (app, job) => job?.photo && app.write(deleteRecord('photos', job.photo));
+
+/** Gives up a request and whatever was kept for it. A late answer goes nowhere. */
+export function dropJob(app, key) {
+  const job = app.state.jobs[key];
+  if (!job) return;
+  if (running?.id === key) {
+    running.controller.abort();
+    running = null;
+  }
+  forget(app, job);
+  setJob(key, null);
+  pump();
+}
+
 /** Asks what is due next, if anything may be asked now; else wakes up when something is. */
 export function pump() {
   clearTimeout(timer);
@@ -87,15 +127,21 @@ export function pump() {
   }
   // Steps first: somebody is standing in the kitchen.
   const dish = nextSteps(dishes, state.jobs, now);
-  const meal = !dish && nextUp(state.meals, state.jobs, now);
-  if (!dish && !meal) {
+  const list = !dish && nextList(state.jobs, now);
+  const meal = !dish && !list && nextUp(state.meals, state.jobs, now);
+  if (!dish && !list && !meal) {
     const at = next();
     if (at !== null) sleep(at - now);
     return;
   }
-  const own = { id: dish ? stepsKey(dish.id) : meal.id, controller: new AbortController() };
+  const own = { id: dish ? stepsKey(dish.id) : list || meal.id, controller: new AbortController() };
   running = own;
-  (dish ? askForSteps(dish, own) : ask(meal, own))
+  const work = () => {
+    if (dish) return askForSteps(dish, own);
+    if (list) return (list === 'fridge' ? askForFound : askForIdeas)(own);
+    return ask(meal, own);
+  };
+  work()
     .catch((error) => showError('Die Anfrage ist gescheitert.', error))
     .finally(() => {
       if (running !== own) return;
@@ -197,6 +243,72 @@ async function askForSteps(sent, own) {
   setJob(own.id, null);
   app.saveDish(editDish(dish, { steps }));
   app.announce(`Schritte für ${dish.name || 'das Gericht'} sind da.`);
+}
+
+async function askForFound(own) {
+  const { photo } = app.state.jobs.fridge;
+  const images = (await getRecord('photos', photo))?.images ?? [];
+  if (running !== own) return;
+  if (!images.length) {
+    setJob('fridge', null);
+    return;
+  }
+  const result = await request(fridgeTask({ images }), own);
+  const job = app.state.jobs.fridge;
+  if (!result || !job) return;
+  const found = result.value && readFridge(result.value);
+  if (!found) {
+    setJob('fridge', failed(job, result.failure?.kind ?? 'busy'));
+    return;
+  }
+  // The pictures are not kept after the answer.
+  forget(app, job);
+  setJob('fridge', null);
+  if (!found.length) {
+    toast('Darauf habe ich keine Lebensmittel erkannt.');
+    return;
+  }
+  const now = new Date();
+  app.put('fridge', fridgeDay(addItems(fridgeItems(app.state.fridge, now), found, job.removed), now));
+  app.announce('Die Zutaten sind erkannt.');
+}
+
+// What goes to Google, from what is there now.
+function ideasTask(mode) {
+  const { profile } = app.state;
+  const dishes = app.allDishes();
+  const avoid = [...profile.dislikes, ...profile.intolerances];
+  const ctx = context(app, mode);
+  const { fridge, mustGo, pantry, slotKcal, restProtein } = ctx;
+  return dishesTask({
+    count: IDEAS_ASKED, fridge, mustGo, pantry, avoid,
+    likes: profile.likes,
+    ...namesForAi(dishes, profile.dishes, avoid),
+    kcal: slotKcal, protein: restProtein, reheats: mode.prep,
+  });
+}
+
+async function askForIdeas(own) {
+  const result = await request(ideasTask(app.state.jobs.ideas), own);
+  const job = app.state.jobs.ideas;
+  if (!result || !job) return;
+  const answer = result.value && readDishes(result.value);
+  if (!answer) {
+    setJob('ideas', failed(job, result.failure?.kind ?? 'busy'));
+    return;
+  }
+  setJob('ideas', null);
+  const { profile, foods, meals } = app.state;
+  // Checked here, before anything is stored or shown.
+  const found = newIdeas(answer, {
+    dishes: app.allDishes(),
+    terms: [...profile.dislikes, ...profile.intolerances],
+    sources: { foods, own: ownValues(meals) },
+    now: Date.now(),
+  });
+  if (found.length) app.addIdeas(found);
+  if (found.length) app.announce('Neue Ideen sind da.');
+  else toast('Darunter war nichts Neues, das passt.');
 }
 
 function apply(sent, { value, failure }) {

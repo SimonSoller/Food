@@ -17,8 +17,10 @@ const OTHER_STATES = new Set(['geraeuchert', 'geroestet', 'getrocknet', 'gesuess
 const isState = (word) => [RAW_STATES, COOKED_STATES, NEUTRAL_STATES, OTHER_STATES].some((set) => set.has(word));
 const CLOSE_KCAL_DEVIATION = 0.15;
 const PERCENT = /^\s*\d+(?:[.,]\d+)?\s*%(?:\s*fett)?(?:\s*i\.?\s*tr\.?)?\s*$/i;
-// Commas except the decimal one, and brackets.
-const PARTS = /(?<!\d),|,(?!\d)|[()]/;
+// Commas except the decimal one, and brackets. No lookbehind: Safari knows it only from 16.4.
+const DECIMAL_COMMA = /(\d),(?=\d)/g;
+const HELD = '\u0001';
+const parted = (name) => name.replace(DECIMAL_COMMA, `$1${HELD}`).split(/[,()]/).map((part) => part.replaceAll(HELD, ','));
 // A part that only names the kind ("Käse, Gouda"), with what the other part then has to be.
 const CHEESE = /käse|gouda|edamer|emmentaler|gruyère|cheddar|tilsiter|parmesan|mozzarella|brie|camembert|feta|halloumi|gorgonzola|mascarpone|ricotta/i;
 const HEADINGS = {
@@ -148,7 +150,7 @@ export function createFoods(entries) {
     const parts = [];
     const states = [];
     let percent = false;
-    for (const part of text.split(PARTS)) {
+    for (const part of parted(text)) {
       if (PERCENT.test(part)) {
         percent = true;
         continue;

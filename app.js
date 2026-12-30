@@ -1,22 +1,25 @@
 // State, persistence, navigation and service worker updates.
 import * as db from './db.js';
 import { cleanProfile } from './backup.js';
-import { setUse, starterDishes, withStarters } from './dishes.js';
+import { setUse, staleIdeas, starterDishes, withStarters } from './dishes.js';
 import { lacksSteps, stepsKey } from './estimate.js';
 import { createFoods } from './foods.js';
 import { createNav, detailOf, parentView } from './nav.js';
 import { ownValues } from './nutrition.js';
 import { current } from './quota.js';
+import { excluded } from './diet.js';
 import { stalePhotos } from './upkeep.js';
 import { dismissDialog, dropToastAction, hideError, patch, showError, toast } from './ui/dom.js';
-import { allowAsking, dropEstimates, pump, startEstimates } from './ui/estimate.js';
+import { allowAsking, dropEstimates, dropJob, pump, startEstimates } from './ui/estimate.js';
 import { renderCook } from './ui/cook.js';
 import { renderDish, renderDishes } from './ui/dishes.js';
 import { renderMeal } from './ui/meal.js';
 import { enterScreen } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
 import { renderToday } from './ui/today.js';
-import { renderIdeas } from './ui/ideas.js';
+import { leaveIdeas, renderIdeas, shownIds } from './ui/ideas.js';
+import { renderIntro, renderProfile } from './ui/profile.js';
+import { renderSuggestion } from './ui/suggestion.js';
 import { renderDay, renderHistory } from './ui/history.js';
 import { renderSettings } from './ui/settings.js';
 import { renderPrepared } from './ui/prepared.js';
@@ -26,18 +29,20 @@ import { keepAwake } from './ui/wake.js';
 /** @typedef {import('./types.js').State} State */
 /** @typedef {import('./types.js').View} View */
 
-const VIEWS = { today: renderToday, ideas: renderIdeas, history: renderHistory, settings: renderSettings };
+// The first visit of „Vorschläge“ starts the food profile.
+const ideas = (app) => (app.state.intro === 'done' ? renderIdeas(app) : renderIntro(app));
+const VIEWS = { today: renderToday, ideas, history: renderHistory, settings: renderSettings };
 const TAB_NAMES = { today: 'Heute', ideas: 'Vorschläge', history: 'Verlauf', settings: 'Einstellungen' };
 const main = document.getElementById('main');
 
 // The name of each value in the state -> its key in the database.
 const VALUES = {
   profile: 'profile', ai: 'ai', counter: 'counter', jobs: 'estimates', aiError: 'aiError',
-  lastBackup: 'lastBackup', snoozed: 'backupSnoozed', hinted: 'aiHinted',
+  lastBackup: 'lastBackup', snoozed: 'backupSnoozed', hinted: 'aiHinted', fridge: 'fridge', intro: 'intro',
 };
 const fresh = () => ({
   profile: cleanProfile(null), ai: { on: false, key: '' }, counter: current(null, Date.now()), jobs: {},
-  aiError: null, lastBackup: null, snoozed: null, hinted: false,
+  aiError: null, lastBackup: null, snoozed: null, hinted: false, fridge: null, intro: null,
 });
 
 /** @type {State} */
@@ -82,12 +87,16 @@ const mealOf = (id) => state.meals.find((meal) => meal.id === id);
 const dishOf = (id) => app.allDishes().find((dish) => dish.id === id);
 const preparedOf = (id) => state.prepared.find((entry) => entry.id === id);
 
+// A suggestion is gone at once when something in it may not be eaten any more.
+const mayEat = (dish) => !!dish && !excluded(dish, [...state.profile.dislikes, ...state.profile.intolerances]);
+
 // Only what is still there can be shown.
 function known(view) {
   if (view.detail === null) return view;
-  const { day, meal, dishes, dish, cook, prepared } = detailOf(view.detail);
-  const there = (day && view.tab === 'history') || dishes || (meal && mealOf(meal))
-    || ((dish || cook) && dishOf(dish ?? cook)) || (prepared && preparedOf(prepared));
+  const { day, meal, dishes, dish, cook, prepared, suggestion, mode, page } = detailOf(view.detail);
+  const there = (day && view.tab === 'history') || dishes || page || (meal && mealOf(meal))
+    || (suggestion && mayEat(dishOf(suggestion))) || (cook && (mode ? mayEat(dishOf(cook)) : dishOf(cook)))
+    || (dish && dishOf(dish)) || (prepared && preparedOf(prepared));
   return there ? view : { tab: view.tab, detail: null };
 }
 
@@ -113,6 +122,9 @@ function upName(view) {
   return detail === 'dishes' ? 'Meine Gerichte' : 'Zurück';
 }
 
+// The dishes opened since the start: one may still be cooked, on a screen that was left for another tab.
+const opened = new Set();
+
 // What is shown below a tab, or null if the tab itself is shown.
 const shown = (view) => (view.detail !== null && known(view).detail !== null ? detailOf(view.detail) : null);
 
@@ -121,10 +133,14 @@ function screenOf(view) {
   if (!what) return VIEWS[view.tab](app);
   if (what.day) return renderDay(app, what.day);
   const up = upName(view);
+  const id = what.dish ?? what.cook ?? what.suggestion;
+  if (id) opened.add(id);
   if (what.meal) return renderMeal(app, mealOf(what.meal), up);
   if (what.dishes) return renderDishes(app, up);
   if (what.dish) return renderDish(app, dishOf(what.dish), up);
-  if (what.cook) return renderCook(app, dishOf(what.cook), up);
+  if (what.cook) return renderCook(app, dishOf(what.cook), up, what.mode);
+  if (what.suggestion) return renderSuggestion(app, dishOf(what.suggestion), what.mode, up);
+  if (what.page) return renderProfile(app, what.page, up);
   return renderPrepared(app, preparedOf(what.prepared), up);
 }
 
@@ -172,6 +188,7 @@ const app = {
   nav,
 
   render() {
+    if (state.tab !== 'ideas') leaveIdeas();
     const screen = screenOf(state);
     const scope = `${state.tab}:${state.detail ?? ''}`;
     for (const node of screen) node.dataset.key = `${scope}:${node.dataset.key}`;
@@ -247,6 +264,19 @@ const app = {
     app.render();
   },
 
+  /** New ideas; the oldest unused ones beyond the limit make room, but none that is in use right now. */
+  addIdeas(found) {
+    for (const dish of found) app.saveDish(dish);
+    const keep = new Set([...opened, ...shownIds(), ...state.prepared.map((entry) => entry.dishId)]);
+    for (const id of staleIdeas(state.dishes, state.profile.dishes, keep)) {
+      state.dishes = without(state.dishes, id);
+      app.write(db.deleteRecord('dishes', id));
+      if (state.jobs[stepsKey(id)]) setJobs(stepsKey(id), null);
+      if (state.profile.dishes[id]) app.put('profile', setUse(state.profile, id));
+    }
+    app.render();
+  },
+
   /** With „Rückgängig“: the stored dish and what is known of its use. */
   deleteDish(id) {
     const stored = state.dishes.find((dish) => dish.id === id);
@@ -300,6 +330,7 @@ const app = {
     app.put('ai', ai);
     if (ai.key !== before.key) allowAsking();
     if (before.on && !ai.on) {
+      dropJob(app, 'fridge');
       dropEstimates();
       app.put('jobs', {});
       app.put('aiError', null);
@@ -336,7 +367,10 @@ const app = {
 
 async function removeOldPictures() {
   try {
-    for (const id of stalePhotos(await db.getAll('photos'), state.meals, Date.now())) await db.deleteRecord('photos', id);
+    const waiting = [state.jobs.fridge?.photo];
+    for (const id of stalePhotos(await db.getAll('photos'), state.meals, Date.now(), waiting)) {
+      await db.deleteRecord('photos', id);
+    }
   } catch (error) {
     console.warn('Removing old pictures failed', error);
   }
