@@ -1,4 +1,4 @@
-// A suggested dish with the amounts fitted to its meal. Changing it is done in the dish itself.
+// A suggested dish, for today with the amounts fitted to its meal. Changing it is done in the dish itself.
 import { dishPart } from '../nav.js';
 import { sums } from '../nutrition.js';
 import { mixPortions } from '../portions.js';
@@ -13,10 +13,11 @@ import { amounts, backBar, group, row } from './parts.js';
 /** @param {App} app @param {object} dish @param {import('./fit.js').Mode} mode @param {string} up */
 export function renderSuggestion(app, dish, mode, up) {
   const planned = plan(app, dish, mode);
-  const { mine, others, prep, ctx, portion, changed } = planned;
+  const { mine, others, ahead, ctx, portion, changed } = planned;
   const steps = dish.steps.filter((step) => step.trim());
-  const own = mine === 1 && !others ? '' : ' je Portion für dich';
-  const facts = [dish.minutes > 0 && `${dish.minutes} Min.`, `${amounts(sums(portion.items))}${own}`]
+  let per = mine === 1 && !others ? '' : ' je Portion für dich';
+  if (ahead) per = ' je Portion';
+  const facts = [dish.minutes > 0 && `${dish.minutes} Min.`, `${amounts(sums(portion.items))}${per}`]
     .filter(Boolean).join(' · ');
   return [
     backBar(app, up, dish.name),
@@ -34,7 +35,7 @@ export function renderSuggestion(app, dish, mode, up) {
       h('ul', { class: 'rows recipe' }, mixPortions(portion.items, dish.items, mine, others).map((item, i) => h('li', { 'data-key': String(i) },
         h('span', null, item.name), h('strong', null, `${plain(item.grams)} g`)))),
       changed && h('div', { class: 'group-note muted' }, h('p', null,
-        `Beilagen und Öl sind an ${prep ? 'eine Mahlzeit' : SLOT_NAMES[mode.slot]} und dein Ziel angepasst.`))),
+        `Beilagen und Öl sind an ${SLOT_NAMES[mode.slot]} und dein Ziel angepasst.`))),
     steps.length > 0 && h('section', { class: 'group', 'data-key': 'steps' },
       h('h2', { class: 'group-title' }, 'Schritte'),
       h('ol', { class: 'card recipe-steps' }, steps.map((step, i) => h('li', { 'data-key': String(i) }, step)))),

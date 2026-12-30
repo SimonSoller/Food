@@ -334,6 +334,7 @@ button:disabled { opacity: .4; cursor: default; }
 .segmented span { display: grid; flex: 1; place-items: center; min-height: 40px; padding: 0 6px; border-radius: 999px; font-size: .9375rem; }
 .segmented input:checked + span { background: var(--raised); font-weight: 600; }
 :root[data-look="light"] .segmented input:checked + span { background: var(--card); box-shadow: var(--shadow); }
+.segmented input:disabled + span { opacity: .4; }
 .segmented input:focus-visible + span, .swatches input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 359px) { .segmented span { padding-inline: 4px; font-size: max(11px, min(.8125rem, 3.6vw)); } }
 /* The colours that mark the chosen segment are not drawn there. */
@@ -490,8 +491,16 @@ a { color: var(--accent); }
 .step-row .grow { flex: 1; min-width: 0; }
 .btn.remove { flex: none; padding: 0; background: none; color: var(--muted); }
 .card.stepper { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.stepper > span { flex: 1; }
+/* Without room the name takes a line of its own, rather than one letter a line. */
+.stepper > span { flex: 1 0 auto; }
+.stepper-controls { display: flex; align-items: center; gap: 8px; }
 .stepper strong { min-width: 2.5em; text-align: center; }
+/* The number can be tapped: calm, but not the round of „−“ and „+“. */
+.btn.value { display: grid; place-items: center; padding: 0 4px; border-radius: 14px; background: var(--field); }
+.btn.value[aria-expanded="true"] { border-color: var(--accent); }
+.eighths { flex: 1 1 100%; flex-wrap: wrap; border-radius: 22px; }
+.eighths > div { display: grid; flex: 1 1 11rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.eighths span { min-height: 44px; font-size: 1.0625rem; }
 .btn.step { padding: 0; font-size: 1.5rem; font-weight: 400; }
 .recipe { margin: 0; padding: 0; list-style: none; font-size: 1.1875rem; }
 .recipe li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

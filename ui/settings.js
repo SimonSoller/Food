@@ -19,9 +19,9 @@ const SOURCE = 'Auszug aus: Max Rubner-Institut (2025): Bundeslebensmittelschlü
 const MAX_GOAL = 100_000;
 // „Mein Ziel“: how large a suggested portion may be.
 const DIRECTIONS = [
-  ['lose', 'Abnehmen', 'Vorgeschlagene Portionen dürfen kleiner ausfallen, bis ¾.'],
-  ['keep', 'Halten', 'Vorgeschlagene Portionen dürfen etwas kleiner oder größer ausfallen (¾ bis 1¼).'],
-  ['gain', 'Zunehmen', 'Vorgeschlagene Portionen dürfen größer ausfallen, bis 1¼.'],
+  ['lose', 'Abnehmen', 'Die Portion für heute darf kleiner ausfallen, bis ¾.'],
+  ['keep', 'Halten', 'Die Portion für heute darf etwas kleiner oder größer ausfallen (¾ bis 1¼).'],
+  ['gain', 'Zunehmen', 'Die Portion für heute darf größer ausfallen, bis 1¼.'],
 ];
 
 const outside = (href, text, attrs) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', ...attrs }, text);

@@ -109,10 +109,10 @@ Unter „Mehr“, beim Tagesziel, wählst du eins von drei nebeneinander. Standa
 | Zunehmen | nur vergrößern: 1 bis 1¼ |
 
 - Wie groß, richtet sich nach den kcal, die für diese Mahlzeit vorgesehen sind (unten). „Mein Ziel“ begrenzt nur die Richtung: Bei „Abnehmen“ und viel vorgesehen bleibt es bei der normalen Portion, bei „Zunehmen“ und wenig vorgesehen auch.
-- Gilt nur für Vorschläge und für die Mengen bei „Koche ich“ und „Vorkochen“ (je Portion, mal Anzahl). Was du als gegessen einträgst, wird nie angepasst. Von Hand kannst du jede Portion frei ändern.
+- Gilt nur für Vorschläge und für deine eigene Portion bei „Koche ich“. **Beim Vorkochen wird nichts angepasst:** Jede Portion ist eine normale. Als Vorkochen zählt alles ab 2 Portionen für dich. Was du als gegessen einträgst, wird nie angepasst. Von Hand kannst du jede Portion frei ändern.
 - Die Richtung ist deine Vorgabe. Die Grenzen ¾ und 1¼ waren unsere Empfehlung; du hast sie bestätigt.
 - **Beim Vorschlag steht, wie groß deine Portion ist:** „Deine Portion für mittags“, darunter etwa „Vorschlag: 1¼ Portionen (750 statt 600 kcal)“, auf Achtel gerundet.
-- **Für mehrere kochen:** zwei Zähler, „Für mich“ und „Für andere“, beim Vorschlag wie beim Vorkochen. Nur deine Portionen sind angepasst, die der anderen sind normale: 1¼ für dich + 1 normale = 2¼. „Für andere“ beginnt immer bei 0. „Gegessen“ trägt nur eine von deinen ein, und aufgehoben werden nur deine: Was die anderen essen, musst du nicht eintippen.
+- **Für mehrere kochen:** zwei Zähler, „Für mich“ und „Für andere“, beim Vorschlag wie beim Vorkochen. Nur deine Portionen sind angepasst, die der anderen sind normale: 1¼ für dich + 1 normale = 2¼. Ein Tipp auf die Zahl klappt Achtel auf, „−“ und „+“ gehen in ganzen Portionen. „Für andere“ beginnt immer bei 0. „Gegessen“ trägt nur deine ein (unter 2 Portionen alles, ab 2 eine), und aufgehoben werden nur deine: Was die anderen essen, musst du nicht eintippen.
 
 ### Tagesziel
 Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr, Größe, Gewicht, Alltag, Sporteinheiten pro Woche. Fehlt etwas, gibt es kein Ziel statt eines erfundenen. Eine Zahl von Hand gilt immer. Die Automatik lässt sich ausschalten. Die App bewertet nichts.
@@ -147,7 +147,7 @@ Was heute übrig ist, wird auf die Mahlzeiten verteilt, die noch kommen: Rest ×
 - Startwerte: Frühstück 25 %, Mittag 35 %, Abend 40 %. Beispiel (erfunden): Ziel 2.000, Frühstück 400, Rest 1.600. Mittag etwa 750, Abend etwa 850.
 - Welche Mahlzeit gemeint ist, ergibt die Uhrzeit (bis 10:30 Frühstück, bis 16 Uhr Mittag, danach Abend). Beim Vorschlag kannst du umstellen. Jeder Eintrag zählt zu dem Tagesabschnitt seiner Uhrzeit, auch Kleinigkeiten.
 - Nach 14 Tagen mit mindestens 10 eingetragenen Tagen nimmt die App deine übliche Verteilung der letzten 4 Wochen. Ein Abschnitt, der an weniger als 20 % der eingetragenen Tage vorkommt, bekommt dann keinen Anteil.
-- **Vorkochen:** nicht der Rest von heute, sondern Anteil der Mahlzeit × Tagesziel, weil du die Portionen an verschiedenen Tagen isst. Standard ist Mittag, umstellbar.
+- **Vorkochen:** Die Mengen werden nicht angepasst. Welche Gerichte passen, richtet sich nach Anteil der Mahlzeit × Tagesziel, nicht nach dem Rest von heute. Standard ist Mittag, umstellbar.
 
 **Zuerst Beilagen und Öl.** ¾ bis 1¼ meint die kcal der ganzen Portion, nicht jede Zutat gleich.
 - Beim Verkleinern wie beim Vergrößern ändern sich zuerst Beilagen, Fett, Brot und Soßen.
@@ -181,7 +181,7 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 - Kein Einfrieren.
 - Wer es genauer will: Topfinhalt und eigene Portion in Gramm wiegen. Dann rechnet die App mit dem Anteil. Kochst du auch für andere, wiegst du nur deinen Teil.
 
-### Teilen (Version 6, noch nicht gebaut)
+### Teilen (Version 7, noch nicht gebaut)
 - Für jemanden, der die App auch benutzt. **Kein Abgleich:** Beide Handys behalten ihre eigenen Daten, es gibt keinen Server und kein Konto.
 - **Wo:** direkt nach dem Vorkochen (die Portionen „Für andere“) und in jeder eingetragenen Mahlzeit, auch wenn sie aus einem Foto geschätzt ist.
 - **Wie:** „Teilen“ öffnet das Teilen-Menü mit einer lesbaren Nachricht. Die andere Person kopiert sie und fügt sie dort ein, wo sie sonst eintippt, was sie gegessen hat. Die App erkennt sie, zeigt, was ankommt, und fragt nichts bei der KI nach. Die Portion ist wählbar, in Schritten von ⅛.

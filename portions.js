@@ -176,7 +176,7 @@ export function portionFactor(items, fittedItems) {
 
 /** The ingredients for `count` portions. */
 export function scaleItems(items, count) {
-  return items.map((item) => ({ ...item, grams: count === 1 ? item.grams : roundGrams(item.grams * count) || item.grams }));
+  return items.map((item) => ({ ...item, grams: count === 1 ? item.grams : roundGrams(item.grams * count) || item.grams * count }));
 }
 
 /**

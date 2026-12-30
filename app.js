@@ -17,6 +17,7 @@ import { renderCook } from './ui/cook.js';
 import {
   dropBackground, forgetGone, mealChanged, reconsider, resumeBackground, startBackground,
 } from './ui/jobs.js';
+import { foldCounters } from './ui/fit.js';
 import { renderDish, renderDishes } from './ui/dishes.js';
 import { renderBody } from './ui/body.js';
 import { renderMeal } from './ui/meal.js';
@@ -287,7 +288,10 @@ const app = {
   render() {
     if (state.tab !== 'ideas') leaveIdeas();
     // Another page: folded lists start folded again.
-    if (rendered !== `${state.tab}:${state.detail ?? ''}`) foldAll();
+    if (rendered !== `${state.tab}:${state.detail ?? ''}`) {
+      foldAll();
+      foldCounters();
+    }
     rendered = `${state.tab}:${state.detail ?? ''}`;
     voiceOnScreen(`${state.tab}:${state.detail ?? ''}`);
     const screen = screenOf(state);
