@@ -13,6 +13,7 @@ import { canAsk, resetTime, statusOf, stopAsking } from './estimate.js';
 import { itemRow } from './items.js';
 import { manualSheet } from './manual.js';
 import { whole } from './number.js';
+import { packHint } from './packs.js';
 import { backBar, group, growing, row, segmented } from './parts.js';
 import { amountStepper } from './stepper.js';
 import { picturesOf } from './photos.js';
@@ -382,6 +383,7 @@ export function renderMeal(app, stored, up) {
     status(app, meal),
     reviewHint(app, meal),
     meal.items.length > 0 && totals(app, meal),
+    packHint(app, stored),
     ingredients(app, meal),
     when(app, meal),
     group('actions', null, [

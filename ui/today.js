@@ -8,6 +8,7 @@ import { createBackup } from './backup.js';
 import { h } from './dom.js';
 import { canAsk, quotaUsed, resetTime } from './estimate.js';
 import { foodSheet, redrawFoodForm } from './foodform.js';
+import { packCard } from './packs.js';
 import { group, mealRow } from './parts.js';
 import { reviewCard } from './review.js';
 import { stockCards } from './stock.js';
@@ -73,6 +74,7 @@ export function renderToday(app) {
     updateOffer(app),
     ...stockCards(app),
     reviewCard(app),
+    packCard(app),
     productCard(app),
     eaten(app, meals, weightRow(app)),
     composer(app, null),
