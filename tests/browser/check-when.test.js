@@ -57,6 +57,7 @@ onBoth('a meal entered at noon is checked 5 s later; opened again the app shows 
     await until(() => google.drops.some((entry) => entry.id === made.id && entry.how === 'delete'), 'the drop');
     assert.equal((await app.db('getValue', 'counter')).helium, 1);
     await app.tab('Einstellungen');
+    await app.unfoldKey();
     await page.getByText('Heute im Hintergrund: Helium 1 von 12, Hydrogen 0 von 12.').waitFor();
   });
 

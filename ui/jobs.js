@@ -11,7 +11,7 @@ import { slotOf, SLOTS } from '../portions.js';
 import { pacificDay } from '../quota.js';
 import { needIdeas } from '../suggest.js';
 import { checkTask, dishesTask, readChecks, readDishes } from '../tasks.js';
-import { canAsk } from './estimate.js';
+import { canAsk, proven, refuse } from './estimate.js';
 import { context } from './fit.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -117,8 +117,7 @@ function triedWith(entries, now) {
 
 // Google refused the key or the country: nothing more is asked, and the settings say why.
 function refused(kind, key, error) {
-  // A key that was changed meanwhile has not been refused.
-  if (app.state.ai.key === key) app.put('aiError', { kind: error.kind, message: error.message });
+  refuse(key, error);
   end(kind);
 }
 
@@ -184,6 +183,7 @@ async function ask(kind, model, mine) {
     return;
   }
   await app.catchUp();
+  if (result.id) proven(key);
   if (over(kind, mine, at)) {
     // The job is gone meanwhile: what was just started is not wanted.
     if (result.id) drop(key, result.id, true).catch(() => {});
@@ -237,6 +237,7 @@ async function look(kind, models, mine) {
       result = error.kind === 'offline' ? { waiting: true } : { failure: { kind: 'busy' } };
     }
     await app.catchUp();
+    if (result.value) proven(key);
     if (over(kind, mine, job.at)) return;
     const now = Date.now();
     const value = result.value && (kind === 'check'

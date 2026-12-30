@@ -50,6 +50,23 @@ function dueAtOnce(error) {
     .map(([id, job]) => [id, job.error === error ? { ...job, at: 0 } : job])));
 }
 
+/** Google has taken this key: the settings fold its part away. Written once. */
+export function proven(key) {
+  const { ai } = app.state;
+  if (ai.key !== key || ai.tested) return;
+  app.put('ai', { ...ai, tested: true });
+  app.render();
+}
+
+/** Google refused the key, the country or the model: nothing more is asked, and the settings say why. */
+export function refuse(key, { kind, message }) {
+  const { ai } = app.state;
+  // A key that was changed meanwhile has not been refused.
+  if (ai.key !== key) return;
+  app.put('aiError', { kind, message });
+  if (ai.tested && kind !== 'model') app.put('ai', { ...ai, tested: false });
+}
+
 /** Google may be asked again: the key was changed or has passed its test. */
 export function allowAsking() {
   app.put('aiError', null);
@@ -210,12 +227,12 @@ async function request(task, own) {
       return null;
     }
     setJob(own.id, failed(job, 'fatal'));
-    // A key that was changed meanwhile has not been refused.
-    if (app.state.ai.key === key) app.put('aiError', { kind: error.kind, message: error.message });
+    refuse(key, error);
     return null;
   }
   // Before the answer is written into what another tab may have changed meanwhile.
   await app.catchUp();
+  if (result.value) proven(key);
   for (let i = 1; i < result.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
   if (result.failure?.kind === 'quota') app.put('counter', exhaust(app.state.counter, KIND, Date.now()));
   return running === own ? result : null;

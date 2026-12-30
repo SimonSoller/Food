@@ -4,9 +4,9 @@ import { BODY_NAMES, goalOf, SEX, UNDER_HINT } from '../goal.js';
 import { current, LIMITS, MODELS } from '../quota.js';
 import { createBackup, restoreBackup } from './backup.js';
 import { dialog, h, toast } from './dom.js';
-import { allowAsking, pump } from './estimate.js';
+import { allowAsking, proven, pump } from './estimate.js';
 import { parseNumber, plain, whole } from './number.js';
-import { fieldRow, group, row, segmented, switchRow } from './parts.js';
+import { chevron, fieldRow, group, row, segmented, switchRow } from './parts.js';
 import { BUILD } from '../version.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -28,6 +28,8 @@ const outside = (href, text, attrs) => h('a', { href, target: '_blank', rel: 'no
 // The key as typed, while it cannot be one; and what the last test of it brought: { key, busy, ok, text }.
 let typed = null;
 let test = null;
+// The part of a key that works, opened by hand; folded again at each start.
+let unfoldedKey = false;
 
 async function testKey(app) {
   const { key } = app.state.ai;
@@ -39,14 +41,24 @@ async function testKey(app) {
     outcome = { ok: true, text: 'Der Schlüssel funktioniert.' };
   } catch (error) {
     outcome = { ok: false, text: error.message };
+    if (['key', 'region'].includes(error.kind) && app.state.ai.key === key) app.saveAi({ ...app.state.ai, tested: false });
   }
   if (test?.key !== key || app.state.ai.key !== key) return;
   test = { key, ...outcome };
-  if (outcome.ok) {
-    allowAsking();
-    pump();
+  if (!outcome.ok) {
+    app.render();
+    return;
   }
+  unfoldedKey = false;
+  allowAsking();
+  proven(key);
   app.render();
+  // The button that was tapped is folded away: the focus goes to the row that brings it back.
+  const at = document.activeElement;
+  if (!at || at === document.body || !at.isConnected || at.disabled) {
+    document.querySelector('.key-fold')?.focus({ preventScroll: true });
+  }
+  pump();
 }
 
 function keyRow(app) {
@@ -75,33 +87,60 @@ function keyRow(app) {
     bad && h('p', { class: 'field-error' }, 'Das kann kein Schlüssel sein. Kopier ihn noch einmal.'));
 }
 
+// „Schlüssel und Hinweise“: the row that folds a key that works away, and back.
+function foldRow(app, open, tested) {
+  return h('button', {
+    type: 'button', class: 'nav-row key-fold', 'data-key': 'fold', 'aria-expanded': String(open), disabled: !tested,
+    onclick: () => { unfoldedKey = !open; app.render(); },
+  },
+  h('span', { class: 'row-label' },
+    h('span', null, 'Schlüssel und Hinweise'),
+    tested && h('small', { class: 'muted' }, 'Schlüssel funktioniert')),
+  chevron());
+}
+
 function aiGroup(app) {
-  const { on, key } = app.state.ai;
+  const { on, key, tested } = app.state.ai;
   const result = test && test.key === key ? test : null;
   const used = current(app.state.counter, Date.now());
   const problem = app.state.aiError?.message;
+  // Nothing folds away under somebody who is typing, nor what needs a look.
+  const typing = !!document.activeElement?.closest('.key-row');
+  const works = on && !!tested && isKey(key) && !problem && !(result && result.ok === false)
+    && !(typed?.trim() && !isKey(typed.trim()));
+  const folded = works && !unfoldedKey && !typing;
+  const open = on && !folded;
+  const gone = Object.entries({ helium: 'Helium', hydrogen: 'Hydrogen' })
+    .filter(([kind]) => app.state.background.gone?.includes(MODELS[kind]))
+    .map(([, name]) => `Das Modell ${name} gibt es bei Google nicht mehr.`);
   const rows = [
     switchRow('Schätzen mit KI', on, (value) => {
       typed = null;
       test = null;
+      unfoldedKey = false;
       app.saveAi({ ...app.state.ai, on: value });
     }),
-    on && keyRow(app),
-    on && row(result?.busy ? 'Wird geprüft …' : 'Schlüssel prüfen', () => testKey(app),
+    // Once opened it stays, so that nothing moves while the key is changed.
+    on && (unfoldedKey || (works && !typing)) && foldRow(app, open, works),
+    open && keyRow(app),
+    open && row(result?.busy ? 'Wird geprüft …' : 'Schlüssel prüfen', () => testKey(app),
       { action: true, disabled: !key || !!result?.busy, key: 'check' }),
-    on && h('p', { class: 'test-result', role: 'status', 'data-key': 'result' },
+    // Stays when folded, unseen, so that the outcome of the test is still read out.
+    on && h('p', { class: `test-result${folded ? ' unseen' : ''}`, role: 'status', 'data-key': 'result' },
       (result && !result.busy ? result.text : problem) ?? ''),
-    on && outside(KEY_PAGE, 'Schlüssel bei Google holen', { class: 'nav-row action', 'data-key': 'page' }),
+    open && outside(KEY_PAGE, 'Schlüssel bei Google holen', { class: 'nav-row action', 'data-key': 'page' }),
   ];
+  if (folded) {
+    return group('ai', 'KI', rows, `Heute genutzt: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen, `
+      + `${used.helium + used.hydrogen} von ${LIMITS.helium + LIMITS.hydrogen} im Hintergrund.`, ...gone);
+  }
   const notes = on ? [
     'An Google gehen dein Text, deine Fotos und Sprachaufnahmen von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name, kein Gewicht und keine anderen Angaben zu dir. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
     'Später prüft ein großes Modell die Schätzungen nach: Dafür gehen Text, Zutaten und Fotos der Mahlzeiten noch einmal an Google. Neue Ideen holt die App auch von selbst, mit deinem kurzen Profil. Solche Anfragen speichert Google bis zu einem Tag.',
     'Der Schlüssel bleibt auf diesem Gerät und kommt in keine Sicherung. Fotografiere keine Personen.',
     `Heute verbraucht: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen.`,
     `Heute im Hintergrund: Helium ${used.helium} von ${LIMITS.helium}, Hydrogen ${used.hydrogen} von ${LIMITS.hydrogen}.`,
-    ...Object.entries({ helium: 'Helium', hydrogen: 'Hydrogen' })
-      .filter(([kind]) => app.state.background.gone?.includes(MODELS[kind]))
-      .map(([, name]) => `Das Modell ${name} gibt es bei Google nicht mehr.`),
+    ...gone,
   ] : ['Eine KI von Google schätzt aus Text, Foto oder Sprache, was du gegessen hast. Kostenlos mit eigenem Schlüssel. Ohne sie trägst du von Hand ein.'];
   return group('ai', 'KI', rows, ...notes);
 }
@@ -214,6 +253,7 @@ async function deleteAll(app) {
   if (yes && await app.deleteAll()) {
     typed = null;
     test = null;
+    unfoldedKey = false;
     toast('Alles gelöscht');
   }
 }

@@ -65,7 +65,7 @@
  * @property {object[]} starters data/dishes.json as it is, names and grams only; never stored
  * @property {Prepared[]} prepared
  * @property {Profile} profile
- * @property {{ on: boolean, key: string }} ai
+ * @property {{ on: boolean, key: string, tested?: boolean }} ai `tested`: Google has taken this key; not in the backup
  * @property {{ day: string, flashLite: number, helium: number, hydrogen: number, empty: string[] }} counter
  * @property {Record<string, Job>} jobs what is known of asking about a meal (by meal id), for
  *   steps (stepsKey()), to read the fridge ('fridge') and for new ideas ('ideas')

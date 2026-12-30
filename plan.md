@@ -43,7 +43,7 @@ Eine Web-App arbeitet nur, solange sie offen ist. Google rechnet die Prüfung we
 | **Heute** | Oben das Vorgekochte. Darunter gegessen / Ziel für kcal und Eiweiß. Die Mahlzeiten des Tages. Eingabe: Textfeld, Kamera, Favoriten, „nochmal wie …“, von Hand. |
 | **Vorschläge** | Kühlschrankfoto oder Textfeld. Zutaten als Knöpfe. Drei Gerichte. Suche „zum Vorkochen“. |
 | **Verlauf** | Tage mit ihren Mahlzeiten, Wochendurchschnitt groß, der einzelne Tag klein. |
-| **Einstellungen** | KI an/aus und Schlüssel, Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, heute verbrauchte Anfragen. |
+| **Einstellungen** | KI an/aus und Schlüssel (klappt zu, sobald der Schlüssel geprüft ist; dann nur noch die Anfragen von heute), Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, heute verbrauchte Anfragen. |
 
 Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale Sprache. Ein Hinweis sagt, dass alle Werte Schätzungen sind.
 
@@ -289,7 +289,7 @@ Fertig und von der Person gewählt: eine Gabel mit Spaghetti-Nudel, passend zur 
 ## 12. Stufen
 Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symbole und Grundgerüst (Kapitel 15).
 
-**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Offen sind Stufe 0 (wartet auf Fotos und den Schlüssel im richtigen Header), das Ausprobieren am iPhone und Stufe 5.
+**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Der Aufnahmeknopf aus Stufe 5 ist vorgezogen. Offen sind Stufe 0 (wartet auf Fotos), das Ausprobieren am iPhone und der Barcode.
 
 **0 · Machbarkeit mit echten Fotos.** Je 3 Fotos vom Kühlschrank und von Mahlzeiten, über denselben Weg wie später die App. Die Fotos bleiben außerhalb des Repositorys; der Coding-Agent misst mit einem kleinen Skript, ebenfalls außerhalb. Ziele: mindestens 80 % der sichtbaren Zutaten erkannt, höchstens 1 erfundene je Foto; Mahlzeiten in 2 von 3 Fällen höchstens 25 % daneben (vorher wiegen); unter 5 s. Dazu kurz prüfen: das Zerlegen von Text in Zutaten über den Weg der App, und ein Foto im Hintergrund an Helium. *Fertig, wenn* die Zahlen vorliegen. *Verfehlt:* Text und Sprache werden der Hauptweg. Fotos kommen nur, wo sie gereicht haben, und immer mit Nachfrage.
 
@@ -315,7 +315,7 @@ Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symb
 
 - Mit den Aufträgen der App (Flash-Lite, 8 Anfragen, erfundene Daten): 3 von 3 Mahlzeiten mit bekanntem Bereich getroffen, je 1 bis 5 s. Drei Gerichte bei Ziel 650 kcal: erst 543 bis 924 kcal, mit Anhaltswerten für die Mengen im Auftrag 630 bis 712 kcal.
 - Zu wenig für ein Urteil. Helium hat in diesen Tests nicht geantwortet (in der Schwester-App schon, nach 35 s bis fast 3 min).
-- Sprache (Flash-Lite, 1 Anfrage, erfundener Satz mit Computerstimme): alle Zutaten und eine Selbstkorrektur richtig verstanden, 11 s. Mit echter Stimme noch nicht getestet.
+- Sprache (Flash-Lite, 2 Anfragen, erfundene Sätze mit Computerstimme): alle Zutaten und eine Selbstkorrektur richtig verstanden, 2 und 11 s. Mit echter Stimme noch nicht getestet.
 - **Fotos sind noch nicht ausreichend getestet.**
 - Die Tests liefen über einen anderen Zugang (`/openai/chat/completions`) als den der App. Stufe 0 misst neu.
 

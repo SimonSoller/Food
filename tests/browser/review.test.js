@@ -175,6 +175,7 @@ onBoth('a model Google no longer has is named in the settings until the key chan
   await line.waitFor();
   assert.equal(await page.locator('#error').isVisible(), false);
   assert.equal(await page.getByText('Das Modell Hydrogen').count(), 0);
+  await app.unfoldKey();
   await page.getByRole('textbox', { name: 'Schlüssel' }).or(page.locator('input[type="password"]')).fill(`${KEY}2`);
   await line.waitFor({ state: 'detached' });
 });

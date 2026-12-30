@@ -238,6 +238,8 @@ async function openApp({ device, serviceWorker = false, clock, ai = false }) {
   /** The row of a meal in a list, by its name. */
   app.meal = (name) => page.locator('.meal-row').filter({ has: page.getByText(name, { exact: true }) });
   app.summary = () => page.locator('.summary').innerText();
+  /** Opens what the settings fold away once the key works. */
+  app.unfoldKey = () => page.getByRole('button', { name: /^Schlüssel und Hinweise/ }).click();
   app.enter = async (text) => {
     await page.getByRole('textbox', { name: 'Was hast du gegessen?' }).fill(text);
     await app.button('Eintragen').click();

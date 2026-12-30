@@ -441,7 +441,8 @@ const app = {
     const before = state.ai;
     // With the key in use until now, while there is still one to take them off Google with.
     if (before.on && (!ai.on || ai.key !== before.key)) dropBackground(before.key);
-    app.put('ai', ai);
+    // Only the key that was tested counts as tested.
+    app.put('ai', { ...ai, tested: ai.key === before.key && ai.tested === true });
     if (ai.key !== before.key) {
       allowAsking();
       app.put('background', { ...state.background, gone: [], tried: [] });
