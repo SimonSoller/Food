@@ -1,6 +1,7 @@
 // What a suggestion is made for: the slot, what is left of the goal for it, and the portion fitted to that
 // (plan.md, chapter 5), and how that is said. Cooked ahead a portion is the normal one of the dish. The list, the dish
 // and cooking it all take their amounts from here.
+import { countedMeals } from '../complete.js';
 import { dayKey, mealsOf } from '../days.js';
 import { fridgeItems, sorted } from '../fridge.js';
 import { goalOf } from '../goal.js';
@@ -32,7 +33,7 @@ export function context(app, { slot, prep }, now = new Date()) {
   const { meals, profile, fridge } = app.state;
   const { pantry } = profile;
   const goal = goalOf(profile, now);
-  const shares = learnedShares(meals, now) ?? profile.shares;
+  const shares = learnedShares(countedMeals(meals, profile, now), now) ?? profile.shares;
   const eaten = eatenToday(meals, now);
   // Cooked ahead it is eaten on another day: the whole goal counts.
   const slotKcal = prep

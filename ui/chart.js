@@ -62,11 +62,12 @@ let down = null;
 /**
  * @param {{ name: string, days: string[], values: Map<string, number>, average: (number | null)[],
  *   goal?: (number | null)[] | null, height?: number, picked: string | null, label: string, minSpan?: number,
- *   format: (tick: number) => string, onPick: (day: string | null, chart: SVGElement) => void }} options
+ *   format: (tick: number) => string, onPick: (day: string | null, chart: SVGElement) => void,
+ *   faint?: Map<string, number> }} options `faint`: values that do not count, drawn as rings
  *   `days` follow one another; `average` and `goal` have one entry for each. `onPick(null)` drops the choice.
  */
-export function dayChart({ name, days, values, average, goal = null, height = 160, picked, label, minSpan = 0, format, onPick }) {
-  const own = days.map((day) => values.get(day)).filter((value) => value !== undefined);
+export function dayChart({ name, days, values, average, goal = null, height = 160, picked, label, minSpan = 0, format, onPick, faint = new Map() }) {
+  const own = days.map((day) => values.get(day) ?? faint.get(day)).filter((value) => value !== undefined);
   const all = [...own, ...[...average, ...goal ?? []].filter((value) => value !== null)];
   let [low, high] = [Math.min(...all), Math.max(...all)];
   // The axis never zooms in further than minSpan, or everyday swings would look like jumps.
@@ -76,7 +77,7 @@ export function dayChart({ name, days, values, average, goal = null, height = 16
   const x = (i) => PAD.left + 5 + (days.length === 1 ? 0.5 : i / (days.length - 1)) * (W - PAD.left - PAD.right - 10);
   const y = (value) => PAD.top + (1 - (value - low) / (high - low)) * (height - PAD.top - PAD.bottom);
   const radius = days.length <= 31 ? 3.5 : days.length <= 100 ? 2.4 : 1.4;
-  const choosable = days.map((day, i) => (values.has(day) ? i : -1)).filter((i) => i >= 0);
+  const choosable = days.map((day, i) => (values.has(day) || faint.has(day) ? i : -1)).filter((i) => i >= 0);
   const chosen = picked === null ? -1 : days.indexOf(picked);
 
   const pick = (event) => {
@@ -120,17 +121,19 @@ export function dayChart({ name, days, values, average, goal = null, height = 16
   svg('g', null, ticks.map((tick) => svg('text', { x: PAD.left - 6, y: at(y(tick) + 4), 'text-anchor': 'end' }, format(tick)))),
   svg('g', null, dayLabels(days, x, height)),
   svg('g', null, chosen >= 0 && svg('line', { class: 'cursor', x1: at(x(chosen)), x2: at(x(chosen)), y1: PAD.top - 6, y2: height - PAD.bottom })),
-  svg('g', null, choosable.map((i) => dot(i, values.get(days[i]), 'value', radius))),
+  svg('g', null, choosable.map((i) => (values.has(days[i]) ? dot(i, values.get(days[i]), 'value', radius)
+    : dot(i, faint.get(days[i]), 'value faint', radius)))),
   svg('path', { class: 'goal', d: goal ? line(goal, x, y, true) : '' }),
   svg('path', { class: 'avg', d: line(average, x, y, false) }),
   svg('g', null,
     chosen < 0 && lastAverage >= 0 && dot(lastAverage, average[lastAverage], 'avg-dot', 4.5),
     chosen >= 0 && average[chosen] !== null && dot(chosen, average[chosen], 'avg-dot', 4.5),
-    chosen >= 0 && values.has(picked) && dot(chosen, values.get(picked), 'picked', 4.5)));
+    chosen >= 0 && (values.has(picked) || faint.has(picked))
+      && dot(chosen, values.get(picked) ?? faint.get(picked), 'picked', 4.5)));
 }
 
 const key = (kind, shape) => svg('svg', { class: 'key', viewBox: '0 0 18 10', 'aria-hidden': 'true' },
   svg(shape, shape === 'circle' ? { class: kind, cx: 9, cy: 5, r: 3.5 } : { class: kind, x1: 0, x2: 18, y1: 5, y2: 5 }));
 
 /** The marks of the legend, each to stand before its name. */
-export const MARKS = { value: () => key('value', 'circle'), avg: () => key('avg', 'line'), goal: () => key('goal', 'line') };
+export const MARKS = { faint: () => key('value faint', 'circle'), value: () => key('value', 'circle'), avg: () => key('avg', 'line'), goal: () => key('goal', 'line') };

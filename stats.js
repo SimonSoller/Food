@@ -2,7 +2,7 @@
 // averages of the last 30 days, the change of the weight, the estimated need and the patterns of eating.
 // Today is not over: it never counts for what was eaten, but today's weight does.
 import { addDays, dayKey } from './days.js';
-import { goalOf } from './goal.js';
+import { FIT_SHARE, goalOf, withGoalFit } from './goal.js';
 import { sums } from './nutrition.js';
 import { SLOTS, slotOf } from './portions.js';
 
@@ -166,7 +166,7 @@ export function balance({ meals, weights }, now, totals) {
   const kcal = mean(logged.map((day) => eaten.get(day).kcal));
   const need = kcal - slope * KCAL_PER_KG;
   return {
-    from, to, days: logged.length, total, weights: used.length, kcal, perWeek: slope * 7, need,
+    from, to, last: [...eaten.keys()].at(-1), days: logged.length, total, weights: used.length, kcal, perWeek: slope * 7, need,
     estimate: Math.round(need / 50) * 50,
     spread: up50(Math.max(SPREAD_MIN, 2 * error, WIDTH / span)),
     usable: need >= NEED_FROM,
@@ -184,6 +184,41 @@ export function formulaOf(profile, now) {
   if (!steps) return { why: 'off' };
   if (steps.underAge) return { why: 'age' };
   return steps.daily === null ? { why: 'missing' } : { value: Math.round(steps.daily / 50) * 50 };
+}
+
+/** Days after which an adjustment of the goal is offered to be replaced by a new one. */
+export const FIT_APART = 28;
+/** A smaller difference is not worth an offer, however narrow the range. */
+const FIT_LEAST = 100;
+/** How old the last counted day and the last weight may be for an offer. */
+export const FIT_FRESH = 14;
+
+/**
+ * Whether to offer the estimate of balance() as the base of the daily goal. Null: nothing to say. `{ why: 'far' }`:
+ * the estimate is too far from the formula, or below the basal rate, to be trusted. Else the offer: the adjustment to
+ * store, the need for keeping the weight as it counts now (`need`) and as estimated, and the daily goal before and
+ * after. The adjustment is measured against the plain formula, so it replaces the last one and never adds to it.
+ * @param {ReturnType<typeof balance>} found @param {Profile} profile @param {Date} now
+ */
+export function fitOffer(found, profile, now) {
+  if (found.missing || !found.usable) return null;
+  const today = dayKey(now);
+  if ([found.last, found.to].some((day) => between(day, today) > FIT_FRESH)) return null;
+  const { kcal: from, steps } = goalOf(profile, now);
+  if (!steps || profile.goal.kcal > 0 || steps.daily === null) return null;
+  const since = profile.goalFit ? between(profile.goalFit.day, today) : null;
+  // A day after today can only come from a wrong clock, and holds nothing back.
+  if (since !== null && since >= 0 && since < FIT_APART) return null;
+  const formula = Math.round(steps.daily / 50) * 50;
+  const need = Math.round(steps.need / 50) * 50;
+  const apart = Math.abs(found.estimate - need);
+  if (apart <= found.spread || apart < FIT_LEAST) return null;
+  const kcal = found.estimate - formula;
+  if (Math.abs(kcal) > steps.daily * FIT_SHARE || found.estimate < steps.basal) return { why: 'far' };
+  const fit = { kcal, day: today };
+  const to = goalOf(withGoalFit(profile, fit), now).kcal;
+  // With „Abnehmen“ the basal rate may hold the goal where it is.
+  return from === to ? null : { fit, need, estimate: found.estimate, from, to };
 }
 
 const thousands = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });

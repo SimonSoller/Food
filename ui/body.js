@@ -2,6 +2,7 @@
 import { dayKey } from '../days.js';
 import { BODY_CHOICES, BODY_LIMITS, BODY_NAMES, goalOf, UNDER_HINT, withWeight } from '../goal.js';
 import { h } from './dom.js';
+import { fitGroup } from './goalfit.js';
 import { parseNumber, plain, whole } from './number.js';
 import { backBar, choiceGroup, fieldRow, group } from './parts.js';
 
@@ -77,10 +78,11 @@ export function renderBody(app, up) {
     ]),
     choices(app, 'work', 'Alltag'),
     choices(app, 'sport', 'Sport pro Woche', 'Gezählt wird Sport von 30 bis 60 Minuten.'),
+    fitGroup(app),
     h('div', { class: 'group-note muted', 'data-key': 'outcome' },
       h('p', { role: 'status' }, outcome(app)),
       !underAge && h('p', null, UNDER_HINT),
       h('p', null, 'Deine Angaben bleiben auf diesem Gerät und in deiner Sicherung, außer du teilst sie selbst. '
         + 'An Google geht davon nur, wie groß eine Portion sein soll.')),
-  ];
+  ].filter(Boolean);
 }

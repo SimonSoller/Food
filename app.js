@@ -1,6 +1,8 @@
 // State, persistence, navigation and service worker updates.
 import * as db from './db.js';
 import { cleanProfile } from './backup.js';
+import { withAnswer } from './complete.js';
+import { dayKey } from './days.js';
 import { setUse, staleIdeas, starterDishes, withStarters } from './dishes.js';
 import { lacksSteps, stepsKey } from './estimate.js';
 import { createFoods } from './foods.js';
@@ -335,8 +337,13 @@ const app = {
     return app.write(db.putValue(VALUES[name], state[name]));
   },
 
-  saveMeal(meal) {
+  saveMeal(meal, { restored = false } = {}) {
     const before = mealOf(meal.id);
+    // Something is added to a day that was said to be incomplete: it is judged anew.
+    const day = dayKey(meal.at);
+    if (!restored && (!before || dayKey(before.at) !== day) && state.profile.days?.[day] === false) {
+      app.put('profile', withAnswer(state.profile, day));
+    }
     state.meals = before ? state.meals.map((m) => (m.id === meal.id ? meal : m)) : [...state.meals, meal];
     app.write(db.putRecord('meals', meal));
     const job = state.jobs[meal.id];
@@ -377,7 +384,7 @@ const app = {
     toast('Mahlzeit gelöscht', {
       label: 'Rückgängig',
       run: async () => {
-        app.saveMeal(meal);
+        app.saveMeal(meal, { restored: true });
         if (job) setJobs(id, job);
         const record = await picture;
         if (record) app.write(db.putRecord('photos', record));

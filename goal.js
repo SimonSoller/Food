@@ -20,6 +20,10 @@ export const SEX = { f: -161, m: 5, x: -78 };
 export const BODY_LIMITS = { born: [1900, 2100], height: [100, 250], weight: [30, 300] };
 export const WEIGHTS_KEPT = 2000;
 export const GOALS_KEPT = 2000;
+// How far the adjustment after the entries (profile.goalFit) may be from what the formula gives, as a share of it,
+// and as a number of kcal that a backup may hold at most.
+export const FIT_SHARE = 0.25;
+export const FIT_MOST = 1500;
 // How the choices are called on the screen and in what is shared.
 export const BODY_CHOICES = {
   sex: [['f', 'Frau'], ['m', 'Mann'], ['x', 'Keine Angabe']],
@@ -67,12 +71,15 @@ export function withWeight(profile, kg, day) {
   return { ...profile, body: { ...profile.body, weight: kg }, weights: tidyWeights([...profile.weights, { day, kg }]) };
 }
 
-/** Every step of the calculation; a value for which something is missing is null, never guessed. */
-function calculate(body, direction, now) {
+/**
+ * Every step of the calculation; a value for which something is missing is null, never guessed. `daily` is the plain
+ * formula; `need` is what counts for keeping the weight, `daily` plus `fit`, the adjustment after the entries.
+ */
+function calculate(body, direction, now, adjust) {
   const age = there(body, 'born') ? now.getFullYear() - body.born : null;
   const steps = {
     age, underAge: age !== null && age < ADULT, missing: NEEDED.kcal.filter((name) => !there(body, name)),
-    basal: null, factor: null, daily: null, target: null, kcal: null, perKg: null, weight: null, capped: false,
+    basal: null, factor: null, daily: null, fit: 0, need: null, target: null, kcal: null, perKg: null, weight: null, capped: false,
     protein: null,
   };
   if (steps.underAge) return steps;
@@ -81,13 +88,17 @@ function calculate(body, direction, now) {
     const basal = 10 * body.weight + 6.25 * body.height - 5 * age + SEX[body.sex];
     const factor = Number((WORK[body.work] + SPORT[body.sport]).toFixed(2));
     const daily = basal * factor;
-    let target = daily;
-    if (direction === 'lose') target = Math.max(daily - Math.min(daily * 0.2, 500), basal);
-    if (direction === 'gain') target = daily * 1.1;
+    // Kept within its share of the formula as it is now, and never below the basal rate.
+    const most = daily * FIT_SHARE;
+    const fit = adjust ? Math.max(Math.min(Math.max(adjust.kcal, -most), most), basal - daily) : 0;
+    const need = daily + fit;
+    let target = need;
+    if (direction === 'lose') target = Math.max(need - Math.min(need * 0.2, 500), basal);
+    if (direction === 'gain') target = need * 1.1;
     let kcal = rounded(target, 50);
     // Rounding down must not take it below the basal rate either.
-    if (direction === 'lose' && kcal < basal) kcal = Math.ceil(basal / 50) * 50;
-    Object.assign(steps, { basal, factor, daily, target, kcal });
+    if ((direction === 'lose' || fit < 0) && kcal < basal) kcal = Math.ceil(basal / 50) * 50;
+    Object.assign(steps, { basal, factor, daily, fit, need, target, kcal });
   }
   if (has('protein')) {
     const perKg = body.sport === 'none' && age >= OLD ? PER_KG_OLD : PER_KG[body.sport];
@@ -99,15 +110,30 @@ function calculate(body, direction, now) {
 }
 
 /**
+ * What keeping the weight takes by the formula and the adjustment after the entries, or null where it cannot be
+ * calculated. Also with the calculation of the goal switched off.
+ * @param {Profile} profile @param {Date} now
+ */
+export const needOf = ({ body, goalFit }, now) => calculate(body, 'keep', now, goalFit).need;
+
+/**
  * The daily goal as it counts: a number typed by hand wins for its field, else the calculated one.
  * `steps` is how it was calculated, null with the calculation switched off.
  * @param {Profile} profile @param {Date} now
  */
-export function goalOf({ goal, body }, now) {
+export function goalOf({ goal, body, goalFit }, now) {
   const { direction } = goal;
-  const steps = goal.auto ? calculate(body, direction, now) : null;
+  const steps = goal.auto ? calculate(body, direction, now, goalFit) : null;
   const pick = (name) => (goal[name] > 0 ? goal[name] : steps?.[name] ?? null);
   return { kcal: pick('kcal'), protein: pick('protein'), direction, steps };
+}
+
+/**
+ * The profile with this adjustment of the goal, or without any.
+ * @param {Profile} profile @param {{ kcal: number, day: string } | null | undefined} fit
+ */
+export function withGoalFit({ goalFit, ...profile }, fit) {
+  return fit ? { ...profile, goalFit: fit } : profile;
 }
 
 /**

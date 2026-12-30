@@ -137,6 +137,9 @@ export function createNav({ history, get, set, known, scroll, render, dismiss = 
     /** Whether back() leads to the screen of another tab. */
     returns: () => !!origin(),
 
+    /** The tab of that screen, or null. */
+    from: () => origin()?.tab ?? null,
+
     /** For the back button: to where this screen was opened from, else one level up. */
     back() {
       const target = origin();

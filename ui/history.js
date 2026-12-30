@@ -1,6 +1,8 @@
 // The „Verlauf“ tab: the averages of the weeks, the days, and one day with its meals.
-import { dayKey, dayList, emptyDay, mealsOf, weekAverages } from '../days.js';
+import { countedMeals, judgeDays } from '../complete.js';
+import { dayKey, dayList, emptyDay, mealsOf, monday, weekAverages } from '../days.js';
 import { composer } from './add.js';
+import { dayQuestion, leftMark } from './complete.js';
 import { h } from './dom.js';
 import { whole } from './number.js';
 import { amounts, backBar, chevron, dayName, emptyScreen, group, mealRow } from './parts.js';
@@ -11,10 +13,15 @@ import { eaten } from './summary.js';
 const short = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric' });
 const shortDay = (key) => short.format(new Date(`${key}T12:00`));
 const days = (n) => (n === 1 ? '1 Tag' : `${n} Tage`);
+// Of the days of a week, those that do not count.
+const without = (left, from) => {
+  const n = left.filter((day) => monday(day) === from).length;
+  return n ? ` · ${n} ${n === 1 ? 'zählt' : 'zählen'} nicht mit` : '';
+};
 const weekName = (week, now) => (week.from <= dayKey(now) && week.to >= dayKey(now)
   ? 'Diese Woche' : `${shortDay(week.from)} bis ${shortDay(week.to)}`);
 
-function weeks(list, now) {
+function weeks(list, now, left) {
   const [latest, ...earlier] = list;
   if (!latest) return [];
   return [
@@ -22,9 +29,9 @@ function weeks(list, now) {
       h('h2', null, weekName(latest, now)),
       h('p', { class: 'week-kcal' }, h('span', { class: 'muted' }, 'Ø '), h('strong', null, whole(latest.kcal)), ' kcal'),
       h('p', null, `${whole(latest.protein)} g Eiweiß am Tag`),
-      h('p', { class: 'muted' }, latest.partial ? 'Nur heute eingetragen, der Tag läuft noch.' : `${days(latest.days)} eingetragen`)),
+      h('p', { class: 'muted' }, latest.partial ? 'Nur heute eingetragen, der Tag läuft noch.' : `${days(latest.days)} eingetragen${without(left, latest.from)}`)),
     earlier.length > 0 && group('weeks', 'Frühere Wochen', earlier.map((week) => h('div', { class: 'line-row', 'data-key': week.from },
-      h('span', { class: 'row-label' }, weekName(week, now), h('small', { class: 'muted' }, `${days(week.days)} eingetragen`)),
+      h('span', { class: 'row-label' }, weekName(week, now), h('small', { class: 'muted' }, `${days(week.days)} eingetragen${without(left, week.from)}`)),
       h('span', { class: 'meal-sum' }, h('strong', null, `Ø ${whole(week.kcal)} kcal`),
         h('small', { class: 'muted' }, `${whole(week.protein)} g Eiweiß`))))),
   ];
@@ -81,16 +88,19 @@ export function renderHistory(app) {
     return [...emptyScreen('Verlauf', 'Noch keine Tage.',
       'Hier siehst du, was du an welchem Tag gegessen hast und den Durchschnitt der Woche.'), otherDay(app, now)];
   }
+  const { meals: all, profile } = app.state;
+  const judged = judgeDays(app.state, now);
+  const left = [...judged].filter(([, found]) => found.left).map(([day]) => day);
   return [
     h('h1', { 'data-key': 'title' }, 'Verlauf'),
-    ...weeks(weekAverages(app.state.meals, now), now),
+    ...weeks(weekAverages(countedMeals(all, profile, now), now), now, left),
     group('days', 'Tage', list.map(({ day, meals, ...sum }) => h('button', {
       type: 'button', class: 'nav-row', 'data-key': day, onclick: () => app.nav.open({ detail: day }),
     },
     h('span', { class: 'row-label' }, dayName(day, now),
       // A day without a single value never says „0 kcal“.
       h('small', { class: 'muted' }, meals.some((meal) => meal.state !== 'waiting' && meal.items.length)
-        ? amounts(sum) : 'Werte fehlen')),
+        ? amounts(sum) : 'Werte fehlen', judged.get(day)?.left && ` · ${leftMark(judged.get(day))}`)),
     chevron()))),
     otherDay(app, now),
   ].filter(Boolean);
@@ -102,10 +112,11 @@ export function renderDay(app, day) {
   const open = (meal) => app.nav.open({ detail: `${day}/${meal.id}` });
   const title = dayName(day);
   return [
-    // From „Auswertung“ back leads there again.
-    backBar(app, app.nav.returns() ? 'Auswertung' : 'Verlauf', title),
+    // Opened from another tab, back leads there again.
+    backBar(app, { today: 'Heute', stats: 'Auswertung' }[app.nav.from()] ?? 'Verlauf', title),
     h('h1', { 'data-key': 'title' }, title),
     meals.length > 0 && eaten(app, meals),
+    ...dayQuestion(app, day),
     meals.length > 0
       ? group('meals', null, meals.map((meal) => mealRow(app, meal, open)))
       : h('p', { class: 'muted', 'data-key': 'empty' }, 'An diesem Tag ist nichts eingetragen.'),
