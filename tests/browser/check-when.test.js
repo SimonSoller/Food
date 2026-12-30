@@ -22,6 +22,7 @@ async function enterPhoto(app) {
   const chooser = app.page.waitForEvent('filechooser');
   await app.button('Foto').click();
   await (await chooser).setFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
+  await app.button('Eintragen').click();
 }
 
 // The app is closed, Google gets done, and the app is opened again.

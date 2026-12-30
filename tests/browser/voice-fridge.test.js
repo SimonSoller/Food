@@ -64,6 +64,7 @@ onBoth('a meal waits for the network, and can be deleted and brought back meanwh
   await context.setOffline(true);
   await speak(app);
   await app.button('Fertig').click();
+  await app.button('Eintragen').click();
   await app.meal('Aufnahme').getByText('wartet auf Netz').waitFor();
   await app.meal('Aufnahme').click();
   await app.settle();

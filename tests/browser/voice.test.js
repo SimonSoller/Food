@@ -16,6 +16,7 @@ onBoth('spoken and typed: in the list at once, then what was said is kept and th
   await speak(app);
   await page.getByText(/^0:0[1-9]$/).waitFor();
   await app.button('Fertig').click();
+  await app.button('Eintragen').click();
   await app.meal('mit Schmand').getByText('wird geschätzt …').waitFor();
   await microphoneOff(app);
   await until(() => google.requests.length === 1, 'the request');
@@ -68,6 +69,7 @@ onBoth('leaving the screen or the app holds the recording, with the microphone o
   await sleep(200);
   assert.equal(google.requests.length, 0);
   await app.button('Fertig').click();
+  await app.button('Eintragen').click();
   await app.meal('Linsensuppe mit Brötchen').waitFor();
   assertWav(google.requests[0]);
 
@@ -88,12 +90,15 @@ onBoth('leaving the screen or the app holds the recording, with the microphone o
   assert.equal(google.requests.length, 1);
 });
 
-onBoth('after 60 seconds it stops by itself and is used', { ai: true, clock: '2027-01-05T12:00:00+01:00' }, async (app) => {
+onBoth('after 60 seconds it stops by itself and is kept for „Eintragen“', { ai: true, clock: '2027-01-05T12:00:00+01:00' }, async (app) => {
   const { google, page } = app;
   await watchMicrophone(app);
   google.answers = [SOUP];
   await speak(app);
   await page.clock.fastForward('00:59');
+  await app.page.getByRole('button', { name: 'Aufnahme entfernen' }).waitFor();
+  assert.equal(google.requests.length, 0);
+  await app.button('Eintragen').click();
   await app.meal('Linsensuppe mit Brötchen').waitFor();
   await microphoneOff(app);
   assertWav(google.requests[0]);

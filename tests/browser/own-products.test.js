@@ -60,6 +60,7 @@ onBoth('a spoken text names the product only in the answer, and the check keeps 
     items: answer('Zauberskyr Himbeere Frucht').items }] } }];
   await speak(app);
   await app.button('Fertig').click();
+  await app.button('Eintragen').click();
   await until(async () => ['estimated', 'checked'].includes((await meals(app))[0]?.state), 'heard');
   const [meal] = await meals(app);
   assert.deepEqual([meal.items[0].name, meal.items[0].kcal100], ['Zauberskyr Himbeere', 77]);

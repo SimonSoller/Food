@@ -60,6 +60,10 @@ export function wavBase64(samples) {
   return base64(bytes);
 }
 
+/** How long a recording of wavBase64() is. */
+export const wavSeconds = (wav) => Math.max(0, wav.length / 4 * 3 - (wav.endsWith('==') ? 2 : wav.endsWith('=') ? 1 : 0) - HEADER)
+  / 2 / RATE;
+
 const sound = (wav) => Uint8Array.from(atob(wav), (c) => c.charCodeAt(0)).subarray(HEADER);
 
 /** Two WAVs of wavBase64() in a row; either may be missing. Null without any. */

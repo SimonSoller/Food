@@ -139,7 +139,7 @@ const item = record({
   protein100: nullable(0, MAX_PER_100G),
   carbs100: nullable(0, MAX_PER_100G),
   fat100: nullable(0, MAX_PER_100G),
-  from: oneOf(['hand', 'table', 'ai', 'mine', 'shared']),
+  from: oneOf(['hand', 'table', 'ai', 'mine', 'label', 'shared']),
   unsure: mark,
   count: maybe(above(MAX_UNITS)),
   unit: maybe((value, path, fail) => (UNITS.includes(value) ? value : bad(fail, path, undefined))),

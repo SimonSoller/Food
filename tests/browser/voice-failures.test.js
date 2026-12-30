@@ -102,6 +102,7 @@ onBoth('no food understood: said so, and the recording can be tried again', { ai
   google.answers = [{ said: '', ...mealAnswer('', []) }, SOUP];
   await speak(app);
   await app.button('Fertig').click();
+  await app.button('Eintragen').click();
   await page.getByText('Darin habe ich kein Essen erkannt.').waitFor();
   await app.meal('Aufnahme').getByText('Werte fehlen').waitFor();
   assert.equal((await stored(app, 'photos')).length, 1);

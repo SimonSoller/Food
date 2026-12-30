@@ -42,7 +42,8 @@ const pick = (source) => Object.fromEntries(VALUES.map((key) => [key, source[key
 
 /**
  * An ingredient from the AI's answer or from a simple entry: the grams from its amount in units (measure()), the
- * values from the person's own food, else their own correction, the food table, then a plausible AI value.
+ * values from the person's own food, else those read from a pack in a picture (`raw.label`), their own correction,
+ * the food table, then a plausible AI value.
  * @param {{ foods: { find: (name: string, kcalHint?: number) => object | null }, own: Map<string, object>,
  *   mine?: Map<string, object> }} sources `mine`: byName() of the own foods
  */
@@ -55,15 +56,17 @@ export function resolveItem(raw, { foods, own, mine }) {
   const food = foods.find(raw.name, hint) ?? (raw.said ? foods.find(raw.said, hint) : null);
   const item = { name: raw.name, ...measure({ ...raw, grams: within(raw.grams, Infinity) ? raw.grams : 0 }, personal, food) };
   if (hasValues(personal)) return { ...item, ...pick(personal), from: 'mine' };
+  const macro = (value) => (within(value, MAX_MACRO100) ? value : null);
+  const given = () => ({
+    kcal100: raw.kcal100, protein100: raw.protein100, carbs100: macro(raw.carbs100), fat100: macro(raw.fat100),
+  });
+  // The pack that was photographed for this meal is closer than an older correction or the table.
+  if (raw.label && plausible(raw)) return { ...item, ...given(), from: 'label' };
   const corrected = own.get(key);
   if (corrected) return { ...item, ...corrected, from: 'hand' };
   if (food) return { ...item, ...pick(food), from: 'table' };
   if (!plausible(raw)) return { ...item, ...pick({}), from: 'ai', unsure: true };
-  const macro = (value) => (within(value, MAX_MACRO100) ? value : null);
-  return {
-    ...item, kcal100: raw.kcal100, protein100: raw.protein100, carbs100: macro(raw.carbs100), fat100: macro(raw.fat100),
-    from: 'ai',
-  };
+  return { ...item, ...given(), from: 'ai' };
 }
 
 /** What resolveItem() looks things up in, from what is stored. */

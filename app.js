@@ -26,7 +26,8 @@ import { enterScreen } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
 import { renderToday } from './ui/today.js';
 import { keptDraft, leaveIdeas, renderIdeas, restoreDraft, shownIds } from './ui/ideas.js';
-import { keptDrafts, restoreDrafts } from './ui/add.js';
+import { enteringDone } from './ui/add.js';
+import { forgetDrafts, interruptDrafts, keepTexts, keptDrafts, loadDrafts, restoreDrafts } from './ui/draft.js';
 import { foldAll } from './ui/chips.js';
 import { picturesDone } from './ui/photos.js';
 import { renderIntro, renderProfile } from './ui/profile.js';
@@ -108,10 +109,12 @@ function takeStored() {
         before = writes;
         stored = await read();
       } while (stale || writes !== before);
+      const collected = await loadDrafts();
       const changed = changes(state, stored, LISTS);
-      if (!Object.keys(changed).length) return;
-      Object.assign(state, changed);
-      dropToastAction(); // it would bring back what was there before
+      if (Object.keys(changed).length) {
+        Object.assign(state, changed);
+        dropToastAction(); // it would bring back what was there before
+      } else if (!collected) return;
       app.render();
     } catch (error) {
       showError('Die gespeicherten Daten konnten nicht neu geladen werden. Bitte die App neu öffnen.', error);
@@ -260,6 +263,7 @@ async function replace(records, values, next) {
   dropEstimates();
   dropBackground();
   cancelVoice();
+  interruptDrafts();
   // When something was last asked stays, like the count of requests, and what Google said of its models.
   const { checks, lastIdeas, gone } = state.background;
   const background = { ...idle(), checks, lastIdeas, gone };
@@ -274,6 +278,7 @@ async function replace(records, values, next) {
     return false;
   }
   Object.assign(state, next, { background });
+  forgetDrafts();
   app.render();
   pump();
   return true;
@@ -563,6 +568,8 @@ async function reload() {
   if (reloading) return;
   reloading = true;
   await picturesDone();
+  await enteringDone();
+  keepTexts(app);
   await db.settled();
   if (voicePending()) {
     reloading = false;
@@ -649,6 +656,7 @@ async function start() {
   // No zooming: where iOS overlooks touch-action, this stops its own event for two fingers.
   document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
   takeDrafts();
+  await loadDrafts().catch((error) => showError('Die angefangene Eingabe konnte nicht geladen werden.', error));
   nav.start();
   window.addEventListener('popstate', (e) => nav.pop(e.state));
   startVoice(() => app.render());
@@ -659,9 +667,12 @@ async function start() {
   startBackground(app);
   followTheDay();
   document.addEventListener('visibilitychange', () => {
-    if (hidden()) whenQuiet();
-    else takeStored().then(resume);
+    if (hidden()) {
+      keepTexts(app);
+      whenQuiet();
+    } else takeStored().then(resume);
   });
+  window.addEventListener('pagehide', () => keepTexts(app));
   db.requestPersistence();
   registerServiceWorker();
 }
