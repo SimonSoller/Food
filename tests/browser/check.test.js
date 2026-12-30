@@ -66,20 +66,63 @@ onBoth('visible changes are shown with the reason, can be taken back or kept, an
   assert.deepEqual(google.starts[0].body.input.map((part) => part.type), ['text', 'image']);
   assert.match(google.starts[0].body.input[0].text, /ref 2: Suppe\nAngabe: suppe\nBilder: Bild 1/);
   await look(app);
-  await review(app).getByText('200 → 300 kcal. Mehr Öl angenommen.').waitFor();
-  await review(app).getByText('Gestern: 300 → 500 kcal. Größere Schüssel.').waitFor();
+  // Two: a row each with the values, everything else is in the meal.
+  await review(app).getByText('200 → 300 kcal', { exact: true }).waitFor();
+  await review(app).getByText('Gestern: 300 → 500 kcal', { exact: true }).waitFor();
+  assert.equal(await review(app).getByRole('button', { name: 'Passt', exact: true }).count(), 0);
   await until(async () => (await app.db('getAll', 'photos')).length === 0, 'no pictures');
   await page.setViewportSize({ width: 320, height: 640 });
   assert.deepEqual(await cutOff(page), []);
 
-  await app.button('Brei: Rückgängig').click();
-  await review(app).getByText('Nachgeprüft: Suppe').waitFor();
+  await review(app).getByRole('button', { name: /^Brei/ }).click();
+  await app.settle();
+  await review(app).getByText('200 → 300 kcal. Mehr Öl angenommen.').waitFor();
+  await app.button('Rückgängig').click();
+  await until(async () => !(await mealOf(app, 'm1')).review, 'undone');
   const brei = await mealOf(app, 'm1');
-  assert.deepEqual([brei.items[0].grams, brei.byHand, brei.state, brei.review], [200, true, 'checked', undefined]);
+  assert.deepEqual([brei.items[0].grams, brei.byHand, brei.state], [200, true, 'checked']);
+  await app.tabButton('Heute').click();
+  await app.heading('Heute').waitFor();
+  // One alone says why and can be answered there.
+  await review(app).getByText('Nachgeprüft: Suppe').waitFor();
+  await review(app).getByText('Gestern: 300 → 500 kcal. Größere Schüssel.').waitFor();
+  await app.settle();
   await app.button('Passt').click();
   await until(async () => !(await mealOf(app, 'm2')).review, 'kept');
   assert.equal((await mealOf(app, 'm2')).items[0].grams, 500);
   assert.equal(await review(app).count(), 0);
+});
+
+onBoth('many reviews stay low, unfold, and can all be kept and brought back', async (app) => {
+  const { page } = app;
+  const reviewed = (n) => storedMeal(`m${n}`, `Brei ${n}`, [['Zauberbrei', 300, 100]], {
+    at: new Date(Date.now() - n * 1000).toISOString(), state: 'checked',
+    review: { before: { name: `Brei ${n}`, items: storedMeal('x', 'x', BREI).items, portion: 1 }, reason: 'mehr' },
+  });
+  const rows = () => review(app).locator('.review-row').count();
+  const hints = async () => (await meals(app)).filter((meal) => meal.review).length;
+  const fieldVisible = async () => {
+    const field = await page.getByRole('textbox', { name: 'Was hast du gegessen?' }).boundingBox();
+    const bar = await page.getByRole('navigation', { name: 'Bereiche' }).boundingBox();
+    return field.y + field.height <= bar.y;
+  };
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const n of [1, 2, 3]) await app.db('putRecord', 'meals', reviewed(n));
+  await app.reload();
+  assert.equal(await rows(), 3);
+  assert.ok(await fieldVisible(), 'the field is on the first screen');
+
+  for (const n of [4, 5]) await app.db('putRecord', 'meals', reviewed(n));
+  await app.reload();
+  assert.equal(await rows(), 3);
+  await app.button('und 2 weitere').click();
+  assert.equal(await rows(), 5);
+  await app.button('Alles passt').click();
+  await until(async () => (await hints()) === 0, 'all kept');
+  assert.equal(await review(app).count(), 0);
+  await app.button('Rückgängig').click();
+  await until(async () => (await hints()) === 5, 'the hints back');
+  assert.equal(await review(app).count(), 1);
 });
 
 onBoth('closing the app between start and answer: the answer arrives at the next start', { clock: EVENING },

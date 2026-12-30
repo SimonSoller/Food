@@ -432,8 +432,11 @@ a { color: var(--accent); }
 .card.review h2 { margin: 0 0 4px; font-size: 1.0625rem; }
 .review-title { font-weight: 650; }
 .review-line { font-size: .9375rem; }
-.review-row .notice-actions { margin: 4px -4px -4px 0; }
-.review-row + .review-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--divider); }
+.review-one .notice-actions { margin: 4px -4px -4px 0; }
+.review-row .row-label { padding: 3px 0; line-height: 1.25; }
+.review-row + .review-row { border-top: 1px solid var(--divider); }
+.review-row small { font-size: .875rem; }
+.review-foot { display: flex; justify-content: space-between; margin: 0 -16px -12px; }
 .card.review > p { margin: 4px 0 0; }
 .card.review > .notice-actions { margin-top: 8px; }
 

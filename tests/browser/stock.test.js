@@ -48,6 +48,26 @@ onBoth('once a day; what is not eaten never appears', { clock: NOON }, async (ap
   await started(app, 2);
 });
 
+onBoth('ideas arriving while „Vorschläge“ is open leave the cards where they are', { clock: NOON }, async (app) => {
+  const { google, page } = app;
+  await seed(app, [], PROFILE);
+  await started(app, 1);
+  await numbered(app);
+  await app.tab('Vorschläge');
+  const names = () => page.locator('.suggestion strong').allInnerTexts();
+  const before = await names();
+  assert.equal(before.length, 3);
+  google.starts[0].entry.value = ANSWER;
+  await page.clock.fastForward('00:06');
+  await until(async () => (await dishes(app)).length > 0 && !(await jobOf(app)), 'the ideas');
+  await app.settle();
+  assert.deepEqual(await names(), before);
+  // The next visit sorts anew.
+  await app.tab('Heute');
+  await app.tab('Vorschläge');
+  await page.getByRole('article', { name: 'Zauberpfanne' }).waitFor();
+});
+
 onBoth('ideas that come after „Alles löschen“ bring nothing back', { clock: NOON }, async (app) => {
   const { google, page } = app;
   const gate = google.gate();

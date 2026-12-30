@@ -6,7 +6,7 @@ import { addItems, fridgeDay, fridgeItems, removeItem, splitTerms, toggleMustGo 
 import { suggestionPart } from '../nav.js';
 import { sums } from '../nutrition.js';
 import { slotOf, SLOTS } from '../portions.js';
-import { reasonFor, suggestions } from '../suggest.js';
+import { excluded, reasonFor, suggestions } from '../suggest.js';
 import { h, svg, toast } from './dom.js';
 import { askFridge, askIdeas, canAsk, dropJob, resetTime, retryJob, jobStatus } from './estimate.js';
 import { context, fitted, SLOT_NAMES } from './fit.js';
@@ -23,8 +23,11 @@ const MAX_INPUT = 500;
 let chosen = null; // the slot, or null: by the time of day
 let prep = false;
 let draft = '';
-// The cards stay where they are while they are rated: only another slot, fridge, profile or page changes them.
-let shown = { key: '', ids: [], seen: new Set() };
+// The cards stay where they are while the tab is open, as a finger may be on its way: only another slot, fridge,
+// profile or page changes them, ideas that were asked for, and a card that may not be shown any more. `stock`: all
+// dishes there were; `asked`: whether new ideas were being fetched by the button.
+const fresh = () => ({ key: '', ids: [], seen: new Set(), stock: '', asked: false });
+let shown = fresh();
 
 /** The dishes on the cards. */
 export const shownIds = () => shown.ids;
@@ -32,7 +35,7 @@ export const shownIds = () => shown.ids;
 /** Called while another tab is shown: the next visit sorts anew and goes by the time again. */
 export function leaveIdeas() {
   chosen = null;
-  shown = { key: '', ids: [], seen: new Set() };
+  shown = fresh();
 }
 
 const items = (app) => fridgeItems(app.state.fridge, new Date());
@@ -209,9 +212,19 @@ export function renderIdeas(app) {
   const dishes = app.allDishes().filter((dish) => !mode.prep || dish.reheats);
   const { profile } = app.state;
   const key = JSON.stringify([mode, ctx.fridge, ctx.mustGo, Math.round(ctx.slotKcal ?? -1), ctx.direction, profile.intolerances,
-    profile.dislikes, profile.pantry, dishes.map((dish) => dish.id)]);
+    profile.dislikes, profile.pantry]);
   const pick = (without) => suggestions(dishes.filter((dish) => !without.has(dish.id)), ctx).map((dish) => dish.id);
-  if (key !== shown.key) shown = { key, ids: pick(new Set()), seen: new Set() };
+  const stock = dishes.map((dish) => dish.id).join();
+  const terms = [...profile.dislikes, ...profile.intolerances];
+  const gone = shown.ids.some((id) => {
+    const dish = dishes.find((d) => d.id === id);
+    return !dish || excluded(dish, terms);
+  });
+  const asking = !!app.state.jobs.ideas;
+  // Fewer than three leave room: whatever is new may fill it.
+  const room = stock !== shown.stock && (shown.ids.length < SHOWN || (shown.asked && !asking));
+  if (key !== shown.key || gone || room) shown = { ...fresh(), key, ids: pick(new Set()) };
+  Object.assign(shown, { stock, asked: asking });
 
   const all = pick(new Set());
   const cards = shown.ids.map((id) => dishes.find((dish) => dish.id === id)).filter(Boolean);

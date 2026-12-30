@@ -290,7 +290,11 @@ const app = {
 
   /** New ideas; the oldest unused ones beyond the limit make room, but none that is in use right now. */
   addIdeas(found) {
-    for (const dish of found) app.saveDish(dish);
+    // All at once: a render between them would sort the suggestions before the last is there.
+    for (const dish of found) {
+      state.dishes = replaced(state.dishes, dish);
+      app.write(db.putRecord('dishes', dish));
+    }
     const keep = new Set([...opened, ...shownIds(), ...state.prepared.map((entry) => entry.dishId)]);
     for (const id of staleIdeas(state.dishes, state.profile.dishes, keep)) {
       state.dishes = without(state.dishes, id);
