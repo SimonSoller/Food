@@ -37,7 +37,12 @@ let quiet;
 let settle;
 
 const jobOf = (kind) => app.state.background[kind];
-const set = (fields) => app.put('background', { ...app.state.background, ...fields });
+function set(fields) {
+  const written = app.put('background', { ...app.state.background, ...fields });
+  // A meal says whether it is being checked.
+  if ('check' in fields) app.render();
+  return written;
+}
 const mayRun = () => canAsk(app.state) && !app.state.aiError;
 const store = (kind, { job, counter }) => Promise.all([app.put('counter', counter), set({ [kind]: job })]);
 

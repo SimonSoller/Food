@@ -71,12 +71,18 @@ export function rememberedMeal(meals, input) {
   if (!wanted) return null;
   const meal = newestFirst(meals).find((m) => (m.byHand || m.state === 'checked') && m.state !== 'waiting'
     && m.items.length && normalize(m.input) === wanted);
-  return meal ? { name: meal.name, items: copies(meal.items), assumption: meal.assumption } : null;
+  if (!meal) return null;
+  // The values keep where they come from: what was checked stays so, and what was adjusted by hand still wins.
+  return {
+    name: meal.name, items: copies(meal.items), assumption: meal.assumption,
+    ...(meal.state === 'checked' && { state: 'checked' }),
+    ...(meal.byHand && { byHand: true, ...(meal.nameOnly && { nameOnly: true }) }),
+  };
 }
 
 // Every change by hand goes through here: it wins over the AI from now on.
 function changed(meal, change) {
-  const { review, ...rest } = meal;
+  const { review, nameOnly, ...rest } = meal;
   return { ...rest, items: copies(meal.items), ...change, byHand: true, state: meal.state === 'waiting' ? 'estimated' : meal.state };
 }
 

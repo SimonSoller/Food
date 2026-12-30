@@ -314,9 +314,9 @@ export const storedMeal = (id, name, parts, extra) => ({
   assumption: '', state: 'estimated', byHand: false, favorite: false, photo: null, ...extra,
 });
 
-/** The answer of a check, from [ref, parts, reason]. */
+/** The answer of a check, from [ref, parts, reason, name]. */
 export const checkAnswer = (...checks) => ({
-  checks: checks.map(([ref, parts, reason = '']) => ({ ref, items: mealAnswer('', parts).items, reason })),
+  checks: checks.map(([ref, parts, reason = '', name]) => ({ ref, items: mealAnswer('', parts).items, reason, ...(name && { name }) })),
 });
 
 /** Stores the meals and switches the AI on, so that the app starts anew with both. */

@@ -86,7 +86,11 @@ test('the last corrected or checked meal with the same input is remembered', () 
   ];
   const found = rememberedMeal(meals, '  TESTESSEN! ');
   assert.equal(found.name, 'Geprüft');
-  assert.deepEqual(Object.keys(found), ['name', 'items', 'assumption']);
+  assert.deepEqual(Object.keys(found), ['name', 'items', 'assumption', 'state']);
+  // What was adjusted by hand stays so, a name alone as a name alone.
+  assert.equal(rememberedMeal([meals[0]], 'testessen').byHand, true);
+  const named = rememberedMeal([meal({ byHand: true, nameOnly: true })], 'testessen');
+  assert.deepEqual([named.byHand, named.nameOnly, named.state], [true, true, undefined]);
   assert.notEqual(found.items[0], meals[1].items[0]);
   assert.equal(rememberedMeal(meals, 'anderes'), null);
   assert.equal(rememberedMeal([meal({ input: '', byHand: true })], ''), null);

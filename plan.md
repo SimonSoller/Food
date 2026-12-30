@@ -57,6 +57,8 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 - Berichte nennen wiederholte Nachfragen nach dem Mikrofon und Ausfälle in Apps vom Startbildschirm. Klappt es am iPhone nicht, bleibt die Diktiertaste der Tastatur.
 - **Fotos:** über die Kamera-Auswahl des Telefons, ohne Dauererlaubnis. Vor dem Senden auf etwa 1.024 px verkleinert und neu gespeichert, damit Ort und andere Angaben nicht mitgehen. Keine Personen fotografieren.
 - **Barcode:** später. Bis dahin fotografierst du die Nährwerttabelle der Packung.
+- **Text korrigieren:** „Verstanden: …“ oder „Eingegeben: …“ lässt sich in der Mahlzeit ändern. Die App schätzt dann neu (eine Anfrage) oder nimmt eine frühere Angabe mit demselben Text. Die alten Werte bleiben, bis die neuen da sind.
+- **Marke, Sorte und Geschmack** gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist. „Mit …“ ist eine eigene Zutat. Das gilt auch für die Nachprüfung. Noch nicht gemessen.
 
 ### Die KI rechnet nicht
 Sie liefert nur Zutaten, Gramm und Werte pro 100 g. **Die App rechnet die Summe selbst.** Grund: Addieren ist etwas genauer und vor allem nachvollziehbar. Bei Mahlzeiten ist der Unterschied klein, bei Gerichten größer: Im Test wich die genannte Summe bis zu 25 % von den eigenen Zutaten ab. Eine Bolognese mit 300 g Hackfleisch bekam 660 kcal statt gut 1.100.
@@ -77,6 +79,8 @@ Welcher Wert pro 100 g gilt:
 - **Grenze beim Verlassen:** Die Schwester-App schickt dann nur kurzen Text, mit `keepalive`. Mit Fotos geht das nicht (Browser erlauben so nur etwa 64 KB). Dann sendet die App beim nächsten Öffnen.
 - Weicht die Mahlzeit um weniger als 15 % bei den kcal ab, übernimmt die App leise. Sonst zeigt sie es mit Grund und „Rückgängig“.
 - Was du von Hand geändert hast, bleibt immer. Auch wenn du es änderst, während die Prüfung läuft.
+- **Immer sichtbar, woher die Werte kommen:** in der Liste neben der Uhrzeit und in der Mahlzeit. „schnell geschätzt“, „nachgeprüft“ oder „von dir angepasst“, sonst „von Hand“, „vorgekocht“ oder „nach Tabelle“. In der Mahlzeit steht auch, ob noch geprüft wird. Wer nur den Namen ändert, hat keine Werte angepasst. Wiederholtes behält seine Herkunft und wird nicht noch einmal geprüft.
+- Kommen bei der Prüfung Zutaten dazu oder fallen welche weg, darf sie auch den Namen ändern, außer du hast ihn selbst vergeben.
 - Geprüfte Werte merkt sich die App fürs nächste Mal.
 - Fotos bleiben dafür verkleinert auf dem Gerät und werden nach der Prüfung gelöscht, spätestens nach 7 Tagen.
 
@@ -225,7 +229,7 @@ Eine Zutat (`I`) ist überall gleich. `grams` gilt für eine Portion:
 - **Mahlzeit:** `{"name":"Quark mit Banane","items":[I, …],"assumption":"1 mittlere Banane"}`
 - **Kühlschrank:** `{"found":["Eier","Paprika","Feta"]}`
 - **Schritte:** `{"steps":["…"]}`
-- **Nachprüfen:** `{"checks":[{"ref":1,"items":[I, …],"reason":"mehr Öl angenommen"}]}`
+- **Nachprüfen:** `{"checks":[{"ref":1,"name":"Bolognese","items":[I, …],"reason":"mehr Öl angenommen"}]}`
 - **Ideen und Vorschläge:** `{"dishes":[{"name":"…","why":"ein Satz","minutes":25,"reheats":true,"items":[I, …],"steps":["…"]}]}`
 
 Keine Summen im Format. Nur bekannte Felder übernehmen, jede Zahl prüfen. Hintergrund: `response_format` mit JSON-Schema. `generateContent`: `responseSchema`. Achtung: `capitals()` in `gemini.js` der Schwester-App wandelt Listen (`items`) nicht um. Das muss ergänzt werden.
@@ -253,7 +257,7 @@ Zähler      {"day":"2027-01-05","flashLite":4,"helium":1,"hydrogen":0}
 
 (Alle Werte erfunden. `direction`: `lose`, `keep` oder `gain`. `items` hier gekürzt. `day` ist der Tag nach Pazifikzeit.)
 
-Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`. `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
+Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`. `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt). Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
 
 **Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem und Profil. **Ohne** Schlüssel, Fotos, Aufträge und Zähler. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran.
 

@@ -1,10 +1,12 @@
 // One meal: name, time, pictures, sums, ingredients, and everything that can be corrected.
+import { checkState, originOf } from '../check.js';
 import { dayKey, isoLocal } from '../days.js';
 import { dishFromMeal, dishLike } from '../dishes.js';
 import { dishPart } from '../nav.js';
 import { addItem, PORTIONS, removeItem, setItem, setPortion, sums } from '../nutrition.js';
-import { dialog, h, svg, toast } from './dom.js';
-import { canAsk, resetTime, statusOf } from './estimate.js';
+import { known, MAX_INPUT } from './add.js';
+import { dialog, h, openSheet, svg, toast } from './dom.js';
+import { canAsk, resetTime, statusOf, stopAsking } from './estimate.js';
 import { itemRow } from './items.js';
 import { manualSheet } from './manual.js';
 import { whole } from './number.js';
@@ -44,17 +46,93 @@ const addByHand = (app, id) => manualSheet(app, {
   },
 });
 
+// Whether a new estimate would replace values the person adjusted.
+const adjusted = (meal) => meal.byHand && !meal.nameOnly && meal.items.length > 0;
+const REPLACES = 'Die neue Schätzung ersetzt die Zutaten, auch deine Änderungen.';
+
 async function estimateAgain(app, id) {
-  if (now(app, id).byHand && now(app, id).items.length) {
+  if (adjusted(now(app, id))) {
     const yes = await dialog({
       title: 'Neu schätzen?',
-      text: 'Die neue Schätzung ersetzt die Zutaten, auch deine Änderungen.',
+      text: REPLACES,
       ok: 'Neu schätzen',
     });
     if (!yes) return;
   }
   app.estimateAgain(id);
 }
+
+// The corrected text: taken from an earlier meal where it is known, as when entering, else asked.
+function retype(app, id, text) {
+  const meal = now(app, id);
+  if (!meal) return;
+  // A picture says more than the text, which alone says nothing about it.
+  const pictured = !!meal.photo && picturesOf(app, meal.photo).length > 0;
+  const { meals, foods } = app.state;
+  const found = !pictured && known({ meals: meals.filter((other) => other.id !== id), foods }, text);
+  if (!found) {
+    app.estimateAgain(id, text);
+    return;
+  }
+  stopAsking(id);
+  app.keepValues(id);
+  const { exact, review, byHand, nameOnly, assumption, ...rest } = meal;
+  const next = {
+    ...rest, assumption: '', state: 'estimated', ...found, byHand: !!(found.byHand || meal.named),
+    nameOnly: found.byHand ? found.nameOnly : meal.named,
+    name: meal.named ? meal.name : found.name, input: text,
+    ...(meal.source === 'voice' && { typed: true }),
+  };
+  if (!next.nameOnly) delete next.nameOnly;
+  undoable(app, meal, next, 'Aus früheren Angaben übernommen');
+}
+
+const textSheet = (app, meal) => {
+  const pictured = !!meal.photo && picturesOf(app, meal.photo).length > 0;
+  const before = (app.state.jobs[meal.id]?.input ?? meal.input).trim();
+  let text = before;
+  openSheet('Text ändern', (sheet) => {
+    const off = () => text.trim() === before || (!text.trim() && !pictured);
+    const submit = h('button', {
+      type: 'button', class: 'btn primary', disabled: off(),
+      onclick: () => {
+        sheet.close();
+        retype(app, meal.id, text.trim());
+      },
+    }, 'Neu schätzen');
+    const current = now(app, meal.id);
+    return [
+      h('div', { class: 'card', 'data-key': 'text' }, growing({
+        value: text, 'aria-label': 'Text der Mahlzeit', maxlength: String(MAX_INPUT),
+        oninput: (e) => {
+          text = e.target.value;
+          submit.disabled = off();
+        },
+      })),
+      current && adjusted(current) && h('p', { class: 'muted', 'data-key': 'replaces' }, REPLACES),
+      h('div', { class: 'dialog-actions', 'data-key': 'actions' },
+        h('button', { type: 'button', class: 'btn cancel', onclick: sheet.close }, 'Abbrechen'),
+        submit),
+    ];
+  }, { fields: true });
+};
+
+// What was typed or understood; with the AI it can be corrected there.
+function inputLine(app, meal) {
+  // A recording that is not heard yet has no text to correct.
+  if (meal.source === 'voice' && meal.photo) return meal.input && meal.input !== meal.name ? plainInput(meal, meal.input) : null;
+  const input = app.state.jobs[meal.id]?.input ?? meal.input;
+  if (!canAsk(app.state)) return input && input !== meal.name ? plainInput(meal, input) : null;
+  if (!input && !meal.photo) return null;
+  const said = input ? `${labelOf(meal)}: ${input}` : 'Kein Text zum Foto';
+  return h('div', { class: 'rows input-rows', 'data-key': 'input' },
+    h('button', { type: 'button', class: 'nav-row input-row', onclick: () => textSheet(app, now(app, meal.id)) },
+      h('span', { class: 'row-label' }, said),
+      h('span', { class: 'input-change' }, input ? 'Ändern' : 'Ergänzen')));
+}
+
+const labelOf = (meal) => (meal.source === 'voice' && !meal.photo && !meal.typed ? 'Verstanden' : 'Eingegeben');
+const plainInput = (meal, input) => h('p', { class: 'muted input-line', 'data-key': 'input' }, `${labelOf(meal)}: ${input}`);
 
 // What the meal is waiting for, and what can be done about it.
 function status(app, meal) {
@@ -98,15 +176,44 @@ function pictures(app, meal) {
   })));
 }
 
+const CHECK_LINES = {
+  checked: 'Nachgeprüft.',
+  changed: 'Nachgeprüft, danach von dir angepasst.',
+  hand: 'Von dir angepasst, wird nicht nachgeprüft.',
+  running: 'Wird gerade nachgeprüft.',
+  due: 'Schnelle Schätzung, wird noch nachgeprüft.',
+  later: 'Schnelle Schätzung, wird später nachgeprüft.',
+  quick: 'Schnelle Schätzung.',
+};
+const ORIGIN_LINES = {
+  adjusted: 'Von dir angepasst.',
+  hand: 'Von Hand eingetragen.',
+  prepared: 'Vorgekocht.',
+  table: 'Aus der Nährwerttabelle, mit deinen Mengen.',
+};
+
+// Where the values come from and whether they are looked at a second time. The review card and the status say it
+// themselves.
+function originLine(app, meal) {
+  const origin = originOf(meal);
+  if (!origin || meal.review || app.state.jobs[meal.id]) return null;
+  const { background, counter, aiError } = app.state;
+  const state = ['quick', 'checked', 'adjusted'].includes(origin)
+    && checkState(meal, { now: Date.now(), possible: canAsk(app.state) && !aiError, background, counter });
+  return CHECK_LINES[state] ?? ORIGIN_LINES[origin];
+}
+
 function totals(app, meal) {
   const sum = sums(meal.items, meal.portion);
   const unsure = meal.items.some((item) => item.unsure);
+  const origin = originLine(app, meal);
   return h('section', { class: 'card totals', 'data-key': 'totals', 'aria-label': 'Summe' },
     h('p', { class: 'total-kcal' }, h('strong', null, whole(sum.kcal)), ' kcal'),
     h('p', null, `${whole(sum.protein)} g Eiweiß`),
     unsure && h('p', { class: 'muted', 'data-key': 'unsure' }, 'Unsicher: Bei einer Zutat fehlen Werte. Tippe sie an.'),
     // After a visible change it is the reason, which the card above already says.
     meal.assumption && !meal.review && h('p', { class: 'muted', 'data-key': 'assumption' }, `Angenommen: ${meal.assumption}`),
+    origin && h('p', { class: 'muted', 'data-key': 'origin' }, origin),
     h('div', { class: 'portion', 'data-key': 'portion' },
       h('span', { 'aria-hidden': 'true' }, 'Portion'),
       segmented('portion', 'Portion', PORTIONS.map((p) => [p, PORTION_NAMES[p]]), meal.portion,
@@ -188,7 +295,7 @@ export function renderMeal(app, meal, up) {
         const { review } = current;
         // A name given by hand stays, also when the check is taken back.
         app.saveMeal({
-          ...current, name, named: true, byHand: true, ...(review && { review: { ...review, before: { ...review.before, name } } }),
+          ...current, name, named: true, byHand: true, ...((!current.byHand || current.nameOnly) && { nameOnly: true }), ...(review && { review: { ...review, before: { ...review.before, name } } }),
         });
       },
       onkeydown: (e) => {
@@ -197,7 +304,7 @@ export function renderMeal(app, meal, up) {
         e.currentTarget.blur();
       },
     }),
-    meal.input && meal.input !== meal.name && h('p', { class: 'muted input-line', 'data-key': 'input' }, `${meal.source === 'voice' && !meal.photo ? 'Verstanden' : 'Eingegeben'}: ${meal.input}`),
+    inputLine(app, meal),
     pictures(app, meal),
     status(app, meal),
     reviewHint(app, meal),

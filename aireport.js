@@ -1,5 +1,6 @@
 // „Für KI teilen“: one text with a finished question and the data, for an AI the person picks. Never in it: the key,
 // pictures, recordings, ids or the year of birth.
+import { originOf } from './check.js';
 import { addDays, dayKey, mealsOf } from './days.js';
 import { DIETS } from './diet.js';
 import { BODY_CHOICES, BODY_NAMES, DIRECTION_NAMES, goalOf, SEX, SPORT, WORK } from './goal.js';
@@ -15,6 +16,10 @@ import {
 const WEEKS = 13;
 const MEAL_DAYS = 28;
 
+// Where the values come from, besides what SOURCES says already.
+const ORIGINS = {
+  quick: 'schnell geschätzt', checked: 'nachgeprüft', adjusted: 'von mir angepasst', table: 'genaue Menge, nach Tabelle',
+};
 const SOURCES = { photo: 'Foto', text: 'Text', voice: 'Sprache', hand: 'von Hand', prepared: 'vorgekocht' };
 
 export const aiReportFilename = (now) => `essen-fuer-ki-${dayKey(now)}.txt`;
@@ -217,8 +222,7 @@ function mealLine(meal) {
     clean(meal.name) || 'Ohne Namen',
     ...values(meal),
     SOURCES[meal.source],
-    meal.state === 'checked' && 'nachgeprüft',
-    meal.byHand && 'von Hand korrigiert',
+    ORIGINS[originOf(meal)],
   ].filter(Boolean).join(' · ')}`;
 }
 

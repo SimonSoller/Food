@@ -97,7 +97,16 @@ test('numbers by hand, the automatic off, waiting and corrected meals are named'
   assert.match(text, /Kalorien von Hand eingetragen: 1\.900 kcal/);
   assert.match(text, /automatische Berechnung ist ausgeschaltet/);
   assert.match(text, /wird noch geschätzt.*Sprache/);
-  assert.match(text, /Foto · nachgeprüft · von Hand korrigiert/);
+  assert.match(text, /Foto · von mir angepasst/);
+  const origins = aiReport({ profile: profile({}), meals: [
+    meal(TODAY), meal(TODAY, { state: 'checked' }), meal(TODAY, { exact: true }),
+    meal(TODAY, { source: 'hand', byHand: true }), meal(TODAY, { byHand: true, nameOnly: true }),
+  ] }, NOW);
+  for (const said of [/· schnell geschätzt/g, /· nachgeprüft/, /· genaue Menge, nach Tabelle/, /· von Hand$/m]) {
+    assert.match(origins, said);
+  }
+  assert.equal(origins.match(/· schnell geschätzt/g).length, 2);
+  assert.doesNotMatch(origins, /angepasst/);
 });
 
 test('free text stays on its line and opens no code block', () => {

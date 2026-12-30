@@ -10,8 +10,10 @@
 /**
  * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared', input: string,
  *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
- *   byHand: boolean, named?: true, favorite: boolean, photo: string | null, exact?: true,
+ *   byHand: boolean, named?: true, nameOnly?: true, typed?: true, favorite: boolean, photo: string | null, exact?: true,
  *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
+ *   `byHand`: the AI must not overwrite it; `nameOnly`: only the name is the person's; `typed`: a spoken text that was
+ *   corrected by typing
  */
 
 /** @typedef {{ id: string, at: number, images: string[], audio?: string }} Photo pictures (base64 JPEG) and, from

@@ -148,6 +148,8 @@ const mealRecord = record({
   state: oneOf(['waiting', 'estimated', 'checked'], 'estimated'),
   byHand: boolean,
   named: mark,
+  nameOnly: mark,
+  typed: mark,
   favorite: boolean,
   photo: () => null,
   exact: mark,

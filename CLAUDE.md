@@ -105,6 +105,8 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - Set the weight only through `withWeight()` in `goal.js`: it keeps the history. The history goes into no request.
 - The history of the goal (`profile.goalLog`) is written only by `app.put` and by a restore (`withGoalLog`): store the
   profile no other way. It goes into no request.
+- What a list, a meal or the report says about where values come from is `originOf()` in `check.js`. `byHand` protects a
+  meal from the AI; `nameOnly` says that only its name is the person's.
 - „Auswertung“ and the report for an AI compute with the same functions of `stats.js`: change a value there, never in
   one of the two.
 - The AI never adds up: the app computes every sum from the ingredients.

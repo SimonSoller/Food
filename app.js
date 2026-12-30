@@ -12,7 +12,7 @@ import { withGoalLog } from './goal.js';
 import { changes } from './sync.js';
 import { stalePhotos } from './upkeep.js';
 import { dismissDialog, dropToastAction, hideError, patch, showError, toast } from './ui/dom.js';
-import { allowAsking, dropEstimates, dropJob, pump, startEstimates } from './ui/estimate.js';
+import { allowAsking, dropEstimates, dropJob, pump, startEstimates, stopAsking } from './ui/estimate.js';
 import { renderCook } from './ui/cook.js';
 import {
   dropBackground, forgetGone, mealChanged, reconsider, resumeBackground, startBackground,
@@ -436,14 +436,23 @@ const app = {
     app.savePrepared({ id, left: 0 });
   },
 
-  estimateAgain(id) {
+  /** `input`: the text was corrected, and is estimated instead of the old one. */
+  estimateAgain(id, input) {
     const meal = mealOf(id);
     if (!meal) return;
     const redo = meal.state !== 'waiting' && meal.items.length > 0;
+    // „Nochmal versuchen“ asks with the corrected text again.
+    const text = input ?? state.jobs[id]?.input;
+    stopAsking(id);
+    // Old values stay with their old text until the new ones are there. Without values there is nothing to keep.
+    const typed = !redo && text !== undefined && {
+      input: text, ...(!meal.named && meal.name === meal.input && { name: text || meal.name }),
+      ...(meal.source === 'voice' && { typed: true }),
+    };
     // A meal without values waits again; one with values keeps them until the new ones are there.
     // What was changed by hand stays so until new values are there (ui/estimate.js).
-    app.saveMeal({ ...meal, state: redo ? meal.state : 'waiting' });
-    setJobs(id, { tries: 0, at: 0, error: null, ...(redo && { redo }) });
+    setJobs(id, { tries: 0, at: 0, error: null, ...(redo && { redo }), ...(text !== undefined && { input: text }) });
+    app.saveMeal({ ...meal, state: redo ? meal.state : 'waiting', ...typed });
     app.put('aiError', null);
     app.render();
     pump();

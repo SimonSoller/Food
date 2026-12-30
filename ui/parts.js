@@ -1,4 +1,5 @@
 // Building blocks that several views share.
+import { originOf } from '../check.js';
 import { h } from './dom.js';
 import { sums } from '../nutrition.js';
 import { whole } from './number.js';
@@ -74,6 +75,12 @@ export function growing({ value, oninput, 'data-key': key, ...attrs }) {
     h('textarea', { ...attrs, rows: '1', value, oninput: (e) => { oninput(e); fit(e.target); } }));
 }
 
+// Where the values come from, in a list.
+const ORIGINS = {
+  quick: 'schnell geschätzt', checked: 'nachgeprüft', adjusted: 'von dir angepasst', hand: 'von Hand',
+  prepared: 'vorgekocht', table: 'nach Tabelle',
+};
+
 const PHASES = {
   missing: 'Werte fehlen',
   unsure: 'unsicher',
@@ -103,10 +110,11 @@ export const amounts = ({ kcal, protein }) => `${whole(kcal)} kcal · ${whole(pr
 export function mealRow(app, meal, open) {
   const phase = statusOf(app, meal);
   const sum = sums(meal.items, meal.portion);
+  const said = phase ? PHASES[phase] : ORIGINS[originOf(meal)];
   return h('button', { type: 'button', class: 'nav-row meal-row', 'data-key': meal.id, onclick: () => open(meal) },
     h('span', { class: 'row-label' },
       h('span', { class: 'meal-name' }, meal.name || 'Ohne Namen'),
-      h('small', { class: 'muted' }, timeOf(meal.at), phase && ` · ${PHASES[phase]}`)),
+      h('small', { class: 'muted' }, timeOf(meal.at), said && ` · ${said}`)),
     meal.items.length > 0 && h('span', { class: 'meal-sum' },
       h('strong', null, `${whole(sum.kcal)} kcal`),
       h('small', { class: 'muted' }, `${whole(sum.protein)} g Eiweiß`)),
