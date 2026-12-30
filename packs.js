@@ -1,5 +1,8 @@
 // Products read from a photographed pack that could become own foods, so that the pack need not be photographed again.
 // „Nein“ goes to profile.noPack: the pack of that product is not asked for again, neither here nor by the other card.
+// A generic name, one of the food table („Reis, roh“), never becomes an own food by itself, or all rice would get the
+// values of one pack: the person gives it a name. What is answered to it holds for that meal only (meal.noPack), since
+// the next pack of that name may be another product.
 import { addDays } from './days.js';
 import { normalize } from './foods.js';
 import { findMine, hasValues, MAX_ALIASES, namedIn, putFood, rememberFood, removeFood } from './mine.js';
@@ -42,46 +45,57 @@ export function shortName(text, name) {
 }
 
 // Adds to each pack the short name that can safely stand for it, if the text of the meal used one.
-function withShortNames(meal, mine, packs) {
+function withShortNames(meal, mine, foods, packs) {
   // Every pack of the meal, also one that is not offered: a name that fits two says which of neither.
   const read = new Map(meal.items.filter((item) => item.from === 'label').map((item) => [normalize(item.name), item.name]));
   const others = meal.items.filter((item) => item.from !== 'label').map((item) => normalize(item.name));
   const shorts = new Map([...read].map(([key, name]) => [key, normalize(shortName(meal.input ?? '', name) ?? '')]));
   return packs.map((pack) => {
+    // The person names this one.
+    if (pack.generic) return pack;
     const short = shortName(meal.input ?? '', pack.name);
     const alias = normalize(short ?? '');
     const taken = !alias || findMine(mine, short) || others.includes(alias)
       || [...read].some(([key]) => key !== pack.key && (key === alias || shorts.get(key) === alias))
       || (findMine(mine, pack.name)?.aliases?.length ?? 0) >= MAX_ALIASES;
-    return taken ? pack : { ...pack, short };
+    // A name of the table is not claimed without a tap.
+    return taken ? pack : { ...pack, short, ...(foods?.has(short) && { shortOff: true }) };
   });
 }
 
 /**
  * The ingredients of this meal to offer, each product once; their values only, never a weight. `short` is what the
- * meal's text called it (shortName()), to be taken as another name only if the person agrees.
+ * meal's text called it (shortName()), to be taken as another name only if the person agrees; `shortOff`: not unless
+ * they tick it. `generic`: the table knows the name, so the person has to give one.
  * @param {object} meal
- * @param {{ mine?: object[], dismissed?: string[] }} options `mine`: the own foods; `dismissed`: profile.noPack
- * @returns {{ key: string, name: string, kcal100: number, protein100: number, short?: string }[]}
+ * @param {{ mine?: object[], dismissed?: string[], foods?: { has(name: string): boolean } }} options `mine`: the own
+ *   foods; `dismissed`: profile.noPack; `foods`: the food table
+ * @returns {{ key: string, name: string, kcal100: number, protein100: number, short?: string, shortOff?: true,
+ *   generic?: true }[]}
  */
-export function packsOf(meal, { mine = [], dismissed = [] }) {
+export function packsOf(meal, { mine = [], dismissed = [], foods }) {
   // Without a picture of its own it is a copy.
   if (!meal.photo || meal.again || meal.state === 'waiting' || OTHERS.includes(meal.source)) return [];
   const found = new Map();
   for (const item of meal.items) {
     const key = normalize(item.name);
     // An own food that only knows a weight still lacks the values.
-    if (item.from !== 'label' || !plausible(item) || !key || found.has(key) || dismissed.includes(key)
+    if (item.from !== 'label' || !plausible(item) || !key || found.has(key) || meal.noPack?.includes(key)
       || hasValues(findMine(mine, item.name))) continue;
-    found.set(key, { key, name: item.name, ...Object.fromEntries(VALUES.map((value) => [value, item[value] ?? null])) });
+    const generic = !!foods?.has(item.name);
+    if (!generic && dismissed.includes(key)) continue;
+    found.set(key, {
+      key, name: item.name, ...Object.fromEntries(VALUES.map((value) => [value, item[value] ?? null])),
+      ...(generic && { generic }),
+    });
   }
-  return withShortNames(meal, mine, [...found.values()]);
+  return withShortNames(meal, mine, foods, [...found.values()]);
 }
 
 /**
  * The newest meal of today or yesterday with something to offer, for „Heute“; null without one.
  * @param {object[]} meals
- * @param {{ mine?: object[], dismissed?: string[], pending?: string[], today: string }} options
+ * @param {{ mine?: object[], dismissed?: string[], foods?: object, pending?: string[], today: string }} options
  *   `pending`: ids of meals something is being asked about
  */
 export function newestPacks(meals, { pending = [], today, ...options }) {
@@ -102,7 +116,7 @@ export function newestPacks(meals, { pending = [], today, ...options }) {
  */
 export function rememberPacks(list, packs) {
   let next = list;
-  const undo = packs.map(({ key, short, ...fields }) => {
+  const undo = packs.map(({ key, short, shortOff, generic, ...fields }) => {
     const before = findMine(next, fields.name);
     next = rememberFood(next, fields);
     if (short) {
@@ -112,6 +126,20 @@ export function rememberPacks(list, packs) {
     return { before, made: findMine(next, fields.name) };
   });
   return { list: next, undo };
+}
+
+/**
+ * Whether the person may give a pack this name: '' if there is none yet, else what speaks against it, else null. A name
+ * of the table is fine when it is typed; one of an own food with values would overwrite it.
+ * @param {object[]} mine
+ * @param {string} name
+ * @param {string[]} [others] the names given to the other packs of the same card
+ */
+export function nameProblem(mine, name, others = []) {
+  const key = normalize(name);
+  if (!key) return '';
+  return hasValues(findMine(mine, name)) || others.some((other) => normalize(other) === key)
+    ? 'Diesen Namen gibt es schon.' : null;
 }
 
 /** „Rückgängig“: the foods as they were; one that was changed since stays. */

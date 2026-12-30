@@ -139,7 +139,9 @@ onBoth('the short name of the text is taken along, and finds the food next time'
   async (app) => {
     await seed(app, [packed('m1', ['Nordtal Skyr Natur'], { input: 'Skyr 150 g' })]);
     const also = card(app).getByRole('checkbox', { name: 'Auch „Skyr“ genannt' });
-    assert.equal(await also.isChecked(), true);
+    // A name of the food table: not without a tap.
+    assert.equal(await also.isChecked(), false);
+    await also.click();
     await shot(app, 'today-short');
     await fits(app);
     await app.button('Merken').click();
@@ -148,6 +150,7 @@ onBoth('the short name of the text is taken along, and finds the food next time'
     await app.button('Rückgängig').click();
     await card(app).waitFor();
     assert.deepEqual((await profile(app)).foods, []);
+    await also.click();
     await app.button('Merken').click();
     await card(app).waitFor({ state: 'detached' });
 
@@ -181,9 +184,86 @@ onBoth('two packs with short names: each under its pack, gone with it, and only 
     await card(app).getByRole('checkbox', { name: 'Keksfein Hafer Taler' }).click();
     await taler.waitFor({ state: 'detached' });
     await card(app).getByRole('checkbox', { name: 'Keksfein Hafer Taler' }).click();
-    await skyr.click();
+    assert.deepEqual([await skyr.isChecked(), await taler.isChecked()], [false, true]);
     await app.button('Merken').click();
     await until(async () => (await profile(app)).foods?.length === 2, 'remembered');
     assert.deepEqual((await profile(app)).foods.map((food) => [food.name, food.aliases]),
       [['Nordtal Skyr Natur', undefined], ['Keksfein Hafer Taler', ['Taler']]]);
   });
+
+const field = (app, name = 'Eigener Name') => card(app).getByRole('textbox', { name, exact: true });
+
+onBoth('a generic name asks for an own one, keeps what is typed, and never takes all rice', { clock: EVENING },
+  async (app) => {
+    const before = packed('m1', ['Reis, roh'], { input: '100 g Reis' });
+    const mine = [{ id: 'f1', name: 'Alpen Reis', kcal100: 350, protein100: 7 }];
+    await seed(app, [before], { profile: { foods: mine } });
+    await card(app).getByText('Packung zu „Reis, roh“ merken? Gib ihr einen eigenen Namen, zum Beispiel mit der Marke.')
+      .waitFor();
+    assert.equal(await card(app).getByRole('checkbox').count(), 0);
+    assert.equal(await field(app).getAttribute('placeholder'), 'z. B. Nordtal Reis');
+    assert.equal(await app.button('Merken').isDisabled(), true);
+    await shot(app, 'generic-empty');
+    await field(app).fill('alpen reis');
+    await card(app).getByText('Diesen Namen gibt es schon.').waitFor();
+    assert.equal(await app.button('Merken').isDisabled(), true);
+    await field(app).fill('Nordtal Basmati');
+    // Another tab stores something, and the screen is left and drawn anew: what was typed is still there.
+    await app.tab('Verlauf');
+    await app.tab('Heute');
+    assert.equal(await field(app).inputValue(), 'Nordtal Basmati');
+    await shot(app, 'generic-typed');
+    await fits(app);
+    await app.button('Merken').click();
+    await until(async () => (await profile(app)).foods?.length === 2, 'remembered');
+    const stored = await profile(app);
+    assert.deepEqual([stored.foods[1].name, stored.foods[1].kcal100, stored.foods[1].aliases, stored.noPack],
+      ['Nordtal Basmati', 62, undefined, undefined]);
+    await card(app).waitFor({ state: 'detached' });
+    assert.deepEqual(await meals(app), [{ ...before, noPack: ['reis roh'] }]);
+    await app.button('Rückgängig').click();
+    await card(app).waitFor();
+    assert.deepEqual([(await profile(app)).foods.length, (await meals(app))[0].noPack], [1, []]);
+
+    // Typed on purpose, the generic name is allowed.
+    await field(app).fill('Reis');
+    assert.equal(await app.button('Merken').isDisabled(), false);
+  });
+
+onBoth('„Nein“ to a generic name holds for that meal, not for the next pack of that name', { clock: EVENING },
+  async (app) => {
+    await seed(app, [packed('m1', ['Reis, roh'])]);
+    await app.button('Nein').click();
+    await card(app).waitFor({ state: 'detached' });
+    assert.deepEqual([(await meals(app))[0].noPack, (await profile(app)).noPack], [['reis roh'], undefined]);
+    await app.db('putRecord', 'meals', packed('m2', ['Reis, roh'], { at: '2027-01-05T13:00:00+01:00' }));
+    await app.reload();
+    await field(app).waitFor();
+  });
+
+onBoth('several packs, generic and not: a field under the generic one', { clock: EVENING }, async (app) => {
+  await seed(app, [packed('m1', ['Reis, roh', 'Keksfein Hafer Taler', 'Quark'], { input: '2 Taler' })]);
+  const rice = field(app, 'Eigener Name für „Reis, roh“');
+  const quark = field(app, 'Eigener Name für „Quark“');
+  await rice.fill('Nordtal Basmati');
+  assert.equal(await app.button('Merken').isDisabled(), true);
+  await quark.fill('nordtal basmati');
+  await card(app).getByText('Diesen Namen gibt es schon.').first().waitFor();
+  await card(app).getByRole('checkbox', { name: 'Quark', exact: true }).click();
+  await quark.waitFor({ state: 'detached' });
+  await shot(app, 'generic-several');
+  await app.meal('Frühstück').click();
+  await app.heading('Frühstück').waitFor();
+  await app.settle();
+  assert.equal(await rice.inputValue(), 'Nordtal Basmati');
+  await card(app).scrollIntoViewIfNeeded();
+  await shot(app, 'generic-meal');
+  await fits(app);
+  await app.button('Merken').click();
+  await until(async () => (await profile(app)).foods?.length === 2, 'remembered');
+  assert.deepEqual((await profile(app)).foods.map((food) => [food.name, food.aliases]),
+    [['Nordtal Basmati', undefined], ['Keksfein Hafer Taler', ['Taler']]]);
+  assert.deepEqual((await meals(app))[0].noPack, ['reis roh', 'quark']);
+  assert.equal((await profile(app)).noPack, undefined);
+  await card(app).waitFor({ state: 'detached' });
+});

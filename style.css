@@ -489,7 +489,9 @@ a { color: var(--accent); }
 .pack-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .pack-row input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 .pack-row span { min-width: 0; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
-.card.pack.several .pack-also { padding-left: 34px; }
+.card.pack.several .pack-also, .card.pack.several .pack-name { padding-left: 34px; }
+.pack-name { display: block; margin-bottom: 8px; }
+.pack-name input[type="text"] { width: 100%; min-height: 44px; }
 .card.pack .notice-actions { margin: 4px -4px -4px 0; }
 .card.product .notice-actions { flex-wrap: wrap; gap: 4px; margin: 8px -6px -4px; }
 .card.product .btn { flex: 1 1 auto; padding-inline: 8px; font-size: .9375rem; }

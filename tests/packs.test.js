@@ -1,7 +1,9 @@
 // Which products of photographed packs are offered to be remembered. Every food here is invented.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { forgetPacks, newestPacks, packsOf, rememberPacks, shortName } from '../packs.js';
+import { applyChecks, snapshot } from '../check.js';
+import { createFoods } from '../foods.js';
+import { forgetPacks, nameProblem, newestPacks, packsOf, rememberPacks, shortName } from '../packs.js';
 import { frequentProduct } from '../tablereport.js';
 
 const item = (name, more = {}) => ({
@@ -95,4 +97,54 @@ test('the short name is stored with the food and goes with „Rückgängig“', 
   const made = rememberPacks([], packs);
   assert.deepEqual([made.list[0].name, made.list[0].aliases, 'short' in made.list[0]], ['Nordtal Skyr Natur', ['Skyr'], false]);
   assert.deepEqual(forgetPacks(made.list, made.undo), []);
+});
+
+// The table as far as the names here go.
+const table = createFoods(['Reis, roh', 'Skyr', 'Testbrot'].map((name) => ({
+  name, aliases: name === 'Reis, roh' ? ['Reis'] : [], group: 'side', kcal100: 350, protein100: 7, carbs100: 77, fat100: 1,
+})));
+
+test('a name of the table is generic: answered for that meal only, and never the name of the food by itself', () => {
+  const rice = item('Reis, roh');
+  const found = packsOf(meal('m1', [rice], { input: '100 g Reis' }), { foods: table });
+  assert.deepEqual(found.map(({ name, generic, short }) => [name, generic, short]), [['Reis, roh', true, undefined]]);
+  // Not put off for good by its name, only for the meal.
+  assert.equal(packsOf(meal('m2', [rice]), { foods: table, dismissed: ['reis roh'] }).length, 1);
+  assert.equal(packsOf(meal('m1', [rice], { noPack: ['reis roh'] }), { foods: table }).length, 0);
+  assert.equal(packsOf(meal('m3', [item('Nordtal Reis Basmati')]), { foods: table })[0].generic, undefined);
+});
+
+test('a short name that the table knows is not on by itself', () => {
+  const short = (name, input) => packsOf(meal('m1', [item(name)], { input }), { foods: table })
+    .map((pack) => [pack.short, !!pack.shortOff]);
+  assert.deepEqual(short('Nordtal Skyr', '200 g Skyr'), [['Skyr', true]]);
+  assert.deepEqual(short('Nordtal Taler', '2 Taler'), [['Taler', false]]);
+});
+
+test('the own name of a generic pack: none yet, taken, or fine even if it is generic', () => {
+  const mine = [{ id: 'f1', name: 'Nordtal Reis', aliases: ['Basmati'], kcal100: 350 }, { id: 'f2', name: 'Testreis', units: { Portion: 60 } }];
+  assert.equal(nameProblem(mine, ' '), '');
+  assert.match(nameProblem(mine, 'basmati'), /gibt es schon/);
+  assert.match(nameProblem([], 'Alpen Reis', ['alpen reis']), /gibt es schon/);
+  for (const name of ['Alpen Reis', 'Reis', 'Testreis']) assert.equal(nameProblem(mine, name), null, name);
+  const [pack] = packsOf(meal('m1', [item('Reis, roh')]), { foods: table });
+  const made = rememberPacks([], [{ ...pack, name: 'Alpen Reis' }]);
+  assert.deepEqual(Object.keys(made.list[0]).sort(), ['carbs100', 'fat100', 'id', 'kcal100', 'name', 'protein100']);
+});
+
+test('the check may name a pack with more or fewer words: it stays the pack, under its name', () => {
+  const answered = (names, packs = ['Nordtal Reis Basmati']) => {
+    const before = meal('m1', packs.map((name) => item(name)), { name: 'Essen', byHand: false, portion: 1, assumption: '', input: '' });
+    const checks = [{ ref: 1, reason: '', items: names.map((name) => ({ name, grams: 100 })) }];
+    const resolve = (raw) => ({ ...raw, kcal100: 500, protein100: 1, carbs100: 1, fat100: 1, from: 'table' });
+    const [after] = applyChecks([before], snapshot([before]), checks, resolve).updates;
+    return after.items.map(({ name, from, kcal100 }) => [name, from, kcal100]);
+  };
+  const kept = [['Nordtal Reis Basmati', 'label', 62]];
+  assert.deepEqual(answered(['Reis Basmati']), kept);
+  assert.deepEqual(answered(['Nordtal Reis Basmati, roh']), kept);
+  // Other words, or two that would fit: it is not guessed.
+  assert.deepEqual(answered(['Reis, roh']), [['Reis, roh', 'table', 500]]);
+  assert.deepEqual(answered(['Reis', 'Basmati']).map(([, from]) => from), ['table', 'table']);
+  assert.deepEqual(answered(['Reis'], ['Nordtal Reis', 'Alpen Reis']).map(([, from]) => from), ['table']);
 });

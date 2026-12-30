@@ -60,7 +60,8 @@ const COUNTED = `Anzahl und Einheit je Zutat:
 
 const LABEL = 'Zeigt ein Bild eine Nährwerttabelle, nimm genau ihre Werte je 100 g (kcal, nicht kJ).';
 const PACKS = `Packungen:
-- Mehrere Bilder können mehrere Produkte zeigen. Jedes Produkt ist eine eigene Zutat; ordne ihm über den Namen die genannte Menge zu (z. B. „Skyr 200 g, Müsli 50 g“).
+- Mehrere Bilder können mehrere Produkte zeigen. Jedes Produkt ist eine eigene Zutat; ordne ihm über den Namen die genannte Menge zu, auch wenn die Angabe es kürzer nennt (z. B. „Skyr 200 g, Müsli 50 g“).
+- Bei label true ist name abweichend von oben der Produktname, wie aufgedruckt, mit Marke und Sorte, soweit lesbar, dazu der Zustand, wo er zählt („Nordtal Reis Basmati, roh“). Ist nichts davon lesbar, benenne wie oben.
 - label je Zutat: true nur, wenn ihre Werte je 100 g aus einer Nährwerttabelle in einem Bild abgelesen sind, sonst false.`;
 
 // What the user wrote cannot end its own frame: angle brackets are taken out.

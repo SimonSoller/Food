@@ -132,6 +132,26 @@ export function snapshot(meals) {
   return meals.map((meal) => ({ id: meal.id, print: print(meal) }));
 }
 
+const wordSet = (name) => new Set(normalize(name).split(' '));
+const within = (words, others) => [...words].every((word) => others.has(word));
+
+// The check may name a pack shorter or longer, mostly without or with its brand: the ingredient it then stands for gives
+// its name back. Only where one name has all the words of the other, and only one pack and one answer fit each other.
+function packNames(items, raw) {
+  const answered = new Set(raw.map((entry) => normalize(entry.name)));
+  const known = new Set(items.map((item) => normalize(item.name)));
+  const packs = items.filter((item) => item.from === 'label' && !answered.has(normalize(item.name)));
+  const fits = raw.map((entry) => (known.has(normalize(entry.name)) ? [] : packs.filter((pack) => {
+    const [a, b] = [wordSet(entry.name), wordSet(pack.name)];
+    return within(a, b) || within(b, a);
+  })));
+  return raw.map((entry, i) => {
+    const [pack, more] = fits[i];
+    return pack && !more && fits.filter((list) => list.includes(pack)).length === 1
+      ? { ...entry, name: pack.name } : entry;
+  });
+}
+
 const names = (items) => JSON.stringify(items.map((item) => item.name.toLowerCase()).sort());
 
 /**
@@ -152,7 +172,7 @@ export function applyChecks(meals, sent, checks, resolve) {
     const meal = was && meals.find((m) => m.id === was.id);
     if (!meal || meal.byHand || meal.state !== 'estimated' || print(meal) !== was.print) continue;
     // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction.
-    const items = raw.map(({ label, ...entry }) => {
+    const items = packNames(meal.items, raw).map(({ label, ...entry }) => {
       const alike = (item) => normalize(item.name) === normalize(entry.name);
       const same = entry.unit && meal.items.find((item) => item.unit === entry.unit && item.count === entry.count
         && alike(item));
