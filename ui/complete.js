@@ -96,7 +96,7 @@ function leftSheet(app, days) {
       // For a history that waits all at once. The sheet closes, so that „Rückgängig“ can be reached.
       days.filter((day) => now.get(day)?.looks && now.get(day).answer === undefined).length >= ALL_FROM
         && h('button', {
-          type: 'button', class: 'btn quiet', 'data-key': 'all',
+          type: 'button', class: 'btn quiet add', 'data-key': 'all',
           onclick: () => { sheet.close(); answerAll(app, days); },
         }, 'Alle: alles eingetragen'),
       ...days.map((day) => {

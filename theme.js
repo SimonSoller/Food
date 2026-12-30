@@ -22,7 +22,12 @@
 
   function apply() {
     const look = chosen.look !== 'auto' ? chosen.look : system.matches ? 'light' : 'dark';
-    Object.assign(document.documentElement.dataset, { look, color: chosen.color });
+    const root = document.documentElement;
+    // No colour transitions: all of the page has to change together.
+    root.dataset.switching = '';
+    Object.assign(root.dataset, { look, color: chosen.color });
+    void root.offsetHeight; // the new colours count before transitions are back
+    delete root.dataset.switching;
     meta('theme-color', BACKGROUND[look]);
     meta('color-scheme', look);
     // „black-translucent“ always draws white text over the page, unreadable on a light one.

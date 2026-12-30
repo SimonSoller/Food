@@ -75,7 +75,8 @@ export function renderPrepared(app, entry, up) {
       // What empties the stock leads back.
       stockActions(app, entry, () => leaveIfGone(app, id))),
     group('amount', 'Aufgehoben', [
-      fieldRow('Portionen übrig', '\u00a0', {
+      // The room for a unit only beside the weights, which have one.
+      fieldRow('Portionen übrig', potNow(entry) === null && !weighing.has(id) ? '' : '\u00a0', {
         inputmode: 'decimal', // Eighths have three places: none is rounded away.
         value: String(Math.round(entry.left * 1000) / 1000).replace('.', ','),
         oninput: (e) => {
