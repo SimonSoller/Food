@@ -150,7 +150,7 @@ onBoth('an answer that comes after „Liste leeren“ or „Alles löschen“ br
       name: 'k.svg', mimeType: 'image/svg+xml',
       buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'),
     });
-    await page.getByText('Bilder werden gelesen …').waitFor();
+    await page.getByText('Wird gelesen …').waitFor();
     await app.button('Liste leeren').click();
     gate.open();
     await app.settle();

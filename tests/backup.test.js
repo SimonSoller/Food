@@ -182,3 +182,15 @@ test('writing never produces a file that cannot be read', () => {
   input.meals[0].items[0].grams = NaN;
   assert.ok(readBackup(JSON.stringify(makeBackup(input, now))).data);
 });
+
+test('a waiting voice meal without text is kept like a photo without text, and no recording gets in', () => {
+  const input = data();
+  input.meals = [
+    meal({ id: 'a', source: 'voice', input: '', state: 'waiting', photo: 'x', items: [] }),
+    meal({ id: 'b', source: 'voice', input: 'mit Soße', state: 'waiting', photo: 'y', items: [], audio: 'UklG' }),
+  ];
+  const written = makeBackup({ ...input, photos: [{ id: 'x', audio: 'UklG' }] }, now);
+  assert.deepEqual(written.meals.map((m) => [m.state, m.source, m.photo]),
+    [['estimated', 'voice', null], ['waiting', 'voice', null]]);
+  assert.doesNotMatch(JSON.stringify(written), /UklG/);
+});

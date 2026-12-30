@@ -14,10 +14,13 @@
  *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
  */
 
+/** @typedef {{ id: string, at: number, images: string[], audio?: string }} Photo pictures (base64 JPEG) and, from
+ *   „Sprechen“, a recording (base64 WAV) that wait to be read; a meal or the fridge job names it in `photo` */
+
 /**
  * @typedef {{ tries: number, at: number, error: string | null, redo?: boolean, photo?: string, removed?: string[],
  *   slot?: 'breakfast' | 'lunch' | 'dinner', prep?: boolean }} Job `photo`, `removed`: reading the fridge (the stored
- *   pictures, what was taken out meanwhile); `slot`, `prep`: new ideas
+ *   pictures and recording, what was taken out meanwhile); `slot`, `prep`: new ideas
  */
 
 /** @typedef {{ kind: 'check' | 'ideas', at: number, snapshot?: { id: string, print: string }[],

@@ -1,4 +1,4 @@
-// Adding a meal: the field with camera and send button, favorites, „nochmal wie …“ and entering by hand. Used for
+// Adding a meal: the field with camera, „Sprechen“ and send button, favorites, „nochmal wie …“ and entering by hand. Used for
 // today and, with a day, for forgotten meals.
 import { putRecord } from '../db.js';
 import { dayKey, favorites, isoLocal, newId, repeat, repeatables } from '../days.js';
@@ -9,10 +9,12 @@ import { canAsk, pump } from './estimate.js';
 import { manualSheet } from './manual.js';
 import { amounts, growing } from './parts.js';
 import { MAX_PICTURES, pickPictures, shrink } from './photos.js';
+import { micButton, record, voiceRow } from './voice.js';
 
 /** @typedef {import('../types.js').App} App */
 
 const MAX_INPUT = 2000;
+const NO_AI = 'Sprechen geht mit KI. Einschalten kannst du sie in den Einstellungen.';
 // What is typed and not sent yet survives renders and changing tabs.
 const drafts = new Map();
 
@@ -88,6 +90,26 @@ async function addPictures(app, day, files, field) {
   else openByHand(app, day, meal);
 }
 
+// Like a photo: in the list at once, and estimated by the quick queue.
+function addRecording(app, day, owner, audio) {
+  // It cannot be kept as a meal to be filled in by hand.
+  if (!canAsk(app.state)) {
+    toast(NO_AI);
+    return;
+  }
+  const text = (drafts.get(day) ?? '').trim();
+  drafts.delete(day);
+  const field = document.querySelector(`textarea[data-voice="${owner}"]`);
+  if (field) {
+    field.value = '';
+    field.parentNode.setAttribute('data-text', ' ');
+  }
+  const photo = newId('p');
+  app.write(putRecord('photos', { id: photo, at: Date.now(), images: [], audio }));
+  app.saveMeal(newMeal(day, { source: 'voice', input: text, name: text || 'Aufnahme', state: 'waiting', photo }));
+  pump();
+}
+
 function addAgain(app, day, earlier) {
   const meal = { ...repeat(earlier, new Date()), at: moment(day) };
   app.saveMeal(meal);
@@ -127,6 +149,12 @@ const icon = (path) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true',
 export function composer(app, day) {
   const field = (e) => e.currentTarget.closest('.composer').querySelector('textarea');
   const chip = (label, onclick) => h('button', { type: 'button', class: 'btn chip', onclick }, label);
+  const screen = `${app.state.tab}:${app.state.detail ?? ''}`;
+  const speak = () => {
+    if (!canAsk(app.state)) toast(NO_AI);
+    else record(screen, (audio) => addRecording(app, day, screen, audio));
+  };
+  const mic = micButton(speak);
   return h('section', { class: 'composer', 'data-key': 'composer', 'aria-label': 'Eintragen' },
     h('div', { class: 'card' },
       growing({
@@ -135,6 +163,7 @@ export function composer(app, day) {
         placeholder: 'Was hast du gegessen?',
         maxlength: String(MAX_INPUT),
         enterkeyhint: 'send',
+        'data-voice': screen,
         oninput: (e) => drafts.set(day, e.target.value),
         onkeydown: (e) => {
           if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
@@ -142,7 +171,7 @@ export function composer(app, day) {
           addText(app, day, e.currentTarget);
         },
       }),
-      h('div', { class: 'composer-actions' },
+      voiceRow(screen) ?? h('div', { class: mic ? 'composer-actions spoken' : 'composer-actions', 'data-key': 'actions' },
         h('button', {
           type: 'button', class: 'btn with-icon',
           onclick: (e) => {
@@ -150,6 +179,7 @@ export function composer(app, day) {
             pickPictures((files) => addPictures(app, day, files, text));
           },
         }, icon(CAMERA), 'Foto'),
+        mic,
         h('button', { type: 'button', class: 'btn primary', onclick: (e) => addText(app, day, field(e)) }, 'Eintragen'))),
     h('div', { class: 'chips' },
       chip('Favoriten', () => chooseEarlier(app, day, 'Favoriten', favorites,

@@ -71,9 +71,12 @@ async function startServer() {
 }
 
 let shared = null; // one browser per test file
+const extra = [];
+/** For a file that records: a microphone that beeps, allowed without a question. Call it before the first test. */
+export const fakeMicrophone = () => extra.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream');
 // Nothing but the test server resolves: no test can reach the real Google, whatever a route misses.
 const browser = () => (shared ||= playwright.chromium.launch({
-  args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', ...extra],
 }));
 if (playwright) after(async () => { if (shared) await (await shared).close(); });
 

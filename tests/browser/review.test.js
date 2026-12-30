@@ -49,7 +49,7 @@ onBoth('a second fridge photo takes the waiting one along', { ai: true, clock: N
   const waiting = async () => (await app.db('getAll', 'photos')).map((record) => record.images.length);
   await app.context.setOffline(true);
   await photos(1);
-  await page.getByText('Die Bilder warten auf Netz.').waitFor();
+  await page.getByText('Wartet auf Netz.').waitFor();
   await photos(2);
   await until(async () => String(await waiting()) === '3', 'three pictures in one record');
   await photos(2);

@@ -245,3 +245,20 @@ test('a key that no header takes is refused before any request', async () => {
     assert.equal(calls.length, 0);
   }
 });
+
+test('generate: a recording goes after the pictures as WAV, and is waited for longer', async (t) => {
+  const { calls, fetch } = google(answered);
+  await generate('test-key', { ...task, images: ['AAAA'], audio: 'UklG' }, { fetch });
+  assert.deepEqual(calls[0].body.contents[0].parts.slice(1), [
+    { inlineData: { mimeType: 'image/jpeg', data: 'AAAA' } }, { inlineData: { mimeType: 'audio/wav', data: 'UklG' } },
+  ]);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let over = false;
+  const waiting = generate('test-key', { ...task, audio: 'UklG' }, { fetch: google(hang).fetch })
+    .then((result) => { over = true; return result; });
+  t.mock.timers.tick(29_000);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(over, false);
+  t.mock.timers.tick(1000);
+  assert.deepEqual(await waiting, { failure: LOST, requests: 1 });
+});

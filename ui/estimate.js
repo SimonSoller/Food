@@ -8,7 +8,9 @@ import { addItems, fridgeDay, fridgeItems } from '../fridge.js';
 import { generate, GeminiError } from '../gemini.js';
 import { ownValues, resolveItem, sums } from '../nutrition.js';
 import { allowed, count, current, exhaust, MODELS, nextReset, uncount } from '../quota.js';
-import { dishesTask, fridgeTask, mealTask, readDishes, readFridge, readMeal, readSteps, stepsTask } from '../tasks.js';
+import {
+  dishesTask, fridgeTask, joinSaid, mealTask, readDishes, readFridge, readMeal, readSteps, stepsTask,
+} from '../tasks.js';
 import { showError, toast } from './dom.js';
 import { context } from './fit.js';
 import { whole } from './number.js';
@@ -86,7 +88,7 @@ function queue(key, fields) {
   pump();
 }
 
-/** Has the pictures stored under `photo` read; `removed`: what was taken out of the list and stays out. */
+/** Has the pictures and the recording stored under `photo` read; `removed`: what was taken out of the list and stays out. */
 export const askFridge = (photo, removed = []) => queue('fridge', { photo, removed });
 
 /** New dishes for this slot, also „Nochmal versuchen“. @param {import('./fit.js').Mode} mode */
@@ -220,18 +222,20 @@ async function request(task, own) {
 }
 
 async function ask(sent, own) {
-  const images = sent.photo ? (await getRecord('photos', sent.photo))?.images ?? [] : [];
+  const record = sent.photo ? await getRecord('photos', sent.photo) : null;
+  const images = record?.images ?? [];
+  const audio = record?.audio ?? null;
   if (running !== own) return;
   const meal = app.state.meals.find((m) => m.id === sent.id);
   if (meal !== sent) return; // changed meanwhile: look again
-  // A picture that is gone leaves nothing to ask about.
-  if (!images.length && !sent.input.trim()) {
+  // A picture or recording that is gone leaves nothing to ask about.
+  if (!images.length && !audio && !sent.input.trim()) {
     setJob(sent.id, null);
     app.saveMeal({ ...sent, state: 'estimated' });
     return;
   }
-  const result = await request(mealTask({ text: sent.input, images }), own);
-  if (result) apply(sent, result);
+  const result = await request(mealTask({ text: sent.input, images, audio }), own);
+  if (result) apply(sent, result, !!audio);
 }
 
 const notEaten = () => [...app.state.profile.dislikes, ...app.state.profile.intolerances];
@@ -259,13 +263,13 @@ async function askForSteps(sent, own) {
 
 async function askForFound(own) {
   const { photo } = app.state.jobs.fridge;
-  const images = (await getRecord('photos', photo))?.images ?? [];
+  const { images = [], audio = null } = (await getRecord('photos', photo)) ?? {};
   if (running !== own) return;
-  if (!images.length) {
+  if (!images.length && !audio) {
     setJob('fridge', null);
     return;
   }
-  const result = await request(fridgeTask({ images }), own);
+  const result = await request(fridgeTask({ images, audio }), own);
   const job = app.state.jobs.fridge;
   // Dropped or replaced by other pictures meanwhile.
   if (!result || job?.photo !== photo) return;
@@ -274,11 +278,11 @@ async function askForFound(own) {
     setJob('fridge', failed(job, result.failure?.kind ?? 'busy'));
     return;
   }
-  // The pictures are not kept after the answer.
+  // Pictures and recording are not kept after the answer.
   forget(app, job);
   setJob('fridge', null);
   if (!found.length) {
-    toast('Darauf habe ich keine Lebensmittel erkannt.');
+    toast(`${audio ? 'Darin' : 'Darauf'} habe ich keine Lebensmittel erkannt.`);
     return;
   }
   const now = new Date();
@@ -324,7 +328,7 @@ async function askForIdeas(own) {
   else toast('Darunter war nichts Neues, das passt.');
 }
 
-function apply(sent, { value, failure }) {
+function apply(sent, { value, failure }, heard) {
   const meal = app.state.meals.find((m) => m.id === sent.id);
   const job = app.state.jobs[sent.id];
   // Deleted, dropped or changed meanwhile: the answer is not wanted.
@@ -349,7 +353,13 @@ function apply(sent, { value, failure }) {
   const renamed = meal.name !== sent.name || !!sent.named;
   const { exact, review, ...rest } = meal;
   const name = renamed || sent.byHand ? meal.name : answer.name;
-  app.saveMeal({ ...rest, name, items, assumption: answer.assumption, state: 'estimated', byHand: renamed });
+  const next = { ...rest, name, items, assumption: answer.assumption, state: 'estimated', byHand: renamed };
+  // From here on a spoken meal is like a typed one; the recording is not kept.
+  if (heard) {
+    Object.assign(next, { input: joinSaid(meal.input, answer.said), photo: null });
+    app.write(deleteRecord('photos', meal.photo));
+  }
+  app.saveMeal(next);
   app.announce(`${name}: ${whole(sums(items, meal.portion).kcal)} kcal`);
 }
 

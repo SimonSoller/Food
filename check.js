@@ -18,7 +18,7 @@ const UNCHECKABLE = ['hand', 'prepared'];
 /** Whether this meal is an estimate that a check could still improve. */
 export function needsCheck(meal, now) {
   return meal.state === 'estimated' && !meal.byHand && !meal.exact && !UNCHECKABLE.includes(meal.source)
-    && (meal.items.length > 0 || !!meal.photo) && now - Date.parse(meal.at) <= MAX_AGE_MS;
+    && (meal.items.length > 0 || (!!meal.photo && meal.source !== 'voice')) && now - Date.parse(meal.at) <= MAX_AGE_MS;
 }
 
 /**

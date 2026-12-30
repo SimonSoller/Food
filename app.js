@@ -27,6 +27,7 @@ import { renderSuggestion } from './ui/suggestion.js';
 import { renderDay, renderHistory } from './ui/history.js';
 import { renderSettings } from './ui/settings.js';
 import { renderPrepared } from './ui/prepared.js';
+import { cancelVoice, listening, startVoice, voiceOnScreen } from './ui/voice.js';
 import { keepAwake } from './ui/wake.js';
 
 /** @typedef {import('./types.js').App} App */
@@ -243,6 +244,7 @@ const replaced = (list, record) => (list.some((entry) => entry.id === record.id)
 async function replace(records, values, next) {
   dropEstimates();
   dropBackground();
+  cancelVoice();
   // When something was last asked stays, like the count of requests, and what Google said of its models.
   const { checks, lastIdeas, gone } = state.background;
   const background = { ...idle(), checks, lastIdeas, gone };
@@ -269,11 +271,12 @@ const app = {
 
   render() {
     if (state.tab !== 'ideas') leaveIdeas();
+    voiceOnScreen(`${state.tab}:${state.detail ?? ''}`);
     const screen = screenOf(state);
     const scope = `${state.tab}:${state.detail ?? ''}`;
     for (const node of screen) node.dataset.key = `${scope}:${node.dataset.key}`;
     patch(main, screen);
-    keepAwake(!!shown(state)?.cook);
+    keepAwake(!!shown(state)?.cook || listening());
     document.getElementById('tabs').dataset.tab = state.tab; // where style.css puts the marker
     for (const tab of document.querySelectorAll('#tabs button')) {
       if (tab.dataset.tab === state.tab) tab.setAttribute('aria-current', 'page');
@@ -442,6 +445,7 @@ const app = {
       app.put('background', { ...state.background, gone: [], tried: [] });
     }
     if (before.on && !ai.on) {
+      cancelVoice();
       dropJob(app, 'fridge');
       dropEstimates();
       app.put('jobs', {});
@@ -558,6 +562,7 @@ async function start() {
   document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
   nav.start();
   window.addEventListener('popstate', (e) => nav.pop(e.state));
+  startVoice(() => app.render());
   app.render();
   await removeOldPictures();
   startEstimates(app);

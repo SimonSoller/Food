@@ -51,7 +51,8 @@ Pure modules (no DOM, no storage; tested):
 - `quota.js` requests per day; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
 - `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
-- `upkeep.js` reminder of a backup, old pictures
+- `upkeep.js` reminder of a backup, old pictures and recordings
+- `wav.js` a recording as 16 kHz WAV, silence and length
 - `sync.js` what another open tab has stored, taken over into the state
 
 Rest:
@@ -68,7 +69,7 @@ Rest:
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
-  (shrinking, file picker), `wake` (screen stays on), `backup`, `share`, `number`, `chips` (lists of words), `fit` (the portion of a
+  (shrinking, file picker), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`, `chips` (lists of words), `fit` (the portion of a
   suggestion)
 
 Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
@@ -96,6 +97,9 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - The AI never adds up: the app computes every sum from the ingredients.
 - A dish from the AI is checked with `excluded()` before it is stored or shown (`newIdeas`), and suggestions are checked
   again on every render, so that a changed intolerance counts at once.
+- The microphone is asked for directly inside the tap, and every way out of a recording stops its tracks. A recording
+  lives in the `photos` store under `meal.photo` (`images: []`, `audio`), is deleted once a meal has taken the answer
+  over, and never goes into a backup or a background request.
 - There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second.
 - Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
 - What the user changed by hand always wins over the AI. `byHand` stays while a new estimate is pending; `named` marks

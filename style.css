@@ -414,6 +414,19 @@ a { color: var(--accent); }
 .composer .card { padding: 12px; }
 .composer-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .composer-actions .primary { min-width: 8.5rem; }
+/* With „Sprechen“ there are three: they wrap where the screen is narrow or the text large, and „Eintragen“ fills. */
+.composer-actions.spoken { flex-wrap: wrap; gap: 6px; }
+.composer-actions.spoken .btn { padding-inline: 10px; font-size: .9375rem; }
+.composer-actions.spoken .with-icon { flex: 1 0 auto; justify-content: center; gap: 6px; }
+.composer-actions.spoken .primary { flex: 1 0 auto; min-width: 6.75rem; font-size: 1.0625rem; }
+.voice { margin-top: 8px; }
+.voice .voice-state { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 2.75rem; margin: 0; padding: 0 6px; }
+.voice-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+.voice-dot.live { background: var(--accent); animation: voice-pulse 1.6s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { transform: scale(.55); opacity: .5; } }
+.voice-time { color: var(--muted); }
+.voice-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.voice-actions .primary { min-width: 8.5rem; }
 .with-icon { display: inline-flex; align-items: center; gap: 8px; }
 .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }

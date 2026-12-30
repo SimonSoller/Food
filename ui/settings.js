@@ -93,7 +93,7 @@ function aiGroup(app) {
     on && outside(KEY_PAGE, 'Schlüssel bei Google holen', { class: 'nav-row action', 'data-key': 'page' }),
   ];
   const notes = on ? [
-    'An Google gehen dein Text, deine Fotos von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name und kein Gewicht. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
+    'An Google gehen dein Text, deine Fotos und Sprachaufnahmen von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name und kein Gewicht. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
     'Später prüft ein großes Modell die Schätzungen nach: Dafür gehen Text, Zutaten und Fotos der Mahlzeiten noch einmal an Google. Neue Ideen holt die App auch von selbst, mit deinem kurzen Profil. Solche Anfragen speichert Google bis zu einem Tag.',
     'Der Schlüssel bleibt auf diesem Gerät und kommt in keine Sicherung. Fotografiere keine Personen.',
     `Heute verbraucht: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen.`,
@@ -101,7 +101,7 @@ function aiGroup(app) {
     ...Object.entries({ helium: 'Helium', hydrogen: 'Hydrogen' })
       .filter(([kind]) => app.state.background.gone?.includes(MODELS[kind]))
       .map(([, name]) => `Das Modell ${name} gibt es bei Google nicht mehr.`),
-  ] : ['Eine KI von Google schätzt aus Text oder Foto, was du gegessen hast. Kostenlos mit eigenem Schlüssel. Ohne sie trägst du von Hand ein.'];
+  ] : ['Eine KI von Google schätzt aus Text, Foto oder Sprache, was du gegessen hast. Kostenlos mit eigenem Schlüssel. Ohne sie trägst du von Hand ein.'];
   return group('ai', 'KI', rows, ...notes);
 }
 
@@ -142,7 +142,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-
 async function deleteAll(app) {
   const yes = await dialog({
     title: 'Alles löschen?',
-    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, dein Tagesziel, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, Aufnahmen, dein Tagesziel, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
     ok: 'Alles löschen',
     danger: true,
   });
@@ -176,7 +176,7 @@ export function renderSettings(app) {
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat, dein Ziel und das Essensprofil, keine Fotos und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat, dein Ziel und das Essensprofil, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
     group('delete', null, row('Alles löschen', () => deleteAll(app), { danger: true })),
     h('div', { class: 'muted group-note', 'data-key': 'note' },
       h('p', null, 'Alle Werte sind Schätzungen und keine medizinische Beratung. Alle Daten liegen nur auf diesem Gerät.'),

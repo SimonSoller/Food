@@ -144,8 +144,8 @@ const mealRecord = record({
 
 const meal = (value, path, fail) => {
   const clean = mealRecord(value, path, fail);
-  // Without its picture a photo alone can never be estimated.
-  if (clean.state === 'waiting' && clean.source === 'photo' && !clean.input.trim()) return { ...clean, state: 'estimated', items: [] };
+  // Without its picture or recording, which are not in a backup, it alone can never be estimated.
+  if (clean.state === 'waiting' && ['photo', 'voice'].includes(clean.source) && !clean.input.trim()) return { ...clean, state: 'estimated', items: [] };
   return clean;
 };
 
@@ -205,7 +205,7 @@ export function cleanProfile(raw) {
   return profileRecord(isRecord(raw) ? raw : {}, '', ignore);
 }
 
-/** What goes into the backup file: never photos, the key, jobs or the counter. */
+/** What goes into the backup file: never photos, recordings, the key, jobs or the counter. */
 export function makeBackup({ meals, dishes, prepared, profile }, now) {
   return {
     app: APP,

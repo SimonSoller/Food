@@ -14,6 +14,8 @@ import { whole } from './number.js';
 import { chevron, group, growing, row, segmented, switchRow } from './parts.js';
 import { MAX_PICTURES, pickPictures, shrink } from './photos.js';
 import { leftText } from './stock.js';
+import { micButton, record, voiceRow } from './voice.js';
+import { joinWav } from '../wav.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -55,29 +57,43 @@ function typed(app, field) {
   else field.focus();
 }
 
+// Pictures and a recording that still wait to be read go along with the new ones, in one record.
+async function read(app, added, spoken = null) {
+  const waiting = app.state.jobs.fridge;
+  const earlier = waiting ? await getRecord('photos', waiting.photo).catch(() => null) : null;
+  // Read meanwhile: nothing of it is left to send.
+  const job = app.state.jobs.fridge;
+  const still = job && job.photo === waiting?.photo ? earlier : null;
+  const images = [...(still?.images ?? []), ...added];
+  const audio = joinWav(still?.audio, spoken);
+  if (images.length > MAX_PICTURES) toast(`Es passen nur ${MAX_PICTURES} Bilder zusammen. Die letzten fehlen.`);
+  dropJob(app, 'fridge');
+  const photo = newId('f');
+  // Kept until the answer is there, so that it survives closing the app.
+  await app.write(putRecord('photos', {
+    id: photo, at: Date.now(), images: images.slice(0, MAX_PICTURES), ...(audio && { audio }),
+  }));
+  askFridge(photo, job?.removed);
+}
+
+function spoken(app, audio) {
+  if (!canAsk(app.state)) return;
+  const field = document.querySelector('textarea[data-voice="ideas:"]');
+  if (field?.value.trim()) typed(app, field);
+  read(app, [], audio);
+}
+
 async function pictures(app, files, field) {
   const shrunk = await Promise.all(files.slice(0, MAX_PICTURES).map((file) => shrink(file).catch(() => null)));
-  let images = shrunk.filter(Boolean);
+  const images = shrunk.filter(Boolean);
   if (!images.length) {
     toast('Das Bild konnte nicht gelesen werden.');
     return;
   }
   if (field.isConnected && field.value.trim()) typed(app, field);
   if (!canAsk(app.state)) return;
-  // Pictures that still wait to be read go along with the new ones.
-  const waiting = app.state.jobs.fridge;
-  const earlier = waiting ? (await getRecord('photos', waiting.photo).catch(() => null))?.images ?? [] : [];
-  // Read meanwhile: nothing of them is left to send.
-  const job = app.state.jobs.fridge;
-  if (job && job.photo === waiting?.photo) images = [...earlier, ...images];
-  if (files.length > MAX_PICTURES || images.length > MAX_PICTURES) {
-    toast(`Es passen nur ${MAX_PICTURES} Bilder zusammen. Die letzten fehlen.`);
-  }
-  dropJob(app, 'fridge');
-  const photo = newId('f');
-  // Kept until the answer is there, so that it survives closing the app.
-  await app.write(putRecord('photos', { id: photo, at: Date.now(), images: images.slice(0, MAX_PICTURES) }));
-  askFridge(photo, job?.removed);
+  if (files.length > MAX_PICTURES) toast(`Es passen nur ${MAX_PICTURES} Bilder zusammen. Die letzten fehlen.`);
+  await read(app, images);
 }
 
 const icon = (path, kind = '') => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: `icon ${kind}` },
@@ -86,17 +102,17 @@ const CAMERA = 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0
 const CLOCK = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2';
 const THUMB = 'M3.5 10.5H7v9.5H3.5zM7 11l4-7.5c1.6 0 2.6 1.200 2.3 2.800L12.700 9.5H18.500c1.300 0 2.200 1.100 2 2.400l-1.200 6.300c-.2 1.100-1.100 1.800-2.200 1.800H7';
 
-// What became of reading the pictures.
+// What became of reading the pictures and the recording.
 function reading(app) {
   const phase = jobStatus(app, 'fridge');
   if (!phase) return null;
   const texts = {
-    estimating: 'Bilder werden gelesen …',
+    estimating: 'Wird gelesen …',
     retry: 'Google hat nicht geantwortet. Gleich geht es von selbst weiter.',
-    offline: 'Die Bilder warten auf Netz.',
-    quota: `Heute sind keine Anfragen mehr frei. Ab ${resetTime()} werden die Bilder gelesen.`,
+    offline: 'Wartet auf Netz.',
+    quota: `Heute sind keine Anfragen mehr frei. Ab ${resetTime()} wird gelesen, was du geschickt hast.`,
     blocked: app.state.aiError?.message,
-    failed: 'Die Bilder konnten nicht gelesen werden.',
+    failed: 'Das Lesen hat nicht geklappt.',
   };
   return h('div', { class: 'card notice', 'data-key': 'reading' },
     h('p', { role: 'status' }, texts[phase]),
@@ -110,11 +126,12 @@ function fridge(app) {
   const list = items(app);
   const busy = jobStatus(app, 'fridge') === 'estimating';
   const field = (e) => e.currentTarget.closest('.composer').querySelector('textarea');
+  const mic = canAsk(app.state) && micButton(() => record('ideas:', (audio) => spoken(app, audio)), busy);
   return h('section', { class: 'composer', 'data-key': 'fridge', 'aria-label': 'Was ist da?' },
     h('div', { class: 'card', 'data-key': 'field' },
       growing({
         value: draft, 'aria-label': 'Was ist da?', placeholder: 'Was ist da? z. B. Eier, Feta', maxlength: String(MAX_INPUT),
-        enterkeyhint: 'done',
+        enterkeyhint: 'done', 'data-voice': 'ideas:',
         oninput: (e) => { draft = e.target.value; },
         onkeydown: (e) => {
           if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
@@ -122,7 +139,7 @@ function fridge(app) {
           typed(app, e.currentTarget);
         },
       }),
-      h('div', { class: 'composer-actions' },
+      voiceRow('ideas:') ?? h('div', { class: mic ? 'composer-actions spoken' : 'composer-actions', 'data-key': 'actions' },
         canAsk(app.state) ? h('button', {
           type: 'button', class: 'btn with-icon', disabled: busy,
           onclick: (e) => {
@@ -130,6 +147,7 @@ function fridge(app) {
             pickPictures((files) => pictures(app, files, text));
           },
         }, icon(CAMERA), 'Foto') : h('span'),
+        mic,
         h('button', { type: 'button', class: 'btn primary', onclick: (e) => typed(app, field(e)) }, 'Dazu'))),
     !canAsk(app.state) && h('p', { class: 'muted hint', 'data-key': 'no-ai' },
       'Ohne KI tippst du ein, was da ist. Fotos und neue Ideen gibt es mit KI (Einstellungen).'),
