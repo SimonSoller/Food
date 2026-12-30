@@ -13,6 +13,7 @@ import { reviewCard } from './review.js';
 import { stockCards } from './stock.js';
 import { eaten } from './summary.js';
 import { updateOffer } from './update.js';
+import { usualGroup } from './usual.js';
 import { weightRow } from './weight.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -76,6 +77,8 @@ export function renderToday(app) {
     productCard(app),
     eaten(app, meals, weightRow(app)),
     composer(app, null),
+    // Below the field: it never pushes that down.
+    usualGroup(app),
     trouble(app, app.state.meals.filter((meal) => meal.state === 'waiting')),
     meals.length > 0 && group('meals', null, meals.map((meal) => mealRow(app, meal, open))),
     reminder(app),
