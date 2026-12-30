@@ -161,7 +161,7 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 - Die Schwester-App benutzt nie Flash-Lite (für ihre Texte zu schwach). Hier ist es Absicht: Es geht um Tempo, und die App rechnet nach.
 
 ### Kontingent
-20 Anfragen je Modell und Tag (für Helium bestätigt; Flash-Lite noch zu prüfen, Kapitel 14). Neustart um Mitternacht Pazifikzeit, in Mitteleuropa meist 9 Uhr. Wer also vor 9 Uhr fragt, verbraucht noch vom Vortag. Es zählt je Google-Projekt, also zusammen mit anderen eigenen Programmen mit demselben Google-Projekt. Auch Fehlversuche zählen.
+20 Anfragen je Modell und Tag (bestätigt). Neustart um Mitternacht Pazifikzeit, in Mitteleuropa meist 9 Uhr. Wer also vor 9 Uhr fragt, verbraucht noch vom Vortag. Es zählt je Google-Projekt, also zusammen mit anderen eigenen Programmen mit demselben Google-Projekt. Auch Fehlversuche zählen.
 
 **Feste Grenzen, auf dem Gerät mitgezählt:** höchstens 12 Helium, 12 Hydrogen und 18 Flash-Lite am Tag. Höchstens 3 Versuche je Hintergrund-Aufgabe, über beide Modelle zusammen.
 
@@ -330,7 +330,6 @@ Erwarteter Bereich in kcal, aus üblichen Werten pro 100 g; weit, wo der Text di
 ## 14. Noch zu prüfen
 | Was | Wer | Vor |
 |---|---|---|
-| Kontingent von Flash-Lite in Google AI Studio nachsehen | du | Stufe 0 |
 | Aufnahmeknopf am iPhone testen | du | Stufe 5 |
 | Open Food Facts aus dem Browser abfragen | Agent | Stufe 5 |
 
