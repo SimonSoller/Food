@@ -103,7 +103,7 @@ onBoth('a dish step removed from under a focused field is not overwritten', asyn
   const dish = { id: 'd1', name: 'Testtopf', minutes: 10, reheats: false, items: [], steps: ['Eins', 'Zwei'], origin: 'own' };
   await app.db('putRecord', 'dishes', dish);
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Meine Gerichte').click();
   await app.settle();
   await page.getByRole('button', { name: /^Testtopf/ }).click();

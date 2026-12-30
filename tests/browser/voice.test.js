@@ -48,7 +48,7 @@ onBoth('cancelled, too short, or without the AI: nothing is kept or sent', { ai:
   await app.db('putValue', 'ai', { on: false, key: '' });
   await app.reload();
   await app.button('Sprechen').click();
-  await page.getByText('Sprechen geht mit KI. Einschalten kannst du sie in den Einstellungen.').waitFor();
+  await page.getByText('Sprechen geht mit KI. Einschalten kannst du sie unter „Mehr“.').waitFor();
   assert.equal(await page.evaluate(() => window.__streams.length), 0);
   assert.deepEqual(await stored(app, 'meals'), []);
 });

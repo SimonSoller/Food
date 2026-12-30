@@ -1,4 +1,4 @@
-// The „Einstellungen“ tab: AI and key, daily goal, look, backup, deleting, notes and version.
+// The „Mehr“ tab: the settings: AI and key, daily goal, look, backup, deleting, notes and version.
 import { checkKey, isKey } from '../gemini.js';
 import { BODY_NAMES, goalOf, SEX, UNDER_HINT } from '../goal.js';
 import { current, LIMITS, MODELS } from '../quota.js';
@@ -257,7 +257,7 @@ async function deleteAll(app) {
 export function renderSettings(app) {
   const { lastBackup } = app.state;
   return [
-    h('h1', { 'data-key': 'title' }, 'Einstellungen'),
+    h('h1', { 'data-key': 'title' }, 'Mehr'),
     updateOffer(app),
     aiGroup(app),
     goalGroup(app),

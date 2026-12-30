@@ -22,12 +22,12 @@ async function openShort(app) {
   await app.db('putValue', 'intro', 'done');
   await app.db('putValue', 'fridge', { day: '2027-01-05', items: [{ name: 'Zaubergemüse' }] });
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
 }
 
 onBoth('the first visit asks two things, can be left, and can be repeated', { clock: NOON }, async (app) => {
   const { page } = app;
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   await app.unfold('Was verträgst du nicht\\?');
   await page.getByText('Bei einer echten Allergie schau selbst auf die Packung.').waitFor();
   await app.button('Fisch').click();
@@ -35,7 +35,7 @@ onBoth('the first visit asks two things, can be left, and can be repeated', { cl
   await app.button('Dazu').click();
   await app.button('Weiter').click();
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.equal(await app.button('Nudeln mit Thunfisch und Tomatensoße').count(), 0);
   await app.button('Chili con Carne').click();
   await app.button('Fertig').click();
@@ -44,10 +44,10 @@ onBoth('the first visit asks two things, can be left, and can be repeated', { cl
   assert.deepEqual(profile.intolerances, ['Fisch', 'Rosinen']);
   assert.equal(profile.dishes['starter-chili'].rating, 1);
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.equal(await cards(app).count(), 3);
 
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Essensprofil').click();
   await app.settle();
   await app.unfold('Unverträglichkeiten');
@@ -89,13 +89,13 @@ onBoth('an intolerance takes effect at once, also on an open and liked dish and 
     await openShort(app);
     await fetchButton(app).click();
     await page.getByText('Neue Ideen werden geholt …').waitFor();
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await app.button('Essensprofil').click();
     await app.settle();
     await app.unfold('Unverträglichkeiten');
     await app.button('Nüsse').click();
     gate.open();
-    await app.tab('Vorschläge');
+    await app.tab('Essen');
     await card(app, 'Zauberpfanne').waitFor();
     assert.deepEqual((await stored(app)).map((d) => d.name), ['Zauberpfanne']);
 
@@ -103,19 +103,19 @@ onBoth('an intolerance takes effect at once, also on an open and liked dish and 
     await card(app, 'Zauberpfanne').locator('.suggestion-open').click();
     await app.settle();
     // The settings come back as they were left: on the profile.
-    await app.tabButton('Einstellungen').click();
+    await app.tabButton('Mehr').click();
     await app.unfold('Unverträglichkeiten');
     await page.getByRole('textbox', { name: 'Unverträglichkeiten ergänzen' }).fill('Zaubergemüse');
     await page.getByRole('region', { name: 'Unverträglichkeiten' }).getByRole('button', { name: 'Dazu' }).click();
-    await app.tabButton('Vorschläge').click();
-    await app.heading('Vorschläge').waitFor();
+    await app.tabButton('Essen').click();
+    await app.heading('Essen').waitFor();
     assert.equal(await card(app, 'Zauberpfanne').count(), 0);
   });
 
 onBoth('without AI one line says so and there is no button', { clock: NOON }, async (app) => {
   const { page } = app;
   await openShort(app);
-  await page.getByText('Fotos und neue Ideen gibt es mit KI (Einstellungen).').waitFor();
+  await page.getByText('Fotos und neue Ideen gibt es mit KI (einschalten unter „Mehr“).').waitFor();
   assert.equal(await fetchButton(app).count(), 0);
   assert.equal(await app.button('Foto').count(), 0);
   assert.equal(app.google.requests.length, 0);
@@ -128,7 +128,7 @@ onBoth('after an overload again a minute later, also after a reload', { ai: true
   await fetchButton(app).click();
   await page.getByText('Google hat nicht geantwortet. Gleich geht es von selbst weiter.').waitFor();
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.equal(google.requests.length, 1);
   await page.clock.fastForward('01:01');
   await card(app, 'Zauberpfanne').waitFor();
@@ -171,7 +171,7 @@ onBoth('an answer that comes after „Liste leeren“ or „Alles löschen“ br
     google.answers = [{ after: late.after, value: ANSWER }];
     await app.button('Rückgängig').click();
     await fetchButton(app).click();
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await app.button('Alles löschen').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Alles löschen' }).click();
     await page.getByText('Alles gelöscht').waitFor();
@@ -185,17 +185,17 @@ onBoth('the profile and pantry go into the backup and come back, the list of the
   async (app) => {
     const { page } = app;
     await openShort(app);
-    await app.tab('Einstellungen');
+    await app.tab('Mehr');
     await app.button('Vorräte').click();
     await app.settle();
     await app.button('Reis').click();
-    await app.tabButton('Einstellungen').click();
+    await app.tabButton('Mehr').click();
     await app.button('Essensprofil').click();
     await app.settle();
     await app.unfold('Mag ich nicht');
     await page.getByRole('textbox', { name: 'Mag ich nicht ergänzen' }).fill('Pilze und Oliven');
     await page.getByRole('region', { name: 'Mag ich nicht' }).getByRole('button', { name: 'Dazu' }).click();
-    await app.tabButton('Einstellungen').click();
+    await app.tabButton('Mehr').click();
     await page.getByRole('radio', { name: 'Zunehmen' }).click();
 
     const download = page.waitForEvent('download');
@@ -219,7 +219,7 @@ onBoth('nothing of the new screens is cut at 320 px', { clock: NOON }, async (ap
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const fine = async (where) => assert.deepEqual(await cutOff(page), [], where);
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   await fine('intolerances');
   await app.button('Weiter').click();
   await fine('likes');
@@ -239,7 +239,7 @@ onBoth('nothing of the new screens is cut at 320 px', { clock: NOON }, async (ap
   await app.button('Koche ich').click();
   await app.settle();
   await fine('cooking');
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await fine('settings');
   await app.button('Essensprofil').click();
   await app.settle();

@@ -14,7 +14,7 @@ import { micButton, record, voiceRow } from './voice.js';
 /** @typedef {import('../types.js').App} App */
 
 const MAX_INPUT = 2000;
-const NO_AI = 'Sprechen geht mit KI. Einschalten kannst du sie in den Einstellungen.';
+const NO_AI = 'Sprechen geht mit KI. Einschalten kannst du sie unter „Mehr“.';
 // What is typed and not sent yet survives renders and changing tabs.
 const drafts = new Map();
 
@@ -39,7 +39,7 @@ function openByHand(app, day, meal) {
   app.nav.open({ detail: detail(day, meal) });
   if (!app.state.hinted) {
     app.put('hinted', true);
-    toast('Schätzen mit KI kannst du in den Einstellungen einschalten.');
+    toast('Schätzen mit KI kannst du unter „Mehr“ einschalten.');
   }
 }
 

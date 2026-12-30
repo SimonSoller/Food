@@ -1,22 +1,20 @@
 // „Für KI teilen“: one text with a finished question and the data, for an AI the person picks. Never in it: the key,
 // pictures, recordings, ids or the year of birth.
-import { addDays, dayKey, mealsOf, monday, weekAverages } from './days.js';
+import { addDays, dayKey, mealsOf } from './days.js';
 import { DIETS } from './diet.js';
 import { BODY_CHOICES, BODY_NAMES, DIRECTION_NAMES, goalOf, SEX, SPORT, WORK } from './goal.js';
 import { sums } from './nutrition.js';
+import {
+  balance, comparison, DAYS, daytimeShares, dayTotals, energyShares, formulaOf, MINIMUM, PATTERN_DAYS, valuesOf,
+  weekdayMeans, weightChange, weightMap, daysFrom, windowOf, WINDOW,
+} from './stats.js';
 
 /** @typedef {import('./types.js').Meal} Meal */
 /** @typedef {import('./types.js').Profile} Profile */
 
-const DAYS = 91;
 const WEEKS = 13;
 const MEAL_DAYS = 28;
-const KCAL_PER_KG = 7700;
-// What the rough balance needs at least.
-// Four weeks: over less, a menstrual cycle looks like a change of weight.
-export const NEEDS = { span: 28, weights: 4, logged: 10, share: 0.6 };
 
-const DAY_MS = 86_400_000;
 const SOURCES = { photo: 'Foto', text: 'Text', voice: 'Sprache', hand: 'von Hand', prepared: 'vorgekocht' };
 
 export const aiReportFilename = (now) => `essen-fuer-ki-${dayKey(now)}.txt`;
@@ -28,9 +26,7 @@ const whole = (n) => number(Math.round(n));
 const two = (n) => String(n).padStart(2, '0');
 const date = (day) => day.split('-').reverse().join('.');
 const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const between = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 const mean = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
-
 const isLogged = (meal) => meal.state !== 'waiting' && meal.items.length > 0;
 
 function totals(meals) {
@@ -40,41 +36,6 @@ function totals(meals) {
     for (const name of Object.keys(total)) total[name] += sum[name];
   }
   return total;
-}
-
-/**
- * The daily need as the entries of the last three months suggest it: what was eaten on average, less the change of
- * the weight (the slope of a straight line through the weights). Today is not over and is no logged day.
- * @param {{ meals: Meal[], weights: { day: string, kg: number }[] }} data @param {Date} now
- * @returns {{ missing: string[] } | { from: string, to: string, days: number, total: number, weights: number,
- *   kcal: number, perWeek: number, need: number }}
- */
-export function balance({ meals, weights }, now) {
-  const today = dayKey(now);
-  const used = weights.filter(({ day }) => day >= addDays(today, 1 - DAYS) && day <= today);
-  const from = used[0]?.day;
-  const to = used.at(-1)?.day;
-  const span = used.length ? between(from, to) : 0;
-  const end = to === today ? addDays(today, -1) : to;
-  const total = used.length ? between(from, end) + 1 : 0;
-  const days = [...new Set(meals.filter(isLogged).map((meal) => dayKey(meal.at)))]
-    .filter((day) => day >= from && day <= end);
-  const missing = [
-    used.length < NEEDS.weights && `${NEEDS.weights} Gewichte (bisher ${used.length})`,
-    span < NEEDS.span && `${NEEDS.span} Tage zwischen erstem und letztem Gewicht (bisher ${span})`,
-    days.length < NEEDS.logged && `${NEEDS.logged} Tage mit Einträgen in dieser Zeit (bisher ${days.length})`,
-    days.length < NEEDS.share * total
-      && `Einträge an ${NEEDS.share * 100} % der Tage (bisher ${days.length} von ${total})`,
-  ].filter(Boolean);
-  if (missing.length) return { missing };
-  const x = used.map(({ day }) => between(from, day));
-  const [meanX, meanY] = [mean(x), mean(used.map(({ kg }) => kg))];
-  const slope = used.reduce((sum, { kg }, i) => sum + (x[i] - meanX) * (kg - meanY), 0)
-    / x.reduce((sum, value) => sum + (value - meanX) ** 2, 0);
-  const kcal = mean(days.map((day) => totals(mealsOf(meals, day)).kcal));
-  return {
-    from, to, days: days.length, total, weights: used.length, kcal, perWeek: slope * 7, need: kcal - slope * KCAL_PER_KG,
-  };
 }
 
 const TASK = 'Du bist eine erfahrene Ernährungsfachkraft. Prüfe anhand meiner Daten: Passt mein berechnetes Tagesziel '
@@ -146,45 +107,80 @@ function calculation(profile, now) {
 function weightLines(weights, today) {
   const recent = weights.filter(({ day }) => day >= addDays(today, 1 - DAYS) && day <= today);
   if (!recent.length) return ['Keine Gewichte in den letzten 3 Monaten.'];
-  const weeks = new Map();
-  for (const { day, kg } of recent) weeks.set(monday(day), [...weeks.get(monday(day)) ?? [], kg]);
+  return recent.map(({ day, kg }) => `- ${date(day)}: ${number(kg, 1)} kg`);
+}
+
+const signed = (n, digits) => `${n > 0 ? '+' : ''}${number(n, digits)}`;
+
+// The averages of „Auswertung“, one line a week, newest first; what has too few values is left out.
+function averageLines(meals, totals, weights, today) {
+  const eaten = [['kcal', 'kcal'], ['protein', 'g Eiweiß'], ['carbs', 'g Kohlenhydrate'], ['fat', 'g Fett']]
+    .map(([name, unit]) => [valuesOf(totals, name), unit]);
+  const lines = [];
+  for (let week = 0; week < WEEKS; week += 1) {
+    // Weights up to the day, food up to the day before: today is not over.
+    const day = addDays(today, -7 * week);
+    const weighed = windowOf(weights, day, 'weight');
+    const values = [
+      weighed && `Gewicht ${number(mean(weighed.map(([, kg]) => kg)), 1)} kg`,
+      ...eaten.map(([map, unit]) => {
+        const window = windowOf(map, addDays(day, -1), 'food');
+        return window && `${whole(mean(window.map(([, value]) => value)))} ${unit}`;
+      }),
+    ].filter(Boolean);
+    const logged = [...totals.keys()].filter((key) => key >= addDays(day, -7) && key < day).length;
+    if (values.length) lines.push(`- Stand ${date(day)}: ${values.join(', ')}; davor Einträge an ${logged} von 7 Tagen`);
+  }
+  const rule = `Schnitt der letzten ${WINDOW} Tage, ein Stand je Woche. Essen ab ${MINIMUM.food} eingetragenen Tagen, Gewicht ab `
+    + `${MINIMUM.weights} Werten über ${MINIMUM.weightSpan} Tage; fehlende Tage zählen nicht mit, heute zählt beim Essen nicht.`;
+  if (!lines.length) return [rule, 'Noch nicht genug Daten.'];
+  const moved = weightChange(weights, daysFrom(addDays(today, 1 - DAYS), today));
+  return [rule, ...lines, ...(moved
+    ? [`- Gewicht seit ${date(moved.from)}: ${signed(moved.delta, 1)} kg, ${signed(moved.perWeek, 2)} kg je Woche `
+      + '(erster gegen letzten Schnitt)'] : [])];
+}
+
+function balanceLines(data, profile, now) {
+  const found = balance(data, now);
+  if (found.missing) return [`Noch nicht möglich. Es braucht mindestens: ${found.missing.join('; ')}.`];
+  const basis = `Zeitraum ${date(found.from)} bis ${date(found.to)}: ${found.weights} Gewichte, Einträge an ${found.days} `
+    + `von ${found.total} Tagen.`;
+  const rule = 'Im Mittel Gegessenes minus Änderung laut Ausgleichsgerade × 7.700 kcal je kg. Wurde etwas nicht '
+    + 'eingetragen, fällt die Zahl zu niedrig aus.';
+  if (!found.usable) return [basis, rule, 'Aus diesen Daten lässt sich nichts Sinnvolles schätzen.'];
+  const formula = formulaOf(profile, now);
   return [
-    ...recent.map(({ day, kg }) => `- ${date(day)}: ${number(kg, 1)} kg`),
-    '',
-    'Mittel je Woche (ab Montag):',
-    ...[...weeks].map(([from, list]) => `- ab ${date(from)}: ${number(mean(list), 1)} kg `
-      + `(${counted(list.length, 'Wert', 'Werte')})`),
+    basis,
+    rule,
+    `- Im Mittel gegessen: ${whole(found.kcal)} kcal je Tag mit Einträgen`,
+    `- Gewicht laut Ausgleichsgerade: ${signed(found.perWeek, 2)} kg je Woche`,
+    `- Grob geschätzter Bedarf zum Halten: etwa ${whole(found.estimate)} kcal (Spanne ${whole(found.estimate - found.spread)} `
+      + `bis ${whole(found.estimate + found.spread)})`,
+    ...(formula.value === undefined ? [] : [`- Formel zum Halten: ${whole(formula.value)} kcal`]),
+    `- ${comparison(found, formula)}`,
   ];
 }
 
-function weekLines(meals, now) {
-  const current = monday(dayKey(now));
-  const oldest = addDays(current, -7 * (WEEKS - 1));
-  const weeks = weekAverages(meals, now).filter(({ from }) => from >= oldest && from <= current);
-  if (!weeks.length) return ['Keine Einträge.'];
-  const byStart = new Map(weeks.map((week) => [week.from, week]));
-  const lines = [];
-  // Weeks without an entry are named too, back to the first with one.
-  for (let from = current; from >= weeks.at(-1).from; from = addDays(from, -7)) {
-    const week = byStart.get(from);
-    lines.push(`- ${date(from)} bis ${date(addDays(from, 6))}: ${week
-      ? `${counted(week.days, 'Tag', 'Tage')} mit Einträgen, Ø ${whole(week.kcal)} kcal, ${whole(week.protein)} g Eiweiß`
-        + (week.partial ? ' (nur heute, der Tag läuft noch)' : '')
-      : 'keine Einträge'}`);
-  }
-  return lines;
-}
+const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const percent = (share) => `${whole(share * 100)} %`;
 
-function balanceLines(data, now) {
-  const found = balance(data, now);
-  if (found.missing) return [`Noch nicht möglich. Es braucht mindestens: ${found.missing.join('; ')}.`];
+function patternLines(meals, totals, today) {
+  const from = addDays(today, 1 - DAYS);
+  const logged = [...totals.keys()].filter((day) => day >= from).length;
+  const energy = energyShares(totals, from);
+  const lines = [
+    `Anteil an der Energie (4, 4 und 9 kcal je g; ab ${MINIMUM.food} Tagen mit vollständigen Angaben):`,
+    energy ? `- Eiweiß ${percent(energy.protein)}, Kohlenhydrate ${percent(energy.carbs)}, Fett ${percent(energy.fat)}`
+      : '- Noch nicht genug Daten.',
+    `Kalorien je Wochentag und Verteilung über den Tag (ab ${PATTERN_DAYS} Tagen mit Einträgen, heute zählt nicht):`,
+  ];
+  if (logged < PATTERN_DAYS) return [...lines, '- Noch nicht genug Daten.'];
+  const means = weekdayMeans(totals, from);
+  const shares = daytimeShares(meals, from, today);
   return [
-    `Zeitraum ${date(found.from)} bis ${date(found.to)}: ${found.weights} Gewichte, Einträge an ${found.days} `
-      + `von ${found.total} Tagen.`,
-    `- Im Mittel gegessen: ${whole(found.kcal)} kcal je Tag mit Einträgen`,
-    `- Gewicht laut Ausgleichsgerade: ${found.perWeek > 0 ? '+' : ''}${number(found.perWeek, 2)} kg je Woche`,
-    `- Grob geschätzter Bedarf (Gegessenes minus Änderung × 7.700 kcal je kg): ${whole(found.need)} kcal`,
-    'Das ist eine grobe Rechnung. Wurde etwas nicht eingetragen, fällt sie zu niedrig aus.',
+    ...lines,
+    `- Im Schnitt: ${means.map((value, i) => value !== null && `${WEEKDAYS[i]} ${whole(value)}`).filter(Boolean).join(', ')} kcal`,
+    ...(shares ? [`- Frühstück (bis 10:30) ${percent(shares[0])}, Mittag (bis 16 Uhr) ${percent(shares[1])}, Abend ${percent(shares[2])}`] : []),
   ];
 }
 
@@ -239,6 +235,7 @@ const words = (name, list) => `- ${name}: ${list.map(clean).filter(Boolean).join
 export function aiReport({ meals, profile }, now) {
   const today = dayKey(now);
   const section = (title, lines) => ['', `## ${title}`, ...lines];
+  const totals = dayTotals(meals, today);
   return [
     TASK,
     '',
@@ -246,9 +243,11 @@ export function aiReport({ meals, profile }, now) {
     ...section('So sind die Daten zu lesen', READING.map((line) => `- ${line}`)),
     ...section('Meine Angaben', details(profile, now)),
     ...section('Tagesziel und Rechenweg', calculation(profile, now)),
-    ...section('Gewicht (letzte 3 Monate)', weightLines(profile.weights, today)),
-    ...section('Wochen (letzte 13)', weekLines(meals, now)),
-    ...section('Grobe Bilanz der App', balanceLines({ meals, weights: profile.weights }, now)),
+    ...section('Gewicht, Einzelwerte (letzte 3 Monate)', weightLines(profile.weights, today)),
+    ...section('Verlauf in Schnitten (letzte 13 Wochen, neueste zuerst)',
+      averageLines(meals, totals, weightMap(profile.weights, today), today)),
+    ...section('Geschätzter Bedarf (letzte 3 Monate)', balanceLines({ meals, weights: profile.weights }, profile, now)),
+    ...section('Muster beim Essen (letzte 3 Monate)', patternLines(meals, totals, today)),
     ...section('Tage (letzte 3 Monate)', dayLines(meals, today)),
     ...section('Mahlzeiten der letzten 4 Wochen, neueste zuerst', mealLines(meals, today)),
     ...section('Essensprofil', [

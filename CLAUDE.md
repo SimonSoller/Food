@@ -48,12 +48,13 @@ Pure modules (no DOM, no storage; tested):
 - `dishes.js` own dishes, starter dishes, new ideas and their use; `prepared.js` what was cooked ahead
 - `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
   the diet and everything somebody does not eat; `portions.js` how large a portion
-- `goal.js` the daily goal, calculated or typed by hand
+- `goal.js` the daily goal, calculated or typed by hand, and its history
+- `stats.js` what „Auswertung“ shows and the report for an AI says: averages, the estimated need, patterns
 - `quota.js` requests per day; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
 - `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
 - `upkeep.js` reminder of a backup, old pictures and recordings
-- `aireport.js` the text „Für KI teilen“ and the rough balance of eating and weight
+- `aireport.js` the text „Für KI teilen“
 - `wav.js` a recording as 16 kHz WAV, silence and length
 - `sync.js` what another open tab has stored, taken over into the state
 
@@ -66,13 +67,13 @@ Rest:
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
 - `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`,
-  `suggestion` (a suggested dish), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
+  `suggestion` (a suggested dish), `stats` („Auswertung“), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
   `weight` (the weight on „Heute“), `update` (the offer of a new version),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
-  (shrinking, file picker), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`, `chips` (lists of words), `fit` (the portion of a
+  (shrinking, file picker), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`, `chart` (values over days as SVG), `chips` (lists of words), `fit` (the portion of a
   suggestion)
 
 Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
@@ -102,6 +103,10 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - Read what is not eaten only through `notEaten()` in `diet.js`, never join the lists by hand. A diet goes to the AI as a
   rule of its own, never under „Nicht verwenden“.
 - Set the weight only through `withWeight()` in `goal.js`: it keeps the history. The history goes into no request.
+- The history of the goal (`profile.goalLog`) is written only by `app.put` and by a restore (`withGoalLog`): store the
+  profile no other way. It goes into no request.
+- „Auswertung“ and the report for an AI compute with the same functions of `stats.js`: change a value there, never in
+  one of the two.
 - The AI never adds up: the app computes every sum from the ingredients.
 - A dish from the AI is checked with `excluded()` before it is stored or shown (`newIdeas`), and suggestions are checked
   again on every render, so that a changed intolerance counts at once.

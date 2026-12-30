@@ -18,7 +18,7 @@ const uses = async (app) => (await app.db('getValue', 'profile'))?.dishes['d-tes
 async function openCooking(app) {
   await app.db('putRecord', 'dishes', dish);
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Meine Gerichte').click();
   await app.settle();
   await app.page.getByRole('button', { name: /^Testeintopf/ }).click();

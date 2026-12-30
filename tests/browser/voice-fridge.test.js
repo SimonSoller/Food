@@ -8,7 +8,7 @@ const SOUP = { said: 'ein Teller Linsensuppe', ...mealAnswer('Linsensuppe', [['L
 async function fridge(app) {
   await app.db('putValue', 'intro', 'done');
   await watchMicrophone(app);
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
 }
 
 onBoth('what is there, spoken: the words come as tags and the recording is not kept', { ai: true }, async (app) => {

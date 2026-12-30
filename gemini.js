@@ -14,7 +14,7 @@ const LISTEN_TIMEOUT_MS = 30000; // and longer for a recording, which takes long
 const MAX_OUTPUT_TOKENS = 32768; // only a safety limit: thinking counts towards it
 
 const TEXTS = {
-  key: 'Google lehnt den Schlüssel ab. Prüfe ihn in den Einstellungen.',
+  key: 'Google lehnt den Schlüssel ab. Prüfe ihn unter „Mehr“.',
   region: 'Google bietet die kostenlose Stufe für dieses Konto oder Land nicht an.',
   offline: 'Keine Verbindung zu Google.',
   quota: 'Das kostenlose Kontingent ist gerade aufgebraucht. Versuch es später noch einmal.',

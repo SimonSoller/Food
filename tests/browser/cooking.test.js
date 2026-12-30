@@ -20,7 +20,7 @@ const nextDay = (app) => app.page.clock.fastForward('24:00:00');
 async function openCooking(app) {
   await app.db('putRecord', 'dishes', dish);
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Meine Gerichte').click();
   await app.settle();
   await app.page.getByRole('button', { name: /^Testeintopf/ }).click();

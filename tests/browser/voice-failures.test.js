@@ -78,7 +78,7 @@ onBoth('the buttons fit at 320 and 390 px, with large text, light and dark', { a
   const { page } = app;
   await app.db('putValue', 'intro', 'done');
   await watchMicrophone(app);
-  for (const tab of ['Heute', 'Vorschläge']) {
+  for (const tab of ['Heute', 'Essen']) {
     await app.tab(tab);
     for (const recording of [false, true]) {
       if (recording) await speak(app, 0);

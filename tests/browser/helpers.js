@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
 const BASE = '/Food/';
-export const TABS = ['Heute', 'Vorschläge', 'Verlauf', 'Einstellungen'];
+export const TABS = ['Heute', 'Essen', 'Verlauf', 'Auswertung', 'Mehr'];
 
 let playwright = null;
 try {

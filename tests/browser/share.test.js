@@ -10,12 +10,12 @@ async function prepared(app) {
   await app.db('putValue', 'ai', { on: false, key: 'invented-test-key' });
   await app.db('putValue', 'profile', { diet: 'vegan', weights: [{ day: '2027-01-04', kg: 65 }] });
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
 }
 
 onBoth('the file is shared inside the tap, with name, type and content', { clock: NOON }, async (app) => {
   const { page } = app;
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   assert.ok(await button(app).isDisabled());
   await prepared(app);
   await page.evaluate(() => {

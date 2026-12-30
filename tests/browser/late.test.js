@@ -77,7 +77,7 @@ onBoth('switching the AI off drops what is under way', { ai: true }, async (app)
   google.answers = [{ after: gate.after, value: QUARK }];
   await app.enter('Quark und Banane');
   while (!google.requests.length) await app.settle();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.page.getByRole('switch', { name: 'Schätzen mit KI' }).click();
   gate.open();
   await app.tab('Heute');

@@ -9,14 +9,14 @@ const summary = (page, title) => page.getByRole('button', { name: new RegExp(`^$
 const cards = (page) => page.locator('.suggestion-open');
 
 async function openProfile(app) {
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.button('Essensprofil').click();
   await app.settle();
 }
 
 onBoth('diet and lists in the first visit; only vegan dishes are offered then', { clock: NOON }, async (app) => {
   const { page } = app;
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.equal(await summary(page, 'Was verträgst du nicht\\?').getAttribute('aria-expanded'), 'false');
   assert.equal(await summary(page, 'Mag ich nicht').getAttribute('aria-expanded'), 'false');
   assert.equal(await page.getByRole('textbox').count(), 0);
@@ -44,7 +44,7 @@ onBoth('folded lists show what is chosen, keep a half typed word and start folde
   await own.click();
   assert.equal(await page.getByRole('textbox', { name: 'Unverträglichkeiten ergänzen' }).inputValue(), 'Rosin');
   await app.tab('Heute');
-  await app.tabButton('Einstellungen').click();
+  await app.tabButton('Mehr').click();
   await own.and(page.locator('[aria-expanded="false"]')).waitFor();
   await app.reload();
   await openProfile(app);
@@ -63,14 +63,14 @@ onBoth('a change of diet takes effect on the suggestions at once', { clock: NOON
   await other.goto(app.server.url);
   await openProfile(app);
   await radio(page, 'Vegan').click();
-  await app.tabButton('Vorschläge').click();
+  await app.tabButton('Essen').click();
   await cards(page).first().waitFor();
   const { excluded } = await import('../../diet.js');
   for (const name of await page.locator('.suggestion-open').allInnerTexts()) {
     assert.ok(!excluded({ name: name.split('\n')[0], items: [] }, ['vegan']), name);
   }
   await visibility(other, 'hidden');
-  await other.getByRole('button', { name: 'Einstellungen' }).click();
+  await other.getByRole('button', { name: 'Mehr' }).click();
   await other.getByRole('button', { name: 'Essensprofil' }).click();
   await other.getByRole('radio', { name: 'Vegan' }).and(other.locator(':checked')).waitFor();
   await other.close();
@@ -85,7 +85,7 @@ onBoth('an idea with something from an animal is neither shown nor stored', { ai
   await app.db('putValue', 'intro', 'done');
   await app.db('putValue', 'fridge', { day: '2027-01-05', items: [{ name: 'Zaubergemüse' }] });
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   await page.getByRole('button', { name: /Neue Ideen/ }).click();
   await page.getByText('Zauberpfanne').first().waitFor();
   assert.equal(await page.getByText('Zauberauflauf').count(), 0);
@@ -109,7 +109,7 @@ onBoth('profile and first visit are not cut at 320 px with large text, light and
   };
   const large = () => page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
   await large();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   await check('intro');
   await app.button('Weiter').click();
   await check('likes');

@@ -71,7 +71,8 @@ export function renderDay(app, day) {
   const open = (meal) => app.nav.open({ detail: `${day}/${meal.id}` });
   const title = dayName(day);
   return [
-    backBar(app, 'Verlauf', title),
+    // From „Auswertung“ back leads there again.
+    backBar(app, app.nav.returns() ? 'Auswertung' : 'Verlauf', title),
     h('h1', { 'data-key': 'title' }, title),
     meals.length > 0 && eaten(app, meals),
     meals.length > 0

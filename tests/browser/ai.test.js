@@ -22,7 +22,7 @@ onBoth('a text is shown at once and gets its values from the answer', { ai: true
   assert.equal(request.key, KEY);
   assert.ok(!request.url.includes(KEY) && request.url.endsWith('/models/gemini-3.5-flash-lite:generateContent'));
   assert.equal(await counted(app), 1);
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.unfoldKey();
   await page.getByText('Heute verbraucht: 1 von 18 schnellen Anfragen.').waitFor();
 });
@@ -89,10 +89,10 @@ onBoth('a refused key is said once and not tried again until it is right', { ai:
   await app.enter('Quark und Banane');
   await page.getByText('Google lehnt den Schlüssel ab.').waitFor();
   await app.enter('Apfelkuchen');
-  await app.meal('Apfelkuchen').getByText('wartet, siehe Einstellungen').waitFor();
+  await app.meal('Apfelkuchen').getByText('wartet, siehe „Mehr“').waitFor();
   assert.equal(google.requests.length, 1);
 
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   const key = page.getByRole('textbox', { name: 'Schlüssel' }).or(page.locator('input[type="password"]'));
   assert.equal(await key.getAttribute('type'), 'password');
   await key.fill('wrong-key');

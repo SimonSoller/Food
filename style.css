@@ -251,7 +251,7 @@ button:disabled { opacity: .4; cursor: default; }
   border-radius: 999px;
   background: none;
   color: var(--text);
-  /* Four side by side: a large system font grows them only as far as they fit. */
+  /* Five side by side: a large system font grows them only as far as they fit. */
   font-size: max(11px, min(.6875rem, 2.9vw));
   line-height: 1.2;
   font-weight: 600;
@@ -260,11 +260,14 @@ button:disabled { opacity: .4; cursor: default; }
 #tabs button[aria-current="page"] { color: var(--accent-glass); }
 #tabs button[aria-current="page"] svg { color: var(--accent); }
 #tabs svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* On a narrow phone a touch smaller, so that „Auswertung“ fits its fifth. */
+@media (max-width: 359px) { #tabs button { font-size: 10px; letter-spacing: -.01em; } }
 /* The pill behind the active tab; app.js names the tab on the nav. */
-#tabs .marker { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 999px; background: var(--pill); transition: transform .26s ease-out; }
+#tabs .marker { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 5); border-radius: 999px; background: var(--pill); transition: transform .26s ease-out; }
 #tabs[data-tab="ideas"] .marker { transform: translateX(100%); }
 #tabs[data-tab="history"] .marker { transform: translateX(200%); }
-#tabs[data-tab="settings"] .marker { transform: translateX(300%); }
+#tabs[data-tab="stats"] .marker { transform: translateX(300%); }
+#tabs[data-tab="settings"] .marker { transform: translateX(400%); }
 @media (forced-colors: active) { #tabs [aria-current="page"] { outline: 2px solid; outline-offset: -2px; } }
 
 /* Messages */
@@ -567,6 +570,59 @@ a { color: var(--accent); }
 .week h2 { font-size: 1.0625rem; }
 .week p { margin: 0; }
 .week-kcal strong, .total-kcal strong { font-size: 2.25rem; font-weight: 700; letter-spacing: -.02em; }
+
+/* Auswertung. The drawings shrink with the screen and grow with the text, but their texts only so far that the
+   axis still has room for them. */
+.period { margin-bottom: 8px; }
+.coverage { margin: 0 16px 12px; font-size: .8125rem; text-align: center; }
+.stat h2 { margin: 0; font-size: 1.0625rem; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
+.head small { font-size: .8125rem; }
+.figure { margin-bottom: 8px; }
+.hero { margin: 4px 0 0; }
+.hero strong { font-size: 2rem; font-weight: 700; letter-spacing: -.02em; }
+.stat .sub { margin: 0; font-size: .9375rem; }
+.chart { display: block; width: 100%; max-width: 30rem; height: auto; margin: 0 auto; overflow: visible; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.chart text { fill: var(--muted); font-size: min(.75rem, 14px); }
+.chart .num { fill: var(--text); font-size: min(.6875rem, 12px); }
+@media (max-width: 359px) { .chart text { font-size: min(.875rem, 15px); } .chart .num { font-size: min(.75rem, 12.5px); } }
+.chart .grid { stroke: var(--divider); }
+.chart .value, .key .value { fill: var(--muted); opacity: .6; }
+.chart .avg, .key .avg { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .goal, .key .goal { fill: none; stroke: var(--text); stroke-width: 1.25; stroke-dasharray: 5 4; opacity: .7; }
+.chart .avg-dot, .chart .mid { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.chart .cursor { stroke: var(--muted); }
+.chart .picked { fill: var(--text); stroke: var(--card); stroke-width: 2; }
+.chart .col { fill: var(--accent); }
+.chart:focus:not(:focus-visible) { outline: 0; }
+.chart .track { fill: var(--field); }
+.chart .range { fill: var(--accent); opacity: .28; }
+.chart .formula { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+@media (forced-colors: active) { .chart .value, .chart .col, .chart .mid, .chart .picked, .chart .avg-dot, .key .value { fill: CanvasText; opacity: 1; } .chart .range { fill: GrayText; } .chart .track { fill: none; } }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .8125rem; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.key { flex: none; width: 18px; height: 10px; }
+.stat .note { margin: 8px 0 0; font-size: .8125rem; }
+.stat .segmented { margin: 8px 0 4px; }
+.stat .sub-title { margin: 14px 0 4px; font-size: .9375rem; }
+.shares { margin: 0; padding: 0; list-style: none; font-size: .9375rem; }
+.shares li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 28px; }
+.shares li > span:first-child { flex: 0 0 7.5em; }
+.shares .bar { flex: 1 1 3em; height: 8px; margin: 0; border-radius: 4px; }
+.shares li > span:last-child { flex: 0 0 3em; margin-left: auto; text-align: right; white-space: nowrap; }
+.pair { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 4px 0 6px; }
+.pair p { flex: 1 1 8rem; margin: 0; }
+.pair strong { display: block; font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; }
+.pair small { display: block; font-size: .8125rem; }
+.needs { margin: 8px 0 0; padding: 0; list-style: none; }
+.needs li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--divider); font-size: .9375rem; }
+.needs li span:last-child { white-space: nowrap; }
+/* Narrow: the bar gets a line of its own, under name and number. */
+@media (max-width: 359px) { .shares .bar { order: 1; flex-basis: 100%; } .shares li { margin-bottom: 6px; } }
+/* The rows of a chosen day, across the card. */
+.day-rows { margin: 10px -16px 0; border-block: 1px solid var(--divider); }
+.stat > .day-rows:last-child { margin-bottom: -14px; border-bottom: 0; }
+.day-rows .nav-row { min-height: 48px; padding: 8px 16px; }
 
 /* A meal */
 main > .back-bar {

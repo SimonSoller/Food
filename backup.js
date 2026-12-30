@@ -2,7 +2,7 @@
 // so that nothing else (a key, photos, jobs) gets in or out.
 import { DIETS } from './diet.js';
 import { dayKey, isoLocal } from './days.js';
-import { BODY_LIMITS, isWeight, SEX, SPORT, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
+import { BODY_LIMITS, GOALS_KEPT, isWeight, SEX, SPORT, tidyGoalLog, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
 
 const APP = 'food';
 const VERSION = 1;
@@ -25,7 +25,7 @@ const ISO = /^(\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-
 export const DEFAULT_PROFILE = {
   goal: { kcal: null, protein: null, direction: 'keep', auto: true },
   body: { sex: null, born: null, height: null, weight: null, work: null, sport: null },
-  weights: [],
+  weights: [], goalLog: [],
   diet: 'all', likes: [], dislikes: [], intolerances: [], pantry: [],
   dishes: {}, portions: {},
   shares: { breakfast: 25, lunch: 35, dinner: 40 },
@@ -223,11 +223,21 @@ const weights = (value, path, fail) => {
   }));
 };
 
+// The history of the goal; a day without a goal is one with two nulls.
+const goalEntry = record({ day, kcal: nullable(0, MAX_GOAL), protein: nullable(0, MAX_GOAL) });
+const goalLog = (value, path, fail) => {
+  if (!Array.isArray(value)) return bad(fail, path, []);
+  if (value.length > GOALS_KEPT) fail(path);
+  return tidyGoalLog(value.map((entry, i) => goalEntry(entry, `${path}[${i + 1}]`, fail))
+    .filter((entry) => entry.day !== '1970-01-01'));
+};
+
 const emptyList = () => [];
 const profileRecord = record({
   goal: optional(goalFields, () => ({ ...DEFAULT_PROFILE.goal })),
   body: optional(bodyFields, () => ({ ...DEFAULT_PROFILE.body })),
   weights: optional(weights, emptyList),
+  goalLog: optional(goalLog, emptyList),
   likes: optional(words, emptyList),
   diet: optional(oneOf(DIETS.map(([key]) => key), 'all'), () => 'all'),
   dislikes: optional(words, emptyList),

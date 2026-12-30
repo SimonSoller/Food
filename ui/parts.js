@@ -81,7 +81,7 @@ const PHASES = {
   retry: 'wird geschätzt …',
   offline: 'wartet auf Netz',
   quota: 'wartet bis morgen früh',
-  blocked: 'wartet, siehe Einstellungen',
+  blocked: 'wartet, siehe „Mehr“',
   failed: 'Schätzen hat nicht geklappt',
 };
 

@@ -14,7 +14,7 @@ const profile = (app) => app.db('getValue', 'profile');
 const shows = async (app, pattern) => {
   await app.tab('Heute');
   assert.match(await app.summary(), pattern);
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
 };
 
 onBoth('the data entered from „Heute“ gives the goal; a typed number wins until it is emptied', { clock: NOON }, async (app) => {
@@ -37,9 +37,9 @@ onBoth('the data entered from „Heute“ gives the goal; a typed number wins un
   assert.match(await app.summary(), /von 2\.250 kcal\n+0 von 50 g/);
 
   // The tab comes back to the page that was left; a second tap leads to its start.
-  await app.tabButton('Einstellungen').click();
+  await app.tabButton('Mehr').click();
   await app.heading('Meine Angaben').waitFor();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   assert.equal(await field(app, 'Kalorien').getAttribute('placeholder'), '2.250 automatisch');
   await field(app, 'Kalorien').fill('1999');
   await shows(app, /von 1\.999 kcal\n+0 von 50 g/);
@@ -60,7 +60,7 @@ onBoth('the data entered from „Heute“ gives the goal; a typed number wins un
   assert.equal(await field(app, 'Kalorien').getAttribute('placeholder'), 'kein Ziel');
   await app.tab('Heute');
   await app.button('Tagesziel festlegen').click();
-  await app.heading('Einstellungen').waitFor();
+  await app.heading('Mehr').waitFor();
   await auto(app).check();
   await shows(app, /von 2\.250 kcal/);
 });
@@ -69,7 +69,7 @@ onBoth('under 18 nothing is calculated, and the hint says why', { clock: NOON },
   const { page } = app;
   await app.db('putValue', 'profile', { body: { ...BODY, born: 2012 } });
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await page.locator('.group-note').getByText('Unter 18, in der Schwangerschaft').waitFor();
   assert.equal(await field(app, 'Kalorien').getAttribute('placeholder'), 'kein Ziel');
   await app.button('Meine Angaben').click();
@@ -84,7 +84,7 @@ onBoth('a backup carries the data and brings the goal back', { clock: NOON }, as
   const { page } = app;
   await app.db('putValue', 'profile', { body: BODY });
   await app.reload();
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   const download = page.waitForEvent('download');
   await app.button('Sicherung erstellen').click();
   const file = await readFile(await (await download).path());

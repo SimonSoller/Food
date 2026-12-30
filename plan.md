@@ -41,9 +41,10 @@ Eine Web-App arbeitet nur, solange sie offen ist. Google rechnet die Prüfung we
 | Tab | Was dort steht |
 |---|---|
 | **Heute** | Ganz oben „Update verfügbar“, wenn eine neue Version bereitliegt, dann das Vorgekochte. Darunter gegessen / Ziel für kcal und Eiweiß und dein Gewicht, antippen zum Ändern. Die Mahlzeiten des Tages. Eingabe: Textfeld, Kamera, Favoriten, „nochmal wie …“, von Hand. |
-| **Vorschläge** | Kühlschrankfoto oder Textfeld. Zutaten als Knöpfe. Drei Gerichte. Suche „zum Vorkochen“. |
+| **Essen** | Vorschläge: Kühlschrankfoto oder Textfeld. Zutaten als Knöpfe. Drei Gerichte. Suche „zum Vorkochen“. |
 | **Verlauf** | Tage mit ihren Mahlzeiten, Wochendurchschnitt groß, der einzelne Tag klein. |
-| **Einstellungen** | KI an/aus und Schlüssel (klappt zu, sobald der Schlüssel geprüft ist; dann nur noch die Anfragen von heute), Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, „Für KI teilen“, heute verbrauchte Anfragen. |
+| **Auswertung** | Gewicht, Kalorien, Bedarf, Nährwerte, „Wann du isst“ (unten). |
+| **Mehr** | Die Einstellungen: KI an/aus und Schlüssel (klappt zu, sobald der Schlüssel geprüft ist; dann nur noch die Anfragen von heute), Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, „Für KI teilen“, heute verbrauchte Anfragen. |
 
 Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale Sprache. Ein Hinweis sagt, dass alle Werte Schätzungen sind.
 
@@ -93,7 +94,7 @@ Welcher Wert pro 100 g gilt:
 - Ausgeschlossen: was nicht zur Ernährung (vegetarisch, vegan) passt, Unverträglichkeiten und „mag ich nicht“. Die App prüft jede Idee der KI selbst dagegen, bevor sie in den Vorrat oder auf den Bildschirm kommt.
 
 ### Portionsgröße: „Mein Ziel“
-In den Einstellungen, beim Tagesziel, wählst du eins von drei nebeneinander. Standard ist „Halten“.
+Unter „Mehr“, beim Tagesziel, wählst du eins von drei nebeneinander. Standard ist „Halten“.
 
 | Mein Ziel | Die App darf eine vorgeschlagene Portion … |
 |---|---|
@@ -118,11 +119,19 @@ Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr
 - **Gewicht:** Es steht immer auf „Heute“ und lässt sich dort ändern. Das berechnete Ziel passt sich mit jeder Änderung an. Die App merkt sich je Tag einen Wert.
 - Es ist ein Startwert und kann ein paar hundert kcal danebenliegen. Ob er stimmt, zeigen Einträge und Gewichtsverlauf nach ein paar Wochen, geprüft mit „Für KI teilen“.
 
+### Auswertung
+Oben 4 Wochen, 3 Monate oder 1 Jahr. Immer einzelne Werte als Punkte und der **Schnitt der letzten 30 Tage** als Linie, damit sich Schwankungen durch den Zyklus weitgehend ausgleichen. Die Linie hinkt deshalb rund zwei Wochen nach.
+- **Karten:** Gewicht (Veränderung je Woche), Kalorien mit Ziel, Bedarf zum Halten, Nährwerte (Eiweiß, Kohlenhydrate, Fett) mit Anteil an der Energie, „Wann du isst“ (Wochentage, Tageszeiten; ab 14 Tagen). Antippen zeigt den Tag, von dort geht es zu den Mahlzeiten.
+- **Regeln:** Heute zählt beim Essen nicht. Ein Tag ohne Eintrag fehlt und ist nicht 0. Ein Schnitt braucht 10 Tage mit Einträgen bzw. 4 Gewichte über 14 Tage. Kohlenhydrate und Fett zählen nur an Tagen, an denen sie für 90 % der kcal bekannt sind.
+- **Bedarf zum Halten:** Gegessenes im Mittel minus Gewichtsänderung je Tag × 7.700 kcal je kg, aus den letzten 3 Monaten, neben dem Wert der Formel. Ab 28 Tagen zwischen erstem und letztem Gewicht (ein ganzer Zyklus), 4 Gewichten, 10 Tagen mit Einträgen und 60 % der Tage. Immer mit Spanne: das Größte aus 150 kcal, dem doppelten Standardfehler und 12.000 / Tage.
+- Geprüft mit je 4.000 erfundenen Verläufen und einer Zyklusschwankung von ± 0,8 kg: Die Spanne enthält den wahren Wert nach 28 Tagen in 96 %, ab 42 Tagen in mindestens 99 %. Typisch sind ± 450 kcal nach 4, ± 250 nach 8 und ± 150 nach 12 Wochen. Wurde etwas nicht eingetragen, ist die Zahl zu niedrig.
+- Das Ziel ändert sich dadurch nie von selbst. Frühere Ziele merkt sich die App ab Version 5.
+- Bewusst nicht: Vorhersagen, Serien, Lob und Tadel.
+
 ### Für KI teilen
 Eine Textdatei über das Teilen-Menü, mit einer fertigen Frage an eine KI deiner Wahl, wie in der Schwester-App. Verschickt wird erst, wenn du eine App auswählst.
-- Drin: Angaben (Alter statt Geburtsjahr), Rechenweg des Ziels, Gewichtsverlauf, Wochen und Tage der letzten 3 Monate, Mahlzeiten der letzten 4 Wochen mit Zutaten, Essensprofil.
+- Drin: Angaben (Alter statt Geburtsjahr), Rechenweg des Ziels, Gewichte, dieselben Auswertungen wie in „Auswertung“ (Schnitte je Woche, Bedarf, Muster), Tage der letzten 3 Monate, Mahlzeiten der letzten 4 Wochen mit Zutaten, Essensprofil.
 - Nie drin: Schlüssel, Fotos, Aufnahmen, Geburtsjahr.
-- Eine grobe Bilanz rechnet die App selbst: durchschnittlich Gegessenes minus Gewichtsänderung je Tag × 7.700 kcal je kg. Nur mit genug Daten: mindestens 28 Tage zwischen erstem und letztem Gewicht (ein ganzer Zyklus, damit sich Wasserschwankungen ausgleichen), 4 Gewichte, 10 Tage mit Einträgen und 60 % der Tage. Wurde etwas nicht eingetragen, fällt sie zu niedrig aus.
 - Die Angaben bleiben auf dem Gerät und in der Sicherung, außer du teilst sie selbst („Für KI teilen“). An Google schickt die App sie nie.
 
 ### Anteil je Mahlzeit
@@ -206,7 +215,7 @@ Nachprüfen und Ideen kommen zusammen nie über die Grenze von 12 je Modell. Sel
 | Hintergrund: `status: failed` | Den Grund in `errors` lesen. Ein 429 kommt hier oft erst beim Abholen. |
 | Hintergrund-Antwort älter als 1 Tag | Bei Google gelöscht. Auftrag verwerfen, bei Gelegenheit neu stellen. |
 | Antwort unbrauchbar oder unplausibel | Nicht übernehmen oder als „unsicher“ zeigen. |
-| Schlüssel abgelehnt, Land, Modell weg | Klare Meldung in den Einstellungen. Nicht von selbst wiederholen. |
+| Schlüssel abgelehnt, Land, Modell weg | Klare Meldung unter „Mehr“. Nicht von selbst wiederholen. |
 | Mahlzeit gelöscht, Sicherung eingespielt, KI aus | Aufträge verwerfen, auch bei Google. Eine späte Antwort bringt nichts Gelöschtes zurück. |
 
 ### Antwortformate (JSON)
@@ -235,7 +244,7 @@ Mahlzeit    {"id":"m1","at":"2027-01-05T07:40:00+01:00","source":"text","input":
              "assumption":"1 mittlere Banane","state":"estimated","byHand":false,"favorite":false,"photo":null}
 Gericht     {"id":"d1","name":"Chili","minutes":40,"reheats":true,"items":[],"steps":["…"],"origin":"starter"}
 Vorgekocht  {"id":"p1","dishId":"d1","cookedAt":"2027-01-05","portions":3,"left":2,"items":[],"potGrams":null}
-Profil      {"goal":{"kcal":null,"protein":null,"direction":"keep","auto":true},"body":{"sex":"f","born":1986,"height":170,"weight":65,"work":"…","sport":"…"},"weights":[{"day":"2027-01-05","kg":65}],"diet":"all","likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
+Profil      {"goal":{"kcal":null,"protein":null,"direction":"keep","auto":true},"body":{"sex":"f","born":1986,"height":170,"weight":65,"work":"…","sport":"…"},"weights":[{"day":"2027-01-05","kg":65}],"goalLog":[{"day":"2027-01-05","kcal":2250,"protein":50}],"diet":"all","likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
              "dishes":{"d1":{"count":4,"last":"2027-01-05","rating":1}},"portions":{"Haferflocken":30},
              "shares":{"breakfast":25,"lunch":35,"dinner":40}}
 Auftrag     {"kind":"check","at":1800000000000,"refs":["m1"],"requests":[{"model":"gemini-helium","at":1800000000000,"id":"…","result":null}]}
@@ -306,7 +315,7 @@ Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symb
 
 **2 · Gerichte und Vorkochen.** „Als Gericht merken“, „Koche ich“, Vorrat. *Fertig, wenn* du einmal für 3 Tage kochst und jede Portion mit einem Tipp einträgst.
 
-**3 · Kühlschrank, Profil, Vorschläge** (samt den 24 Startgerichten, „Mein Ziel“ und der Portionsanpassung). *Fertig, wenn* aus einem Foto drei Vorschläge entstehen, von denen du einen kochen würdest.
+**3 · Kühlschrank, Profil, Vorschläge** (samt den Startgerichten, „Mein Ziel“ und der Portionsanpassung). *Fertig, wenn* aus einem Foto drei Vorschläge entstehen, von denen du einen kochen würdest.
 
 **4 · Hintergrund:** Nachprüfen und Ideen auf Vorrat. *Fertig, wenn* Aufträge das Schließen der App überstehen und die Grenzen eingehalten werden.
 

@@ -14,7 +14,7 @@ async function openIdeas(app, profile) {
   await app.db('putValue', 'intro', 'done');
   if (profile) await app.db('putValue', 'profile', profile);
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
 }
 
 async function type(app, text) {
@@ -34,7 +34,7 @@ onBoth('typed things become chips that stay for the day; „muss weg“ ranks fi
   assert.equal((await names(app))[0], 'Lachs mit Kartoffeln und Brokkoli');
   await app.button('Lachs entfernen').click();
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.equal(await page.locator('.tag').count(), 6);
   assert.equal(await app.button('Brokkoli muss weg').getAttribute('aria-pressed'), 'true');
   await app.button('Liste leeren').click();
@@ -43,7 +43,7 @@ onBoth('typed things become chips that stay for the day; „muss weg“ ranks fi
   assert.equal(await page.locator('.tag').count(), 6);
   await page.clock.fastForward('24:00:00');
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.equal(await page.locator('.tag').count(), 0);
   assert.equal(app.google.requests.length, 0);
 });
@@ -76,7 +76,7 @@ onBoth('the meal goes by the time and can be chosen', { clock: at('08:00') }, as
   assert.ok(await slot(app, 'Abend').isChecked());
   await page.clock.fastForward('04:00:00');
   await app.tab('Heute');
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.ok(await slot(app, 'Mittag').isChecked());
 });
 
@@ -90,7 +90,7 @@ onBoth('a like lifts a dish, a dislike takes it out, and both can be taken back'
   assert.deepEqual(await names(app), before, 'nothing moves under the finger');
   await page.getByText('Wird nicht mehr vorgeschlagen.').waitFor();
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.ok(!(await names(app)).includes(before[0]));
 
   // Turning the page shows others; a liked one then leads.
@@ -100,7 +100,7 @@ onBoth('a like lifts a dish, a dislike takes it out, and both can be taken back'
   assert.equal(new Set([...first, ...second]).size, 6, 'no dish twice');
   await app.button(`${second[2]}: mag ich`).click();
   await app.reload();
-  await app.tab('Vorschläge');
+  await app.tab('Essen');
   assert.ok((await names(app)).includes(second[2]));
 });
 
@@ -113,7 +113,7 @@ onBoth('„Mein Ziel“ changes the order and the amounts', { clock: at('12:00')
     await app.tab('Heute');
   }
   assert.notDeepEqual(orders.lose, orders.gain);
-  await app.tab('Einstellungen');
+  await app.tab('Mehr');
   await app.page.getByRole('radio', { name: 'Halten' }).click();
   await app.page.getByText('(¾ bis 1¼)').waitFor();
 });

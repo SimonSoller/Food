@@ -21,7 +21,7 @@ function trouble(app, meals) {
   if (aiError) {
     return h('div', { class: 'card notice', 'data-key': 'trouble' },
       h('p', null, aiError.message),
-      h('button', { type: 'button', class: 'btn quiet', onclick: () => app.nav.tab('settings') }, 'Zu den Einstellungen'));
+      h('button', { type: 'button', class: 'btn quiet', onclick: () => app.nav.tab('settings') }, 'Zu „Mehr“'));
   }
   if (!quotaUsed(app.state)) return null;
   return h('div', { class: 'card notice', 'data-key': 'trouble' },

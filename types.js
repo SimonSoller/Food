@@ -50,13 +50,14 @@
  *   what the goal is calculated from (goal.js); 'x': no answer; `born`: the year; cm and kg */
 
 /** @typedef {{ goal: { kcal: number | null, protein: number | null, direction: 'lose' | 'keep' | 'gain', auto: boolean },
- *   body: Body, weights: { day: string, kg: number }[],
+ *   body: Body, weights: { day: string, kg: number }[], goalLog: { day: string, kcal: number | null, protein: number | null }[],
  *   diet: 'all' | 'vegetarian' | 'vegan', likes: string[], dislikes: string[], intolerances: string[], pantry: string[], dishes: object,
  *   portions: object, shares: { breakfast: number, lunch: number, dinner: number } }} Profile
  *   `weights`: the history, see withWeight() in goal.js; `body.weight` is what counts
- *   `goal.kcal` and `goal.protein` are only what was typed by hand: the goal is goalOf() of goal.js */
+ *   `goal.kcal` and `goal.protein` are only what was typed by hand: the goal is goalOf() of goal.js;
+ *   `goalLog`: from which day on which goal counted, written by app.js only (withGoalLog) */
 
-/** @typedef {'today' | 'ideas' | 'history' | 'settings'} Tab */
+/** @typedef {'today' | 'ideas' | 'history' | 'stats' | 'settings'} Tab */
 /** @typedef {{ tab: Tab, detail: string | null }} View `detail` is the id of what is shown below a tab. */
 
 /**

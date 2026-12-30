@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aiReport, aiReportFilename, balance, NEEDS } from '../aireport.js';
+import { aiReport, aiReportFilename } from '../aireport.js';
 import { cleanProfile, makeBackup, readBackup } from '../backup.js';
 import { addDays } from '../days.js';
 import { tidyWeights, WEIGHTS_KEPT, withWeight } from '../goal.js';
+import { balance, NEEDS } from '../stats.js';
 
 process.env.TZ = 'Europe/Berlin';
 
@@ -72,7 +73,7 @@ test('the report holds the question, the details, the way to the goal and the da
   const text = aiReport({ meals: logged(w[0].day, 29), profile: profile({ weights: w, likes: ['würzig'], diet: 'vegan' }) }, NOW);
   assert.equal(aiReportFilename(NOW), 'essen-fuer-ki-2027-04-10.txt');
   for (const part of ['Du bist eine erfahrene Ernährungsfachkraft', 'Alter: 40 Jahre', 'Größe: 170 cm', 'Sport pro Woche',
-    'Grundumsatz nach Mifflin-St Jeor', 'auch mit dem Zyklus', 'Tagesziel: 2.250 kcal', 'Mittel je Woche', 'mit Einträgen', 'Grob geschätzter Bedarf',
+    'Grundumsatz nach Mifflin-St Jeor', 'auch mit dem Zyklus', 'Tagesziel: 2.250 kcal', 'Stand 10.04.2027: Gewicht', 'mit Einträgen', 'Grob geschätzter Bedarf',
     '150 g Kohlenhydrate, 50 g Fett', 'Testbrei 500 g', '· Text', 'Ernährung: Vegan', 'Mag ich: würzig']) {
     assert.ok(text.includes(part), part);
   }

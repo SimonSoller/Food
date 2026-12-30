@@ -22,6 +22,7 @@ const data = () => ({
     dishes: { d1: { count: 4, last: '2027-01-02', rating: -1 } }, portions: { Testbrei: 30 },
     shares: { breakfast: 20, lunch: 40, dinner: 40 },
     weights: [{ day: '2026-12-30', kg: 114.2 }, { day: '2027-01-04', kg: 113.7 }],
+    goalLog: [{ day: '2026-12-30', kcal: 1900, protein: 90 }, { day: '2027-01-04', kcal: null, protein: 90 }],
   },
 });
 const file = (change) => {
