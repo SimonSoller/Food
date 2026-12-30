@@ -1,7 +1,7 @@
 // Runs the quick requests, for estimates of meals, the steps of a dish, the pictures of the fridge and new ideas:
 // one at a time, counted before it is sent. What waits is stored first and asked about afterwards; what is remembered about asking is in state.jobs,
 // stored too, so that nothing is asked twice after the app was closed. The decisions are in estimate.js.
-import { deleteRecord, getRecord } from '../db.js';
+import { deleteRecord, getRecord, updateRecord } from '../db.js';
 import { notEaten } from '../diet.js';
 import { editDish, foreignTerms, namesForAi, newIdeas, stepsAllowed } from '../dishes.js';
 import { accepts, acceptsSteps, failed, nextList, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
@@ -284,7 +284,7 @@ async function ask(sent, own) {
   // Own products named in the text, under the words of the text.
   const products = namedIn(app.state.profile.foods, text).map(({ said }) => said);
   const result = await request(mealTask({ text, images, audio, products }), own);
-  if (result) apply(sent, result, !!audio);
+  if (result) apply(sent, result, { heard: !!audio, pictured: images.length > 0 });
 }
 
 const avoided = () => notEaten(app.state.profile);
@@ -392,7 +392,7 @@ async function askForIdeas(own) {
   else toast('Darunter war nichts Neues, das passt.');
 }
 
-function apply(sent, { value, failure }, heard) {
+function apply(sent, { value, failure }, { heard, pictured }) {
   const meal = app.state.meals.find((m) => m.id === sent.id);
   const job = app.state.jobs[sent.id];
   // Deleted, dropped or changed meanwhile: the answer is not wanted.
@@ -400,7 +400,7 @@ function apply(sent, { value, failure }, heard) {
     if (meal && job) setJob(sent.id, null);
     return;
   }
-  const answer = value && readMeal(value);
+  const answer = value && readMeal(value, { pictured });
   if (!answer) {
     setJob(sent.id, failed(job, failure?.kind ?? 'busy'));
     return;
@@ -426,10 +426,12 @@ function apply(sent, { value, failure }, heard) {
     ...(renamed && { nameOnly: true }),
     ...(retext && { input: job.input, ...(meal.source === 'voice' && { typed: true }) }),
   };
-  // From here on a spoken meal is like a typed one; the recording is not kept.
+  // From here on a spoken meal is like a typed one; the recording is not kept. Pictures stay for the check.
   if (heard) {
-    Object.assign(next, { input: joinSaid(meal.input, answer.said), photo: null });
-    app.write(deleteRecord('photos', meal.photo));
+    Object.assign(next, { input: joinSaid(meal.input, answer.said), ...(!pictured && { photo: null }) });
+    app.write(pictured
+      ? updateRecord('photos', meal.photo, (record) => record && { id: record.id, at: record.at, images: record.images })
+      : deleteRecord('photos', meal.photo));
   }
   app.saveMeal(next);
   app.announce(`${name}: ${whole(sums(items, meal.portion).kcal)} kcal`);

@@ -139,7 +139,7 @@ const names = (items) => JSON.stringify(items.map((item) => item.name.toLowerCas
  * skipped. So is an answer with an unusable ingredient: the meal stays 'estimated', because a 'checked' one counts as
  * confirmed and is remembered for the same input; a later check may try again.
  * @param {object[]} meals
- * @param {{ id: string, print: string }[]} sent from snapshot()
+ * @param {{ id: string, print: string, seen?: boolean }[]} sent from snapshot(); `seen`: its pictures went along
  * @param {{ ref: number, name?: string, items: object[], reason: string }[]} checks from readChecks(); the name is taken
  *   over where ingredients were added or removed and nobody has named the meal
  * @param {(raw: object) => object} resolve a raw ingredient to an Item (resolveItem)
@@ -152,10 +152,19 @@ export function applyChecks(meals, sent, checks, resolve) {
     const meal = was && meals.find((m) => m.id === was.id);
     if (!meal || meal.byHand || meal.state !== 'estimated' || print(meal) !== was.print) continue;
     // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction.
-    const items = raw.map((entry) => {
-      const was = entry.unit && meal.items.find((item) => item.unit === entry.unit && item.count === entry.count
-        && normalize(item.name) === normalize(entry.name));
-      return resolve(was ? { ...entry, grams: was.grams } : entry);
+    const items = raw.map(({ label, ...entry }) => {
+      const alike = (item) => normalize(item.name) === normalize(entry.name);
+      const same = entry.unit && meal.items.find((item) => item.unit === entry.unit && item.count === entry.count
+        && alike(item));
+      // Only where pictures went along can anything have been read from a pack.
+      const read = !!(label && was.seen);
+      const item = resolve({ ...entry, ...(same && { grams: same.grams }), ...(read && { label }) });
+      // What was read from a pack before stays, unless the check read it again.
+      const packed = !read && item.from !== 'mine' && meal.items.find((old) => old.from === 'label' && alike(old));
+      if (!packed) return item;
+      const { unsure, ...rest } = item;
+      const { kcal100, protein100, carbs100, fat100 } = packed;
+      return { ...rest, kcal100, protein100, carbs100, fat100, from: 'label' };
     });
     if (!items.length || items.some((item) => item.unsure)) continue;
     const before = sums(meal.items).kcal;

@@ -77,7 +77,7 @@ function explain(error) {
   else toast('Die Aufnahme hat nicht geklappt.');
 }
 
-const clock = (ms) => {
+export const clock = (ms) => {
   const seconds = Math.min(Math.floor(ms / 1000), MAX_SECONDS);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };

@@ -20,7 +20,7 @@ function open() {
           for (const store of ['meals', 'dishes', 'prepared']) db.createObjectStore(store, { keyPath: 'id' });
         // falls through
         case 1:
-          db.createObjectStore('photos', { keyPath: 'id' }); // { id, at, images: base64 JPEG[], audio?: base64 WAV }
+          db.createObjectStore('photos', { keyPath: 'id' }); // { id, at, images: base64 JPEG[], audio?: base64 WAV, text? (drafts) }
         // future migrations: add cases below and fall through
       }
     };
@@ -110,6 +110,37 @@ export async function putRecord(name, record) {
 export async function deleteRecord(name, id) {
   await run(name, 'readwrite', (store) => { store.delete(id); });
 }
+
+/**
+ * Reads a record and writes what `change` makes of it, in one step, so that another tab cannot come between.
+ * `change(record | null)` returns the new record, or null for none. Resolves with what is stored afterwards.
+ */
+export const updateRecord = (name, id, change) => run(name, 'readwrite', (store) => {
+  let next = null;
+  const request = store.get(id);
+  request.onsuccess = () => {
+    next = change(request.result ?? null);
+    if (next) store.put(next);
+    else if (request.result) store.delete(id);
+  };
+  return () => next;
+});
+
+/**
+ * Takes a record out and stores `to(record)` in its place, in one step: only one of two tabs gets it. Resolves with
+ * what was stored, or null if there was nothing to take.
+ */
+export const moveRecord = (name, id, to) => run(name, 'readwrite', (store) => {
+  let next = null;
+  const request = store.get(id);
+  request.onsuccess = () => {
+    if (!request.result) return;
+    next = to(request.result);
+    store.delete(id);
+    store.put(next);
+  };
+  return () => next;
+});
 
 /**
  * Replaces much at once, all or nothing: the stores named in `records` are emptied and filled; in kv each of

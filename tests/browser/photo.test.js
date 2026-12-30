@@ -26,11 +26,16 @@ async function takePhoto(app) {
   await (await chooser).setFiles(await photo(app.page));
 }
 
+async function enterPhoto(app) {
+  await takePhoto(app);
+  await app.button('Eintragen').click();
+}
+
 onBoth('a photo is sent small, upright and without metadata, with the typed hint', { ai: true }, async (app) => {
   const { google, page } = app;
   google.answers = [mealAnswer('Nudelteller', [['Nudeln, gekocht', 250, 150, 5]])];
   await page.getByRole('textbox', { name: 'Was hast du gegessen?' }).fill('mit etwas Öl');
-  await takePhoto(app);
+  await enterPhoto(app);
   await app.meal('Nudelteller').getByText(/kcal/).waitFor();
   assert.equal(await page.getByRole('textbox', { name: 'Was hast du gegessen?' }).inputValue(), '');
 
@@ -61,7 +66,7 @@ onBoth('a photo is sent small, upright and without metadata, with the typed hint
 
 onBoth('without the AI a photo is kept and filled in by hand; old pictures go at the start', async (app) => {
   const { page } = app;
-  await takePhoto(app);
+  await enterPhoto(app);
   await page.getByText('Werte fehlen.', { exact: true }).waitFor();
   await page.getByRole('img', { name: 'Foto der Mahlzeit' }).waitFor();
   const [stored] = await app.db('getAll', 'photos');

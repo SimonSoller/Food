@@ -4,7 +4,7 @@ import { getRecord } from '../db.js';
 
 const MAX_EDGE = 1024;
 const QUALITY = 0.8;
-export const MAX_PICTURES = 4;
+export const MAX_PICTURES = 6;
 
 const shrinking = new Set();
 /** Resolves once no picture is being made small any more, and what waits for it has run. */

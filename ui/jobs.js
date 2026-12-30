@@ -102,7 +102,7 @@ async function checkRequest(job) {
     asked.pop();
     task = checkTask(asked);
   }
-  return { task, ...(first && { snapshot: asked.map(({ was }) => was) }) };
+  return { task, ...(first && { snapshot: asked.map(({ was, images }) => (images.length ? { ...was, seen: true } : was)) }) };
 }
 
 function ideasRequest() {

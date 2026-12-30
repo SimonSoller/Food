@@ -69,9 +69,9 @@ export const segmented = (name, label, options, current, pick) => h('div',
  * A textarea as high as its text: style.css draws `data-text` invisibly behind it, and that gives the height.
  */
 export function growing({ value, oninput, 'data-key': key, ...attrs }) {
-  // The space lets an empty last line count.
-  const fit = (el) => el.parentNode.setAttribute('data-text', `${el.value} `);
-  return h('div', { class: 'grow', 'data-key': key, 'data-text': `${value} ` },
+  // The space lets an empty last line count. An empty field is as high as its placeholder, which wraps with large text.
+  const fit = (el) => el.parentNode.setAttribute('data-text', `${el.value || el.placeholder} `);
+  return h('div', { class: 'grow', 'data-key': key, 'data-text': `${value || (attrs.placeholder ?? '')} ` },
     h('textarea', { ...attrs, rows: '1', value, oninput: (e) => { oninput(e); fit(e.target); } }));
 }
 

@@ -1,31 +1,35 @@
-// Adding a meal: the field with camera, „Sprechen“ and send button, favorites, „nochmal wie …“ and entering by hand. Used for
-// today and, with a day, for forgotten meals.
-import { putRecord } from '../db.js';
+// Adding a meal: the field with camera, „Sprechen“ and „Eintragen“, favorites, „nochmal wie …“ and entering by hand. Used
+// for today and, with a day, for forgotten meals. Pictures and a recording are collected first (ui/draft.js): only
+// „Eintragen“ sends.
 import { dayKey, favorites, isoLocal, newId, repeat, repeatables } from '../days.js';
 import { byName } from '../mine.js';
 import { rememberedMeal, resolveItem, sourcesOf, sums } from '../nutrition.js';
 import { parseSimple } from '../simple.js';
 import { readShared } from '../sharing.js';
+import { wavSeconds } from '../wav.js';
 import { dialog, h, openSheet, svg, toast } from './dom.js';
+import {
+  addPictures, addRecording, audioFor, era, picturesFor, removePicture, removeRecording, setText, takeDraft, textOf,
+} from './draft.js';
 import { canAsk, pump } from './estimate.js';
 import { manualSheet } from './manual.js';
 import { amounts, growing } from './parts.js';
 import { MAX_PICTURES, pickPictures, shrink } from './photos.js';
 import { receiveSheet } from './sharing.js';
-import { micButton, record, voiceRow } from './voice.js';
+import { clock, micButton, record, voiceRow } from './voice.js';
 
 /** @typedef {import('../types.js').App} App */
 
 export const MAX_INPUT = 2000;
 const NO_AI = 'Sprechen geht mit KI. Einschalten kannst du sie unter „Mehr“.';
-// What is typed and not sent yet survives renders and changing tabs.
-const drafts = new Map();
-
-/** For a reload of the app: what is typed by day, and back again. */
-export const keptDrafts = () => [...drafts];
-export function restoreDrafts(list) {
-  for (const [day, text] of list) drafts.set(day, text);
-}
+const FULL = `Es passen nur ${MAX_PICTURES} Bilder zusammen.`;
+// By day: pictures being made small ({ count, done }), and what is being entered.
+const shrinking = new Map();
+const sending = new Set();
+let unreadable = 0;
+let entering = Promise.resolve();
+/** For a reload of the app: resolves once what was collected is a meal. */
+export const enteringDone = () => entering;
 
 /** The time of a new meal: now, or noon on an earlier day. */
 const moment = (day) => isoLocal(day && day !== dayKey(new Date()) ? new Date(`${day}T12:00`) : new Date());
@@ -57,8 +61,11 @@ export function known({ meals, foods, profile }, text) {
   return { name: items.map((item) => item.name).join(', '), items, exact: true };
 }
 
+const fieldOf = (screen) => document.querySelector(`textarea[data-voice="${screen}"]`);
+
 function emptied(day, field) {
-  drafts.delete(day);
+  setText(day, '');
+  if (!field) return;
   field.value = '';
   field.parentNode.setAttribute('data-text', ' ');
 }
@@ -97,7 +104,7 @@ function addText(app, day, field) {
     return;
   }
   if (read) {
-    receive(app, day, read.shared, () => emptied(day, document.querySelector(`textarea[data-voice="${field.dataset.voice}"]`) ?? field));
+    receive(app, day, read.shared, () => emptied(day, fieldOf(field.dataset.voice) ?? field));
     return;
   }
   // Emptied at once, so that a second tap adds nothing.
@@ -111,53 +118,84 @@ function addText(app, day, field) {
   else field.focus();
 }
 
-// What is typed goes along with a picture or a recording, but no shared message: that goes to nobody.
+// What is typed goes along with pictures and a recording, but no shared message: that goes to nobody.
 function sayable(day) {
-  const text = (drafts.get(day) ?? '').trim();
+  const text = textOf(day).trim();
   return readShared(text) ? '' : text;
 }
 
-async function addPictures(app, day, files, field) {
-  if (files.length > MAX_PICTURES) toast(`Es zählen die ersten ${MAX_PICTURES} Bilder.`);
-  const shrunk = await Promise.all(files.slice(0, MAX_PICTURES).map((file) => shrink(file).catch(() => null)));
-  const images = shrunk.filter(Boolean);
-  if (!images.length) {
-    toast('Das Bild konnte nicht gelesen werden.');
+// Makes the picked pictures small and collects them, in the order of the picks.
+function collect(app, day, files) {
+  const before = shrinking.get(day) ?? { count: 0, done: Promise.resolve() };
+  const room = Math.max(0, MAX_PICTURES - picturesFor(day).length - before.count);
+  if (files.length > room) toast(room ? `${FULL} Die letzten fehlen.` : FULL);
+  if (!room) return;
+  const since = era();
+  const made = files.slice(0, room).map((file) => shrink(file).catch(() => null));
+  const entry = { count: before.count + made.length };
+  shrinking.set(day, entry);
+  entry.done = Promise.all([Promise.all(made), before.done]).then(([shrunk]) => {
+    const images = shrunk.filter(Boolean);
+    const now = shrinking.get(day);
+    now.count -= made.length;
+    if (!now.count) shrinking.delete(day);
+    // Everything was deleted or replaced meanwhile.
+    if (since !== era()) return;
+    if (images.length < shrunk.length) {
+      unreadable += 1;
+      toast('Das Bild konnte nicht gelesen werden.');
+    }
+    if (images.length) addPictures(app, day, images);
+  });
+}
+
+// One meal of what was collected for this day, with what is typed.
+async function enterCollected(app, day, screen) {
+  const broken = unreadable;
+  while (shrinking.has(day)) await shrinking.get(day).done;
+  const audio = audioFor(day);
+  // A picture that was just picked could not be read: nothing goes without it unseen.
+  if (broken !== unreadable || !(picturesFor(day).length || audio)) return;
+  // A recording cannot be kept as a meal to be filled in by hand.
+  if (audio && !canAsk(app.state)) {
+    toast(NO_AI);
     return;
   }
   const text = sayable(day);
-  drafts.delete(day);
-  if (field.isConnected) {
-    field.value = '';
-    field.parentNode.setAttribute('data-text', ' ');
-  }
   const photo = newId('p');
-  app.write(putRecord('photos', { id: photo, at: Date.now(), images }));
+  const taking = takeDraft(app, day, photo);
+  emptied(day, fieldOf(screen));
+  app.render();
+  const taken = await taking;
+  if (!taken) {
+    // Another tab was faster, or it could not be stored: what was typed stays.
+    setText(day, text);
+    if (taken === null) toast('Das ist schon eingetragen.');
+    app.render();
+    return;
+  }
+  const pictured = taken.images.length > 0;
   const ask = canAsk(app.state);
-  const meal = newMeal(day, { source: 'photo', input: text, name: text || 'Foto', state: ask ? 'waiting' : 'estimated', photo });
+  const meal = newMeal(day, {
+    source: pictured ? 'photo' : 'voice', input: text, name: text || (pictured ? 'Foto' : 'Aufnahme'),
+    state: ask ? 'waiting' : 'estimated', photo,
+  });
   app.saveMeal(meal);
   if (ask) pump();
   else openByHand(app, day, meal);
 }
 
-// Like a photo: in the list at once, and estimated by the quick queue.
-function addRecording(app, day, owner, audio) {
-  // It cannot be kept as a meal to be filled in by hand.
-  if (!canAsk(app.state)) {
-    toast(NO_AI);
+// „Eintragen“: the only way anything from the field, the camera or the microphone becomes a meal.
+function enter(app, day, field) {
+  const collected = shrinking.has(day) || picturesFor(day).length > 0 || !!audioFor(day);
+  // A shared message goes its own way; what was collected stays for the next tap.
+  if (!collected || readShared(field.value.trim())) {
+    addText(app, day, field);
     return;
   }
-  const text = sayable(day);
-  drafts.delete(day);
-  const field = document.querySelector(`textarea[data-voice="${owner}"]`);
-  if (field) {
-    field.value = '';
-    field.parentNode.setAttribute('data-text', ' ');
-  }
-  const photo = newId('p');
-  app.write(putRecord('photos', { id: photo, at: Date.now(), images: [], audio }));
-  app.saveMeal(newMeal(day, { source: 'voice', input: text, name: text || 'Aufnahme', state: 'waiting', photo }));
-  pump();
+  if (sending.has(day)) return;
+  sending.add(day);
+  entering = enterCollected(app, day, field.dataset.voice).finally(() => sending.delete(day));
 }
 
 function addAgain(app, day, earlier) {
@@ -195,6 +233,30 @@ function addByHand(app, day) {
 const CAMERA = 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z';
 const icon = (path) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'icon' }, svg('path', { d: path }));
 
+// Takes entry `index` out; the focus goes to the one in its place, the one before, or „Foto“.
+function takeOut(index, remove) {
+  remove();
+  const left = document.querySelectorAll('.composer .shot button');
+  (left[Math.min(index, left.length - 1)] ?? document.querySelector('.composer .camera'))?.focus();
+}
+
+// What was collected and is not entered yet.
+function shots(app, day) {
+  const pictures = picturesFor(day);
+  const audio = audioFor(day);
+  if (!pictures.length && !audio) return null;
+  const cross = (label, index, remove) => h('button', {
+    type: 'button', class: 'shot-remove', 'aria-label': label, onclick: () => takeOut(index, remove),
+  }, h('span', { 'aria-hidden': 'true' }, '✕'));
+  return h('ul', { class: 'shots', 'data-key': 'shots', 'aria-label': 'Noch nicht eingetragen' },
+    pictures.map((image, i) => h('li', { class: 'shot', 'data-key': `shot-${i}` },
+      h('img', { src: `data:image/jpeg;base64,${image}`, alt: `Foto ${i + 1}` }),
+      cross(`Foto ${i + 1} entfernen`, i, () => removePicture(app, day, image)))),
+    audio && h('li', { class: 'shot recorded', 'data-key': 'recorded' },
+      h('span', null, `Aufnahme ${clock(wavSeconds(audio) * 1000)}`),
+      cross('Aufnahme entfernen', pictures.length, () => removeRecording(app, day))));
+}
+
 /** @param {App} app @param {string | null} day null for today */
 export function composer(app, day) {
   const field = (e) => e.currentTarget.closest('.composer').querySelector('textarea');
@@ -202,36 +264,44 @@ export function composer(app, day) {
   const screen = `${app.state.tab}:${app.state.detail ?? ''}`;
   const speak = () => {
     if (!canAsk(app.state)) toast(NO_AI);
-    else record(screen, (audio) => addRecording(app, day, screen, audio));
+    else record(screen, (audio) => addRecording(app, day, audio));
   };
-  const mic = micButton(speak);
+  // One recording at a time: it is taken out before another is made.
+  const mic = micButton(speak, !!audioFor(day));
+  const full = picturesFor(day).length + (shrinking.get(day)?.count ?? 0) >= MAX_PICTURES;
   return h('section', { class: 'composer', 'data-key': 'composer', 'aria-label': 'Eintragen' },
     h('div', { class: 'card' },
       growing({
-        value: drafts.get(day) ?? '',
+        value: textOf(day),
         'aria-label': 'Was hast du gegessen?',
-        placeholder: 'Was hast du gegessen?',
+        placeholder: picturesFor(day).length ? 'Mengen dazu, z. B. 200 g' : 'Was hast du gegessen?',
         maxlength: String(MAX_INPUT),
-        enterkeyhint: 'send',
+        enterkeyhint: 'done',
         'data-voice': screen,
-        oninput: (e) => drafts.set(day, e.target.value),
+        // The field knows what it shows: another tab may have entered it, and it is emptied then.
+        oninput: (e) => {
+          e.target._value = e.target.value;
+          setText(day, e.target.value);
+        },
         onpaste: (e) => pasted(app, day, e),
+        // Enter only closes the keyboard: pictures may still follow.
         onkeydown: (e) => {
           if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
           e.preventDefault();
-          addText(app, day, e.currentTarget);
+          e.currentTarget.blur();
         },
       }),
+      shots(app, day),
       voiceRow(screen) ?? h('div', { class: mic ? 'composer-actions spoken' : 'composer-actions', 'data-key': 'actions' },
         h('button', {
-          type: 'button', class: 'btn with-icon',
-          onclick: (e) => {
-            const text = field(e);
-            pickPictures((files) => addPictures(app, day, files, text));
+          type: 'button', class: 'btn with-icon camera', 'aria-disabled': full ? 'true' : null,
+          onclick: () => {
+            if (full) toast(FULL);
+            else pickPictures((files) => collect(app, day, files));
           },
         }, icon(CAMERA), 'Foto'),
         mic,
-        h('button', { type: 'button', class: 'btn primary', onclick: (e) => addText(app, day, field(e)) }, 'Eintragen'))),
+        h('button', { type: 'button', class: 'btn primary', onclick: (e) => enter(app, day, field(e)) }, 'Eintragen'))),
     h('div', { class: 'chips' },
       chip('Favoriten', () => chooseEarlier(app, day, 'Favoriten', favorites,
         'Noch keine Favoriten. Tippe in einer Mahlzeit oben auf den Stern.')),

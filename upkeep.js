@@ -7,6 +7,9 @@ const BACKUP_EVERY_MS = 14 * DAY_MS;
 const SNOOZE_MS = 7 * DAY_MS;
 const PHOTO_KEPT_MS = 7 * DAY_MS;
 
+/** How the ids in `photos` begin of what was collected in the composer and is not entered yet. No meal has such one. */
+export const DRAFT = 'draft-';
+
 /** Whether to remind of a backup. `last` and `snoozed` are times in ms or null. */
 export function backupDue(meals, last, snoozed, now) {
   if (snoozed && now - snoozed < SNOOZE_MS) return false;
@@ -16,9 +19,11 @@ export function backupDue(meals, last, snoozed, now) {
 
 /**
  * The ids of pictures to remove: without a meal, of a checked meal, or older than 7 days. `waiting`: pictures of
- * something else that are still to be read.
+ * something else that are still to be read. What is not entered yet goes only when it is 7 days old.
  */
 export function stalePhotos(photos, meals, now, waiting = []) {
   const wanted = new Set([...meals.filter((meal) => meal.state !== 'checked').map((meal) => meal.photo), ...waiting]);
-  return photos.filter((photo) => !wanted.has(photo.id) || now - photo.at >= PHOTO_KEPT_MS).map((photo) => photo.id);
+  return photos
+    .filter((photo) => !(wanted.has(photo.id) || photo.id.startsWith(DRAFT)) || now - photo.at >= PHOTO_KEPT_MS)
+    .map((photo) => photo.id);
 }

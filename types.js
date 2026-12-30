@@ -3,7 +3,7 @@
 
 /**
  * @typedef {{ name: string, grams: number, kcal100: number | null, protein100: number | null,
- *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine' | 'shared', unsure?: true,
+ *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine' | 'label' | 'shared', unsure?: true,
  *   count?: number, unit?: string }} Item
  *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food;
  *   `shared`: from a message of somebody else (sharing.js).

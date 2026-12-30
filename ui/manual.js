@@ -15,7 +15,7 @@ const MAX_PROTEIN100 = 100;
 const MAX_NAME = 80;
 const SUGGESTIONS = 5;
 
-const SOURCES = { table: 'Nährwerttabelle', ai: 'Schätzung der KI', hand: 'von dir', mine: 'Meine Lebensmittel', shared: 'von jemandem geteilt' };
+const SOURCES = { table: 'Nährwerttabelle', ai: 'Schätzung der KI', hand: 'von dir', mine: 'Meine Lebensmittel', label: 'von der Packung', shared: 'von jemandem geteilt' };
 
 export const validGrams = (grams) => grams > 0 && grams <= MAX_GRAMS;
 const decimal = (label, unit, value, oninput) => fieldRow(label, unit, { inputmode: 'decimal', value, oninput });

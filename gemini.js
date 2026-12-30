@@ -10,7 +10,7 @@ export const BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const TIMEOUT_MS = 30000; // for a request that only asks or drops
 const START_TIMEOUT_MS = 60000; // the free queue may already hold what is being started
 const GENERATE_TIMEOUT_MS = 15000; // somebody is waiting
-const LISTEN_TIMEOUT_MS = 30000; // and longer for a recording, which takes longer
+const MEDIA_TIMEOUT_MS = 30000; // and longer for pictures and a recording: much to send on a slow network
 const MAX_OUTPUT_TOKENS = 32768; // only a safety limit: thinking counts towards it
 
 const TEXTS = {
@@ -185,7 +185,7 @@ export async function generate(key, task, options, thinking = true) {
   let answer;
   try {
     answer = await send(key, `/models/${task.model}:generateContent`,
-      { timeout: task.audio ? LISTEN_TIMEOUT_MS : GENERATE_TIMEOUT_MS, ...options, method: 'POST', body: content(task, thinking) });
+      { timeout: task.audio || task.images?.length ? MEDIA_TIMEOUT_MS : GENERATE_TIMEOUT_MS, ...options, method: 'POST', body: content(task, thinking) });
   } catch (error) {
     if (error.kind === 'timeout') return { failure: LOST, requests: 1 };
     throw error;

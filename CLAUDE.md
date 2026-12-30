@@ -78,7 +78,8 @@ Rest:
   `weight` (the weight on „Heute“), `sharing` („Teilen“ and what arrives), `update` (the offer of a new version),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
   (shrinking, file picker), `foodform` (the form of an own food),
-  `tablesheet` („Tabelle verbessern“), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`,
+  `tablesheet` („Tabelle verbessern“), `draft` (what the composer has collected and not entered yet),
+  `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`,
   `stepper` (how many portions), `chart` (values over days as SVG), `chips` (lists of words), `fit` (how much of a dish
   is cooked and how that is said)
 
@@ -122,8 +123,11 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - A dish from the AI is checked with `excluded()` before it is stored or shown (`newIdeas`), and suggestions are checked
   again on every render, so that a changed intolerance counts at once.
 - The microphone is asked for directly inside the tap, and every way out of a recording stops its tracks. A recording
-  lives in the `photos` store under `meal.photo` (`images: []`, `audio`), is deleted once a meal has taken the answer
-  over, and never goes into a backup or a background request.
+  lives in the `photos` store: in the draft of its day until „Eintragen“, then under `meal.photo` (`images`, `audio`).
+  It is deleted with „✕“ or once a meal has taken the answer over (pictures stay for the check), and never goes into a
+  backup or a background request.
+- Meals are only entered by „Eintragen“: a picture, a recording and Enter send nothing. Drafts in `photos` have ids
+  beginning `draft-`; take them for nothing else.
 - There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second.
 - Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
 - Of the own foods, only names that the person typed or said in this very text go into a request (`namedIn()` in

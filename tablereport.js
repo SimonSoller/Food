@@ -9,7 +9,7 @@ export const MAX_LOG = 200;
 const MAX_LINES = 40; // of the unknown ingredients
 const OFTEN = 3; // meals
 const NOTABLE = 0.05; // a smaller change by the check is another guess, not a correction
-const LOGGED = ['ai', 'table'];
+const LOGGED = ['ai', 'table', 'label'];
 
 const values = ({ grams, kcal100, protein100 }) => ({ grams, kcal100: kcal100 ?? null, protein100: protein100 ?? null });
 const same = (a, b) => a.grams === b.grams && a.kcal100 === b.kcal100 && a.protein100 === b.protein100;
@@ -118,6 +118,8 @@ function usual(items) {
 
 // Where its values came from, the last time it had some.
 function source(name, items, foods) {
+  const pack = items.filter((item) => item.from === 'label' && Number.isFinite(item.kcal100)).map((item) => item.kcal100);
+  if (pack.length) return `Packung: ${kcal(median(pack))}`;
   const ai = items.filter((item) => item.from === 'ai' && Number.isFinite(item.kcal100)).map((item) => item.kcal100);
   if (ai.length) return `KI: ${kcal(median(ai))}`;
   const last = [...items].reverse().find((item) => Number.isFinite(item.kcal100));

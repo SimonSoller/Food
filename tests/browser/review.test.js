@@ -52,13 +52,13 @@ onBoth('a second fridge photo takes the waiting one along', { ai: true, clock: N
   await page.getByText('Wartet auf Netz.').waitFor();
   await photos(2);
   await until(async () => String(await waiting()) === '3', 'three pictures in one record');
-  await photos(2);
-  await page.getByText('Es passen nur 4 Bilder zusammen.').waitFor();
-  await until(async () => String(await waiting()) === '4', 'four');
+  await photos(4);
+  await page.getByText('Es passen nur 6 Bilder zusammen.').waitFor();
+  await until(async () => String(await waiting()) === '6', 'six');
   await app.context.setOffline(false);
   await app.button('Eier entfernen').waitFor();
   assert.equal(google.requests.length, 1);
-  assert.equal(google.requests[0].body.contents[0].parts.filter((part) => part.inlineData).length, 4);
+  assert.equal(google.requests[0].body.contents[0].parts.filter((part) => part.inlineData).length, 6);
 });
 
 onBoth('suggested steps with something not eaten are not taken', { ai: true, clock: NOON }, async (app) => {
