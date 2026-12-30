@@ -2,7 +2,7 @@
 import { animate, reducedMotion } from './motion.js';
 import { parseNumber } from './number.js';
 
-const EVENTS = ['click', 'input', 'change', 'focus', 'blur', 'pointerdown', 'pointermove', 'toggle', 'keydown'];
+const EVENTS = ['click', 'input', 'change', 'focus', 'blur', 'pointerdown', 'pointermove', 'toggle', 'keydown', 'paste'];
 
 export const h = (tag, ...rest) => build(document.createElement(tag), ...rest);
 export const svg = (tag, ...rest) => build(document.createElementNS('http://www.w3.org/2000/svg', tag), ...rest);
@@ -215,20 +215,20 @@ let toastTimer;
 function hideToast() {
   clearTimeout(toastTimer);
   const box = document.getElementById('toast');
-  box.classList.remove('visible', 'actionable');
+  box.classList.remove('visible', 'actionable', 'two');
   box.textContent = '';
 }
 
 /**
- * Says `message` for a moment. The one `action` {label, run(hadFocus)} stays a little longer.
+ * Says `message` for a moment. An `action` {label, run(hadFocus)} stays a little longer; with a second one longer still.
  * @param {string} message
- * @param {{ label: string, run: (hadFocus: boolean) => void }} [action]
+ * @param {...{ label: string, run: (hadFocus: boolean) => void }} actions
  */
-export function toast(message, action) {
+export function toast(message, ...actions) {
   hideToast();
   const box = document.getElementById('toast');
   box.append(h('span', null, message));
-  if (action) {
+  for (const action of actions) {
     box.append(h('button', {
       type: 'button',
       class: 'btn quiet',
@@ -240,8 +240,9 @@ export function toast(message, action) {
     }, action.label));
   }
   box.classList.add('visible');
-  box.classList.toggle('actionable', !!action);
-  toastTimer = setTimeout(hideToast, action ? 6000 : 3000);
+  box.classList.toggle('actionable', actions.length > 0);
+  box.classList.toggle('two', actions.length > 1);
+  toastTimer = setTimeout(hideToast, [3000, 6000, 10_000][actions.length]);
 }
 
 /** Takes away a toast whose action no longer fits what has happened since. */

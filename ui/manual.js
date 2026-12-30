@@ -15,7 +15,7 @@ const MAX_PROTEIN100 = 100;
 const MAX_NAME = 80;
 const SUGGESTIONS = 5;
 
-const SOURCES = { table: 'Nährwerttabelle', ai: 'Schätzung der KI', hand: 'von dir', mine: 'Meine Lebensmittel' };
+const SOURCES = { table: 'Nährwerttabelle', ai: 'Schätzung der KI', hand: 'von dir', mine: 'Meine Lebensmittel', shared: 'von jemandem geteilt' };
 
 export const validGrams = (grams) => grams > 0 && grams <= MAX_GRAMS;
 const decimal = (label, unit, value, oninput) => fieldRow(label, unit, { inputmode: 'decimal', value, oninput });
@@ -63,7 +63,8 @@ export function manualSheet(app, { title, ok, several = false, done }) {
 
   function suggest(text) {
     const query = normalize(text);
-    const personal = [...mine.values()].filter((food) => ` ${normalize(food.name)}`.includes(` ${query}`));
+    const personal = [...new Set(mine.values())].filter((food) => [food.name, ...food.aliases ?? []]
+      .some((text) => ` ${normalize(text)}`.includes(` ${query}`)));
     const named = new Set(personal.map((food) => normalize(food.name)));
     return [
       // Without values of its own and unknown to the table it says nothing.

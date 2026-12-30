@@ -3,18 +3,19 @@
 
 /**
  * @typedef {{ name: string, grams: number, kcal100: number | null, protein100: number | null,
- *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine', unsure?: true,
+ *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine' | 'shared', unsure?: true,
  *   count?: number, unit?: string }} Item
- *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food.
+ *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food;
+ *   `shared`: from a message of somebody else (sharing.js).
  */
 
 /**
- * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared', input: string,
+ * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared' | 'shared', input: string,
  *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
- *   byHand: boolean, named?: true, nameOnly?: true, typed?: true, favorite: boolean, photo: string | null, exact?: true,
+ *   byHand: boolean, named?: true, nameOnly?: true, typed?: true, again?: true, favorite: boolean, photo: string | null, exact?: true,
  *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
  *   `byHand`: the AI must not overwrite it; `nameOnly`: only the name is the person's; `typed`: a spoken text that was
- *   corrected by typing
+ *   corrected by typing; `again`: a copy made with „nochmal“ or from the favorites
  */
 
 /** @typedef {{ id: string, at: number, images: string[], audio?: string }} Photo pictures (base64 JPEG) and, from
@@ -42,13 +43,22 @@
  *   `items` for one portion; `minutes` 0: unknown. */
 
 /** @typedef {{ id: string, dishId: string, name: string, cookedAt: string, portions: number, left: number,
- *   items: Item[], potGrams: number | null, askedAt?: string, shared?: true }} Prepared
- *   `items` for one portion; `potGrams` is what all `portions` weigh; `shared`: the pot held food for others too. */
+ *   items: Item[], potGrams: number | null, askedAt?: string, shared?: true, others?: number,
+ *   given?: true }} Prepared
+ *   `items` for one portion; `potGrams` is what all `portions` weigh; `shared`: the pot held food for others too, `others`
+ *   portions of it;
+ *   `given`: somebody else cooked it and shared it, eaten it counts as `source: 'shared'`. */
 
 /** @typedef {{ name: string, aliases: string[], group: 'protein' | 'veg' | 'side', kcal100: number,
  *   protein100: number, carbs100: number, fat100: number }} Food */
 
-/** @typedef {{ id: string, name: string, kcal100?: number, protein100?: number, carbs100?: number, fat100?: number,
+/** @typedef {{ kind: 'hand' | 'check', ref: string, name: string, count?: number, unit?: string,
+ *   before: { grams: number, kcal100: number | null, protein100: number | null } | null,
+ *   after: { grams: number, kcal100: number | null, protein100: number | null } | null }} Correction
+ *   a changed ingredient for „Tabelle verbessern“, see tablereport.js; `ref`: the id of the meal, never exported;
+ *   null: it was not there before, or is gone */
+
+/** @typedef {{ id: string, name: string, aliases?: string[], kcal100?: number, protein100?: number, carbs100?: number, fat100?: number,
  *   units?: Record<string, number> }} OwnFood values per 100 g and grams per unit, see mine.js */
 
 /** @typedef {{ sex: 'f' | 'm' | 'x' | null, born: number | null, height: number | null, weight: number | null,
@@ -58,7 +68,9 @@
 /** @typedef {{ goal: { kcal: number | null, protein: number | null, direction: 'lose' | 'keep' | 'gain', auto: boolean },
  *   body: Body, weights: { day: string, kg: number }[], goalLog: { day: string, kcal: number | null, protein: number | null }[],
  *   diet: 'all' | 'vegetarian' | 'vegan', likes: string[], dislikes: string[], intolerances: string[], pantry: string[], dishes: object,
- *   portions: object, shares: { breakfast: number, lunch: number, dinner: number }, foods: OwnFood[] }} Profile
+ *   portions: object, shares: { breakfast: number, lunch: number, dinner: number }, foods: OwnFood[],
+ *   noPack?: string[] }} Profile
+ *   `noPack`: normalized names of products whose pack is never asked for again
  *   `weights`: the history, see withWeight() in goal.js; `body.weight` is what counts
  *   `goal.kcal` and `goal.protein` are only what was typed by hand: the goal is goalOf() of goal.js;
  *   `goalLog`: from which day on which goal counted, written by app.js only (withGoalLog) */
@@ -77,6 +89,7 @@
  * @property {{ day: string, flashLite: number, helium: number, hydrogen: number, empty: string[] }} counter
  * @property {Record<string, Job>} jobs what is known of asking about a meal (by meal id), for
  *   steps (stepsKey()), to read the fridge ('fridge') and for new ideas ('ideas')
+ * @property {Correction[]} corrections what was changed, for „Tabelle verbessern“; not in the backup
  * @property {Background} background the jobs of ui/jobs.js; not in the backup
  * @property {{ kind: string, message: string } | null} aiError Google refused: nothing is asked by itself any more
  * @property {number | null} lastBackup

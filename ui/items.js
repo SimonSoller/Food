@@ -23,13 +23,16 @@ const keepFoods = async (app, change) => {
 };
 
 /** Remembers what one unit weighs, after the person changed the grams of `item` to `grams`. */
-function learn(app, item, grams) {
+function learn(app, item, grams, once) {
   const learned = learnWeight(app.state.profile.foods, item, grams);
   if (!learned) return;
   keepFoods(app, (list) => learnWeight(list, item, grams)?.list ?? list);
   toast(`Gemerkt: 1 ${item.unit} ${item.name} = ${plain(learned.each)} g`, {
     label: 'Nur diesmal',
-    run: () => keepFoods(app, (list) => unlearnWeight(list, item, learned)),
+    run: () => {
+      once?.();
+      keepFoods(app, (list) => unlearnWeight(list, item, learned));
+    },
   });
 }
 
@@ -46,9 +49,10 @@ function keepOwn(app, fields) {
  * @param {object} item
  * @param {number} i
  * @param {{ app: import('../types.js').App, portion?: number, items: () => object[] | undefined, stale: string,
- *   change: (fields: object) => void, remove: () => void, learns?: boolean }} options
+ *   change: (fields: object) => void, remove: () => void, learns?: boolean, once?: () => void }} options
+ *   `once`: „Nur diesmal“ was said to a learned weight
  */
-export function itemRow(item, i, { app, portion = 1, items, stale, change, remove, learns = false }) {
+export function itemRow(item, i, { app, portion = 1, items, stale, change, remove, learns = false, once }) {
   const sum = sums([item], portion);
   const current = () => items()?.[i];
   const guarded = (run) => (...args) => {
@@ -58,7 +62,7 @@ export function itemRow(item, i, { app, portion = 1, items, stale, change, remov
   const amount = amountText(item);
   const changed = (fields) => {
     change(fields);
-    if (learns && fields.grams !== undefined) learn(app, item, fields.grams);
+    if (learns && fields.grams !== undefined) learn(app, item, fields.grams, once);
   };
   return h('div', { class: 'item-row', 'data-key': `${i}-${item.name}` },
     h('button', {
@@ -84,7 +88,7 @@ export function itemRow(item, i, { app, portion = 1, items, stale, change, remov
           if (!from || !to) return;
           before.set(e.target, to);
           if (learns && from.name === to.name && from.unit === to.unit && from.count === to.count
-            && parseNumber(e.target.value) === to.grams) learn(app, from, to.grams);
+            && parseNumber(e.target.value) === to.grams) learn(app, from, to.grams, once);
         },
         oninput: (e) => {
           const field = e.target;

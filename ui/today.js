@@ -1,10 +1,13 @@
 // The „Heute“ tab: eaten and goal, entering, and the meals of the day.
 import { dayKey, mealsOf } from '../days.js';
+import { normalize } from '../foods.js';
+import { frequentProduct } from '../tablereport.js';
 import { backupDue } from '../upkeep.js';
 import { composer } from './add.js';
 import { createBackup } from './backup.js';
 import { h } from './dom.js';
 import { canAsk, quotaUsed, resetTime } from './estimate.js';
+import { foodSheet, redrawFoodForm } from './foodform.js';
 import { group, mealRow } from './parts.js';
 import { reviewCard } from './review.js';
 import { stockCards } from './stock.js';
@@ -38,8 +41,31 @@ function reminder(app) {
       h('button', { type: 'button', class: 'btn', onclick: () => createBackup(app) }, 'Jetzt sichern')));
 }
 
+// Never ask again for this one, on top of what another tab may have stored meanwhile.
+async function dismiss(app, name) {
+  await app.catchUp();
+  const { profile } = app.state;
+  await app.put('profile', { ...profile, noPack: [...profile.noPack ?? [], normalize(name)] });
+  app.render();
+}
+
+// At most one: a product that comes up often and whose values are only guessed.
+function productCard(app) {
+  const { ai, meals, jobs, foods, profile } = app.state;
+  if (!canAsk({ ai })) return null;
+  const name = frequentProduct(meals, { foods, mine: profile.foods, dismissed: profile.noPack, pending: Object.keys(jobs) });
+  return name && h('section', { class: 'card product', 'data-key': 'product', 'aria-label': 'Packung fotografieren' },
+    h('p', null, `„${name}“ kommt öfter vor. Fotografiere einmal die Packung, dann stimmen die Werte.`),
+    h('div', { class: 'notice-actions' },
+      h('button', { type: 'button', class: 'btn quiet', onclick: () => dismiss(app, name) }, 'Nicht mehr fragen'),
+      // The camera opens inside the tap: nothing is awaited before.
+      h('button', { type: 'button', class: 'btn', onclick: () => foodSheet(app, null, { name, picture: true }) },
+        'Packung fotografieren')));
+}
+
 /** @param {App} app */
 export function renderToday(app) {
+  redrawFoodForm();
   const meals = mealsOf(app.state.meals, dayKey(new Date()));
   const open = (meal) => app.nav.open({ detail: meal.id });
   return [
@@ -47,6 +73,7 @@ export function renderToday(app) {
     updateOffer(app),
     ...stockCards(app),
     reviewCard(app),
+    productCard(app),
     eaten(app, meals, weightRow(app)),
     composer(app, null),
     trouble(app, app.state.meals.filter((meal) => meal.state === 'waiting')),

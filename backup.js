@@ -4,6 +4,7 @@ import { DIETS } from './diet.js';
 import { dayKey, isoLocal } from './days.js';
 import { normalize } from './foods.js';
 import { BODY_LIMITS, GOALS_KEPT, isWeight, SEX, SPORT, tidyGoalLog, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
+import { MAX_ALIASES } from './mine.js';
 import { MAX_COUNT as MAX_UNITS, MAX_GRAMS as MAX_EACH, UNITS } from './units.js';
 
 const APP = 'food';
@@ -138,18 +139,25 @@ const item = record({
   protein100: nullable(0, MAX_PER_100G),
   carbs100: nullable(0, MAX_PER_100G),
   fat100: nullable(0, MAX_PER_100G),
-  from: oneOf(['hand', 'table', 'ai', 'mine']),
+  from: oneOf(['hand', 'table', 'ai', 'mine', 'shared']),
   unsure: mark,
   count: maybe(above(MAX_UNITS)),
   unit: maybe((value, path, fail) => (UNITS.includes(value) ? value : bad(fail, path, undefined))),
 });
 const items = list(item, MAX_PARTS);
+
+/** One ingredient from outside, rebuilt from the known fields; null if anything in it is wrong. */
+export function readItem(raw) {
+  let ok = true;
+  const clean = item(raw, '', () => { ok = false; });
+  return ok ? clean : null;
+}
 const portion = number(0, MAX_PORTIONS, 1);
 
 const mealRecord = record({
   id,
   at: moment,
-  source: oneOf(['photo', 'text', 'voice', 'hand', 'prepared'], 'hand'),
+  source: oneOf(['photo', 'text', 'voice', 'hand', 'prepared', 'shared'], 'hand'),
   input: text(MAX_TEXT),
   name: text(MAX_NAME),
   portion,
@@ -160,6 +168,7 @@ const mealRecord = record({
   named: mark,
   nameOnly: mark,
   typed: mark,
+  again: mark,
   favorite: boolean,
   photo: () => null,
   exact: mark,
@@ -199,6 +208,8 @@ const preparedDish = record({
   potGrams: nullable(0, MAX_GRAMS),
   askedAt: optional(day),
   shared: mark,
+  others: maybe(above(MAX_PORTIONS)),
+  given: mark,
 });
 
 const words = (value, path, fail) => list(text(MAX_NAME), MAX_LIST)(value, path, fail).filter((word) => word.trim());
@@ -249,6 +260,7 @@ const weightFields = record(Object.fromEntries(UNITS.map((unit) => [unit, maybe(
 const ownFood = record({
   id,
   name: text(MAX_NAME),
+  aliases: maybe(list(text(MAX_NAME), MAX_ALIASES)),
   kcal100: maybe(number(0, 900)),
   protein100: maybe(number(0, 100)),
   carbs100: maybe(number(0, 100)),
@@ -273,6 +285,8 @@ const profileRecord = record({
   portions: optional(map(nullable(0, MAX_GRAMS), (grams) => grams > 0), () => ({})),
   shares: optional(shareFields, () => ({ ...DEFAULT_PROFILE.shares })),
   foods: optional(ownFoods, emptyList),
+  // Left out until a product was put off.
+  noPack: optional(words),
 });
 
 /** A complete profile from whatever is stored; what is missing or wrong gets its default. */

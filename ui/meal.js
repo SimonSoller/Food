@@ -5,6 +5,8 @@ import { dishFromMeal, dishLike } from '../dishes.js';
 import { dishPart } from '../nav.js';
 import { addItem, PORTIONS, removeItem, setItem, setPortion, sums } from '../nutrition.js';
 import { countText } from '../prepared.js';
+import { readShared } from '../sharing.js';
+import { forgetChange, noteChange } from '../tablereport.js';
 import { known, MAX_INPUT } from './add.js';
 import { dialog, h, openSheet, svg, toast } from './dom.js';
 import { canAsk, resetTime, statusOf, stopAsking } from './estimate.js';
@@ -15,6 +17,7 @@ import { backBar, group, growing, row, segmented } from './parts.js';
 import { amountStepper } from './stepper.js';
 import { picturesOf } from './photos.js';
 import { reviewHint } from './review.js';
+import { shareMeal } from './sharing.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -99,6 +102,11 @@ async function estimateAgain(app, id) {
 function retype(app, id, text) {
   const meal = now(app, id);
   if (!meal) return;
+  // Somebody else's message goes to nobody: it is taken where meals are entered.
+  if (readShared(text)) {
+    toast('Geteiltes Essen fügst du auf „Heute“ ein.');
+    return;
+  }
   // A picture says more than the text, which alone says nothing about it.
   const pictured = !!meal.photo && picturesOf(app, meal.photo).length > 0;
   const { meals, foods, profile } = app.state;
@@ -222,6 +230,7 @@ const ORIGIN_LINES = {
   adjusted: 'Von dir angepasst.',
   hand: 'Von Hand eingetragen.',
   prepared: 'Vorgekocht.',
+  shared: 'Von jemandem geteilt.',
   table: 'Aus der Nährwerttabelle, mit deinen Mengen.',
 };
 const WEIGHED = 'Aus der Nährwerttabelle, mit üblichen Gewichten.';
@@ -262,6 +271,17 @@ function totals(app, meal) {
       amountStepper({ value: meal.portion, change: (portion) => stepTo(app, meal.id, portion) })));
 }
 
+// What was changed is noted for „Tabelle verbessern“; what was cooked ahead or shared says nothing
+// about it.
+function correct(app, id, i, change) {
+  const current = now(app, id);
+  const next = setItem(current, i, change);
+  app.saveMeal(next);
+  if (['prepared', 'shared'].includes(current.source)) return;
+  const log = noteChange(app.state.corrections, id, current.items[i], next.items[i]);
+  if (log !== app.state.corrections) app.put('corrections', log);
+}
+
 function ingredients(app, meal) {
   if (meal.state === 'waiting' && !meal.items.length) return null;
   return group('items', 'Zutaten', [
@@ -269,10 +289,12 @@ function ingredients(app, meal) {
       portion: meal.portion,
       items: () => now(app, meal.id)?.items,
       stale: CHANGED,
-      change: (change) => app.saveMeal(setItem(now(app, meal.id), i, change)),
+      change: (change) => correct(app, meal.id, i, change),
+      // „Nur diesmal“
+      once: () => app.put('corrections', forgetChange(app.state.corrections, meal.id, item.name)),
       app,
       // What was cooked ahead says nothing about what a unit weighs.
-      learns: meal.source !== 'prepared',
+      learns: !['prepared', 'shared'].includes(meal.source),
       remove: () => {
         const current = now(app, meal.id);
         undoable(app, current, removeItem(current, i), `${item.name} gelöscht`);
@@ -363,6 +385,7 @@ export function renderMeal(app, stored, up) {
     ingredients(app, meal),
     when(app, meal),
     group('actions', null, [
+      meal.items.length > 0 && row('Teilen', () => shareMeal(now(app, meal.id)), { action: true, key: 'share' }),
       remember(app, meal),
       askable && row('Neu schätzen', () => estimateAgain(app, meal.id), { action: true, key: 'again' }),
       row('Löschen', () => {

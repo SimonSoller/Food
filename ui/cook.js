@@ -1,13 +1,16 @@
 // „Koche ich“: the ingredients for as many portions as are cooked, and the steps, in a size to read from the stove.
+import { dayKey } from '../days.js';
 import { countUse, setUse } from '../dishes.js';
 import { isSpent, stepsKey } from '../estimate.js';
 import { mixPortions } from '../portions.js';
 import { cook, eat, portionsText } from '../prepared.js';
+import { writeShared } from '../sharing.js';
 import { h, toast } from './dom.js';
 import { askSteps, canAsk, resetTime, stepsStatus } from './estimate.js';
 import { counters, forget, isFitted, plan, portionNote, portionTitle, setFitted } from './fit.js';
 import { plain } from './number.js';
 import { backBar, group, row, switchRow } from './parts.js';
+import { shareText } from './share.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -18,35 +21,37 @@ function counted(app, id) {
   return () => app.put('profile', setUse(app.state.profile, id, before));
 }
 
+// The confirmation, and where somebody else gets some of the pot, sharing it: a normal portion each.
+function confirm(message, dish, others, undo) {
+  const give = () => shareText(writeShared({
+    name: dish.name || 'Gericht', items: dish.items, portions: others, cookedAt: dayKey(new Date()),
+  }));
+  toast(message, { label: 'Rückgängig', run: undo }, ...(others > 0 ? [{ label: 'Teilen', run: give }] : []));
+}
+
 // Eaten now: nothing goes to the stock.
-function eatNow(app, dish, items, portions, key) {
+function eatNow(app, dish, items, portions, others, key) {
   const uncount = counted(app, dish.id);
   forget(key);
   const { meal } = eat(cook(dish, { items, portions, now: new Date() }), portions);
   app.saveMeal(meal);
   app.nav.back();
-  toast(`${portionsText(portions)} eingetragen`, {
-    label: 'Rückgängig',
-    run: () => {
-      uncount();
-      app.removeMeal(meal.id);
-    },
+  confirm(`${portionsText(portions)} eingetragen`, dish, others, () => {
+    uncount();
+    app.removeMeal(meal.id);
   });
 }
 
-// Only one's own portions are kept; `shared`: the pot held more than these.
-function toStock(app, dish, items, portions, shared, key) {
+// Only one's own portions are kept; `others`: the pot held more than these.
+function toStock(app, dish, items, portions, others, key) {
   const uncount = counted(app, dish.id);
-  const entry = cook(dish, { items, portions, shared, now: new Date() });
+  const entry = cook(dish, { items, portions, shared: others > 0, others, now: new Date() });
   app.savePrepared(entry);
   forget(key);
   app.nav.back();
-  toast(`${portionsText(portions)} aufgehoben`, {
-    label: 'Rückgängig',
-    run: () => {
-      uncount();
-      app.removePrepared(entry.id);
-    },
+  confirm(`${portionsText(portions)} aufgehoben`, dish, others, () => {
+    uncount();
+    app.removePrepared(entry.id);
   });
 }
 
@@ -84,11 +89,11 @@ export function renderCook(app, dish, up, mode) {
   const now = first ? mine : 1;
   const keep = h('button', {
     type: 'button', class: `btn wide${first ? '' : ' primary'}`, disabled: empty, 'data-key': 'keep',
-    onclick: () => toStock(app, dish, items, mine, others > 0, key),
+    onclick: () => toStock(app, dish, items, mine, others, key),
   }, 'Aufheben für später');
   const eaten = h('button', {
     type: 'button', class: `btn wide${first ? ' primary' : ''}`, disabled: empty, 'data-key': 'eat',
-    onclick: () => eatNow(app, dish, items, now, key),
+    onclick: () => eatNow(app, dish, items, now, others, key),
   }, now === 1 ? 'Gegessen' : `${portionsText(now)} gegessen`);
   return [
     backBar(app, up, dish.name || 'Gericht'),

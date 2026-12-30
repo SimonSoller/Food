@@ -5,6 +5,7 @@ import { current, LIMITS, MODELS } from '../quota.js';
 import { createBackup, restoreBackup, shareForAi } from './backup.js';
 import { updateOffer } from './update.js';
 import { dialog, h, toast } from './dom.js';
+import { tableSheet } from './tablesheet.js';
 import { allowAsking, proven, pump } from './estimate.js';
 import { parseNumber, plain, whole } from './number.js';
 import { chevron, fieldRow, group, row, segmented, switchRow, foldRow } from './parts.js';
@@ -282,9 +283,12 @@ export function renderSettings(app) {
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
     'Die Sicherung enthält deine Einträge, Gerichte, Vorgekochtes, dein Ziel, deine Angaben, dein Gewicht, das Essensprofil und deine Lebensmittel, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
-    group('share', 'Weitergeben',
+    group('share', 'Weitergeben', [
       row('Für KI teilen', () => shareForAi(app), { leads: true, disabled: !app.state.meals.length, key: 'ai-share' }),
-      'Schickt deine Mahlzeiten, dein Gewicht, deine Angaben und dein Essensprofil mit einer fertigen Frage an eine KI deiner Wahl, zum Beispiel Claude. Verschickt wird erst, wenn du eine App auswählst.'),
+      row('Tabelle verbessern', () => tableSheet(app), { leads: true, key: 'table' }),
+    ],
+    '„Für KI teilen“ schickt deine Mahlzeiten, dein Gewicht, deine Angaben und dein Essensprofil mit einer fertigen Frage an eine KI deiner Wahl, zum Beispiel Claude. Verschickt wird erst, wenn du eine App auswählst.',
+    '„Tabelle verbessern“ listet, was der Nährwerttabelle fehlt oder berichtigt wurde, ohne Tage, Mahlzeiten und Angaben zu dir.'),
     group('delete', null, row('Alles löschen', () => deleteAll(app), { danger: true })),
     h('div', { class: 'muted group-note', 'data-key': 'note' },
       h('p', null, 'Alle Werte sind Schätzungen und keine medizinische Beratung. Gespeichert ist alles nur auf diesem Gerät, außer du teilst es selbst.'),

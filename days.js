@@ -140,11 +140,14 @@ export function favorites(meals) {
   return distinct(meals.filter((meal) => meal.favorite));
 }
 
-/** The same meal again, eaten `now`. It is no favorite itself, so that the favorites stay distinct. */
+/**
+ * The same meal again, eaten `now`. It is no favorite itself, so that the favorites stay distinct; `again` marks the
+ * copy, which says nothing new about what is eaten often (tablereport.js).
+ */
 export function repeat(meal, now) {
   const { review, ...rest } = meal;
   return {
     ...rest, id: newId('m'), at: isoLocal(now), items: meal.items.map((item) => ({ ...item })),
-    state: meal.state === 'waiting' ? 'estimated' : meal.state, favorite: false, photo: null,
+    state: meal.state === 'waiting' ? 'estimated' : meal.state, favorite: false, photo: null, again: true,
   };
 }

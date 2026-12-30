@@ -9,12 +9,14 @@ const EMPTY_BELOW = 0.05;
 
 const copies = (items) => items.map((item) => ({ ...item }));
 
-/** A new entry of the stock. `items` are those of one portion; `shared`: others ate from the same pot. */
-export function cook(dish, { items = dish.items, portions = DEFAULT_PORTIONS, now, potGrams = null, shared = false }) {
+/** A new entry of the stock. `items` are those of one portion; `shared`: others ate from the same pot, `others`
+ * portions of it. */
+export function cook(dish, { items = dish.items, portions = DEFAULT_PORTIONS, now, potGrams = null, shared = false, others = 0 }) {
   return {
     id: newId('p'), dishId: dish.id, name: dish.name, cookedAt: dayKey(now), portions, left: portions,
     items: copies(items), potGrams,
     ...(shared && { shared: true }),
+    ...(others > 0 && { others }),
   };
 }
 
@@ -27,7 +29,7 @@ export function eat(prepared, wanted, now = new Date()) {
   return {
     prepared: { ...prepared, left: left < EMPTY_BELOW ? 0 : rounded(left) },
     meal: {
-      id: newId('m'), at: isoLocal(now), source: 'prepared', input: '', name: prepared.name, portion,
+      id: newId('m'), at: isoLocal(now), source: prepared.given ? 'shared' : 'prepared', input: '', name: prepared.name, portion,
       items: copies(prepared.items), assumption: '', state: 'checked', byHand: false, favorite: false, photo: null,
     },
   };

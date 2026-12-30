@@ -50,7 +50,9 @@ export function resolveItem(raw, { foods, own, mine }) {
   const key = normalize(raw.name);
   const personal = mine?.get(key);
   // The same entry gives the values and the weights of the units.
-  const food = foods.find(raw.name, Number.isFinite(raw.kcal100) ? raw.kcal100 : undefined);
+  // Under the name of an own food (ownNames()), the table may still know the AI's name.
+  const hint = Number.isFinite(raw.kcal100) ? raw.kcal100 : undefined;
+  const food = foods.find(raw.name, hint) ?? (raw.said ? foods.find(raw.said, hint) : null);
   const item = { name: raw.name, ...measure({ ...raw, grams: within(raw.grams, Infinity) ? raw.grams : 0 }, personal, food) };
   if (hasValues(personal)) return { ...item, ...pick(personal), from: 'mine' };
   const corrected = own.get(key);

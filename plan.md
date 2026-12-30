@@ -1,6 +1,6 @@
 # Food: Plan
 
-Stand 29.12.2026. Kapitel 1 bis 7 beschreiben, was du siehst. Ab Kapitel 8 steht vor allem, was der Coding-Agent braucht. Für dich ist nichts mehr offen; was vor dem Bauen noch zu prüfen ist, steht in Kapitel 14. Dieser Plan wird öffentlich und enthält deshalb nichts Persönliches; alle Beispiele sind erfunden.
+Stand 30.12.2026. Kapitel 1 bis 7 beschreiben, was du siehst. Ab Kapitel 8 steht vor allem, was der Coding-Agent braucht. Für dich ist nichts mehr offen; was vor dem Bauen noch zu prüfen ist, steht in Kapitel 14. Dieser Plan wird öffentlich und enthält deshalb nichts Persönliches; alle Beispiele sind erfunden.
 
 **Coding-Agent:** Dieser Plan ist alles, was du hast. Lies ihn ganz und beginne dann mit Kapitel 15.
 
@@ -80,6 +80,12 @@ Welcher Wert pro 100 g gilt:
 
 **Meine Lebensmittel** (unter „Mehr“): deine Werte pro 100 g und deine Gewichte. Änderst du in einer Mahlzeit die Gramm von „2 Scheiben …“, merkt sich die App das Gewicht einer Scheibe und sagt es, mit „Nur diesmal“. Eine Zutat lässt sich auch ganz als eigenes Lebensmittel merken, und die Nährwerttabelle einer Packung lässt sich fotografieren: Das füllt nur das Formular, speichern musst du.
 
+**Eigene Produkte wiedererkennen:** Kommt der Name eines eigenen Lebensmittels (oder ein Zweitname, „Auch genannt“) im Text vor, bittet die App die KI, genau diesen Namen zu nehmen. An Google geht damit nichts, was nicht schon im Text steht. Antwortet die KI mit einem längeren Namen, ordnet die App ihn selbst zu. Das gilt nur für Lebensmittel mit Werten: Ein Eintrag, der nur ein Gewicht kennt („Brot“), würde sonst „Vollkornbrot“ verdrängen. Mit der echten KI noch nicht gemessen.
+
+**Häufige Produkte:** Kommt eine Zutat in drei verschiedenen Mahlzeiten vor, ohne dass die Tabelle oder „Meine Lebensmittel“ sie genau kennt, schlägt die App auf „Heute“ einmal vor, die Packung zu fotografieren. „Nicht mehr fragen“ gilt für diese Zutat für immer. „Nochmal“, Favoriten (`again`), Vorgekochtes und Geteiltes zählen nicht mit.
+
+**Tabelle verbessern** (Export unter „Mehr“): eine Textliste, um die Tabelle zu ergänzen. Drin sind nur Zutaten, die sie nicht oder nur ungefähr kennt, mit Häufigkeit und üblicher Menge, berichtigte Gewichte und Werte mit vorher und nachher, und Zutaten, die die Nachprüfung geändert hat (ab 5 % bei Gramm oder kcal). Eigene Lebensmittel, Vorgekochtes und Geteiltes stehen nicht darin. Nie drin: Tage, Uhrzeiten, Mahlzeiten, eingegebener Text, Körpergewicht, Ziel, Profil. Jede Zeile lässt sich vor dem Verschicken herausnehmen. Was daraus in die Tabelle kommt, wird allgemein und zusammen mit anderem ergänzt, denn die Tabelle ist öffentlich. Markenprodukte bleiben in „Meine Lebensmittel“.
+
 **Nährwerttabelle:** eine Datei in der App mit rund 1.580 üblichen Lebensmitteln und Gerichten, mit Zweitnamen. Roh und gekocht sind getrennte Einträge (Reis, Nudeln, Fleisch). Je Eintrag (Datei `data/foods.json`): `name`, `aliases`, `group`, `kcal100`, `protein100`, `carbs100`, `fat100`, dazu `units`, zum Beispiel `{"Scheibe":45,"Portion":45}`.
 
 - **Die Gewichte sind eigene Richtwerte**, keine Angaben des BLS: ohne Schale und Knochen, so wie man es isst. Hier sind am ehesten Fehler. Reine Backzutaten haben keine „Portion“.
@@ -93,8 +99,9 @@ Welcher Wert pro 100 g gilt:
 - **Wann:** so früh wie möglich, damit du dafür nicht noch einmal öffnen musst. Etwa 5 Sekunden nach der letzten Änderung, beim Verlassen der App, sonst beim nächsten Öffnen. Brachte eine Prüfung nichts, wird dieselbe Mahlzeit frühestens nach einer Stunde noch einmal geschickt.
 - **Grenze beim Verlassen:** Die Schwester-App schickt dann nur kurzen Text, mit `keepalive`. Mit Fotos geht das nicht (Browser erlauben so nur etwa 64 KB). Dann sendet die App beim nächsten Öffnen.
 - Weicht die Mahlzeit um weniger als 15 % bei den kcal ab, übernimmt die App leise. Sonst zeigt sie es mit Grund und „Rückgängig“.
+- Geteiltes wird nie nachgeprüft: Es ist fremder Text und geht nicht an die KI.
 - Was du von Hand geändert hast, bleibt immer. Auch wenn du es änderst, während die Prüfung läuft.
-- **Immer sichtbar, woher die Werte kommen:** in der Liste neben der Uhrzeit und in der Mahlzeit. „schnell geschätzt“, „nachgeprüft“ oder „von dir angepasst“, sonst „von Hand“, „vorgekocht“ oder „nach Tabelle“. In der Mahlzeit steht auch, ob noch geprüft wird. Wer nur den Namen ändert, hat keine Werte angepasst. Wiederholtes behält seine Herkunft und wird nicht noch einmal geprüft.
+- **Immer sichtbar, woher die Werte kommen:** in der Liste neben der Uhrzeit und in der Mahlzeit. „schnell geschätzt“, „nachgeprüft“ oder „von dir angepasst“, sonst „von Hand“, „vorgekocht“, „geteilt“ oder „nach Tabelle“. In der Mahlzeit steht auch, ob noch geprüft wird. Wer nur den Namen ändert, hat keine Werte angepasst. Wiederholtes behält seine Herkunft und wird nicht noch einmal geprüft.
 - Kommen bei der Prüfung Zutaten dazu oder fallen welche weg, darf sie auch den Namen ändern, außer du hast ihn selbst vergeben.
 - Geprüfte Werte merkt sich die App fürs nächste Mal.
 - Fotos bleiben dafür verkleinert auf dem Gerät und werden nach der Prüfung gelöscht, spätestens nach 7 Tagen.
@@ -192,16 +199,17 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 - Auf „Heute“ ganz oben: „Chili, noch 2 Portionen“ mit „Gegessen“ (in Schritten von ⅛).
 - Am dritten Tag steht dort „heute aufessen“. Danach fragt die App „Noch da?“: aufgegessen, weggeworfen, noch da.
 - Kein Einfrieren.
+- Eigene Suche „zum Vorkochen“ zeigt nur Gerichte, die sich gut aufwärmen lassen.
 - Wer es genauer will: Topfinhalt und eigene Portion in Gramm wiegen. Dann rechnet die App mit dem Anteil. Kochst du auch für andere, wiegst du nur deinen Teil.
 
-### Teilen (Version 7, noch nicht gebaut)
+### Teilen
 - Für jemanden, der die App auch benutzt. **Kein Abgleich:** Beide Handys behalten ihre eigenen Daten, es gibt keinen Server und kein Konto.
-- **Wo:** direkt nach dem Vorkochen (die Portionen „Für andere“) und in jeder eingetragenen Mahlzeit, auch wenn sie aus einem Foto geschätzt ist.
-- **Wie:** „Teilen“ öffnet das Teilen-Menü mit einer lesbaren Nachricht. Die andere Person kopiert sie und fügt sie dort ein, wo sie sonst eintippt, was sie gegessen hat. Die App erkennt sie, zeigt, was ankommt, und fragt nichts bei der KI nach. Die Portion ist wählbar, in Schritten von ⅛.
+- **Wo:** direkt nach dem Kochen (wenn etwas „Für andere“ dabei war; die Zahl bleibt gemerkt), an jedem Vorgekochten und in jeder eingetragenen Mahlzeit, auch wenn sie aus einem Foto geschätzt ist.
+- **Wie:** „Teilen“ öffnet das Teilen-Menü mit einer lesbaren Nachricht. Die andere Person kopiert sie ganz und fügt sie dort ein, wo sie sonst eintippt, was sie gegessen hat. Die App erkennt sie, zeigt, was ankommt, und fragt nichts bei der KI nach. Die Portion ist wählbar, in Schritten von ⅛. Vorgekochtes lässt sich auch in den Vorrat legen, mit der Zahl der Portionen und dem Tag des Kochens.
 - **Was mitgeht:** Name, Zutaten mit Gramm und Werten, Portionen, beim Vorgekochten der Tag des Kochens. **Nie:** Foto, eingegebener oder gesprochener Text, Gewicht, Ziel, Profil, andere Mahlzeiten.
-- Eingefügtes ist fremder Text: Die App nimmt nur bekannte Felder und prüft jede Zahl, wie bei einer Sicherung. Was die andere Person nicht isst, zeigt sie als Hinweis.
+- Eingefügtes ist fremder Text: Die App nimmt nur bekannte Felder und prüft jede Zahl, wie bei einer Sicherung. Fehlt etwas an der Nachricht, sagt sie das und trägt nichts ein. Was die andere Person nicht isst, zeigt sie als Hinweis. Auch unter „Text korrigieren“, mit einem Foto oder einer Aufnahme geht eine geteilte Nachricht nie an die KI.
+- Hat die Mahlzeit keinen eigenen Namen, heißt sie nach ihren Zutaten, damit nichts Eingetipptes mitgeht.
 - Kein Link zum Antippen: Auf dem iPhone öffnet er sich in Safari, und dort liegen andere Daten als in der App vom Startbildschirm.
-- Eigene Suche „zum Vorkochen“ zeigt nur Gerichte, die sich gut aufwärmen lassen.
 
 ## 8. Gemini: welche Aufgabe, welches Modell, wann
 | Aufgabe | Modell | Wann | Du wartest? |
@@ -260,6 +268,8 @@ Eine Zutat (`I`) ist überall gleich. `grams` gilt für eine Portion:
 - **Nachprüfen:** `{"checks":[{"ref":1,"name":"Bolognese","items":[I, …],"reason":"mehr Öl angenommen"}]}`
 - **Ideen und Vorschläge:** `{"dishes":[{"name":"…","why":"ein Satz","minutes":25,"reheats":true,"items":[I, …],"steps":["…"]}]}`
 
+Stehen eigene Produkte im Text, kommt eine Zeile dazu: „Diese Namen aus der Angabe sind feste Produkte. Nimm jeden als eine Zutat mit genau diesem Namen.“
+
 Keine Summen im Format. Nur bekannte Felder übernehmen, jede Zahl prüfen. Hintergrund: `response_format` mit JSON-Schema. `generateContent`: `responseSchema`. Achtung: `capitals()` in `gemini.js` der Schwester-App wandelt Listen (`items`) nicht um. Das muss ergänzt werden.
 
 ### Googles Anleitungen
@@ -279,20 +289,22 @@ Vorgekocht  {"id":"p1","dishId":"d1","cookedAt":"2027-01-05","portions":3,"left"
 Profil      {"goal":{"kcal":null,"protein":null,"direction":"keep","auto":true},"body":{"sex":"f","born":1986,"height":170,"weight":65,"work":"…","sport":"…"},"weights":[{"day":"2027-01-05","kg":65}],"goalLog":[{"day":"2027-01-05","kcal":2250,"protein":50}],"diet":"all","likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
              "dishes":{"d1":{"count":4,"last":"2027-01-05","rating":1}},"portions":{"Haferflocken":30},
              "shares":{"breakfast":25,"lunch":35,"dinner":40},
-             "foods":[{"id":"f1","name":"Testbrot","kcal100":240,"units":{"Scheibe":60}}]}
+             "foods":[{"id":"f1","name":"Testbrot","aliases":["Probebrot"],"kcal100":240,"units":{"Scheibe":60}}],"noPack":["wunderkeks"]}
+Berichtigt  {"kind":"hand","ref":"m1","name":"Testmilch","before":{"grams":200,"kcal100":64,"protein100":3},"after":{"grams":300,"kcal100":64,"protein100":3}}
 Auftrag     {"kind":"check","at":1800000000000,"refs":["m1"],"requests":[{"model":"gemini-helium","at":1800000000000,"id":"…","result":null}]}
 Zähler      {"day":"2027-01-05","flashLite":4,"helium":1,"hydrogen":0}
 ```
 
 (Alle Werte erfunden. `direction`: `lose`, `keep` oder `gain`. `items` hier gekürzt. `day` ist der Tag nach Pazifikzeit.)
 
-Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`. `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`, `mine` („Meine Lebensmittel“). Eine Zutat kann `count` und `unit` tragen; werden die Gramm hochgerechnet, fallen sie weg. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt). Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
+Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`, `shared` (von jemandem geteilt). `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`, `mine` („Meine Lebensmittel“), `shared`. Eine Zutat kann `count` und `unit` tragen; werden die Gramm hochgerechnet, fallen sie weg. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt), `again` (Kopie mit „nochmal“). Vorgekochtes kann tragen: `others` (Portionen für andere), `given` (von jemandem bekommen). „Berichtigt“ (`corrections`) ist das Protokoll für „Tabelle verbessern“, höchstens 200 Einträge; `ref` verlässt das Gerät nie. Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
 
-**Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem und Profil. **Ohne** Schlüssel, Fotos, Aufträge und Zähler. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran.
+**Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem und Profil. **Ohne** Schlüssel, Fotos, Aufträge, Zähler und das Protokoll der Berichtigungen. Ältere Versionen der App lesen Sicherungen mit Geteiltem nicht. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran.
 
 ## 10. Datenschutz und Bedingungen
 - Der Schlüssel liegt nur auf dem Gerät und geht nur in den Header `x-goog-api-key`. Nie in Dateien, Adressen, Fehlermeldungen.
-- An Google gehen: Fotos, Text, Ton, die Kurzfassung des Profils (Unverträglichkeiten stehen nur unter „nicht verwenden“ und sind nicht als solche benannt) und wie groß das Essen sein soll. Fotos von Nährwerttabellen gehen nur zum Lesen hin und werden nicht gespeichert. Die Liste „Meine Lebensmittel“ geht nie hin, ihre Werte nur, soweit sie in einer Mahlzeit stehen, die geprüft wird. Kein Name, kein Körpergewicht. „Mein Ziel“ geht nicht mit, nur wie groß in kcal.
+- An Google gehen: Fotos, Text, Ton, die Kurzfassung des Profils (Unverträglichkeiten stehen nur unter „nicht verwenden“ und sind nicht als solche benannt) und wie groß das Essen sein soll. Fotos von Nährwerttabellen gehen nur zum Lesen hin und werden nicht gespeichert. Die Liste „Meine Lebensmittel“ geht nie hin. Namen daraus nennt die App nur, wenn sie ohnehin im Text stehen, ihre Werte nur, soweit sie in einer Mahlzeit stehen, die geprüft wird. Kein Name, kein Körpergewicht. „Mein Ziel“ geht nicht mit, nur wie groß in kcal.
+- „Teilen“ und „Tabelle verbessern“ geben nur weiter, was in den Kapiteln 7 und 4 steht, und erst, wenn du es verschickst.
 - Laut Googles Bedingungen gelten in der EU auch für die kostenlose Stufe die Regeln der bezahlten: Google nutzt deine Eingaben nicht zur Verbesserung seiner Produkte. Es protokolliert sie aber eine begrenzte Zeit gegen Missbrauch.
 - Hintergrund-Anfragen speichert Google in der kostenlosen Stufe 1 Tag. Die App löscht sie nach dem Abholen.
 - **Ehrlich gesagt:** Laut Bedingungen ist die Schnittstelle für berufliche Zwecke gedacht, nicht für Verbraucher. Wer Apps in der EU anderen anbietet, braucht die bezahlte Stufe. Eigene Nutzung ist eine Grauzone. Die App wird nicht weitergegeben. Google verlangt außerdem 18 Jahre und erlaubt keine medizinische Beratung.
@@ -340,7 +352,7 @@ Fertig und von der Person gewählt: eine Gabel mit Spaghetti-Nudel, passend zur 
 ## 12. Stufen
 Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symbole und Grundgerüst (Kapitel 15).
 
-**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Der Aufnahmeknopf aus Stufe 5 ist vorgezogen. Offen sind Stufe 0 (wartet auf Fotos), das Ausprobieren am iPhone und der Barcode.
+**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Der Aufnahmeknopf aus Stufe 5 ist vorgezogen. Dazu kamen „Auswertung“, die große Nährwerttabelle, „Meine Lebensmittel“, das Teilen und „Tabelle verbessern“. Offen sind Stufe 0 (wartet auf Fotos), das Ausprobieren am iPhone und der Barcode.
 
 **0 · Machbarkeit mit echten Fotos.** Je 3 Fotos vom Kühlschrank und von Mahlzeiten, über denselben Weg wie später die App. Die Fotos bleiben außerhalb des Repositorys; der Coding-Agent misst mit einem kleinen Skript, ebenfalls außerhalb. Ziele: mindestens 80 % der sichtbaren Zutaten erkannt, höchstens 1 erfundene je Foto; Mahlzeiten in 2 von 3 Fällen höchstens 25 % daneben (vorher wiegen); unter 5 s. Dazu kurz prüfen: das Zerlegen von Text in Zutaten über den Weg der App, und ein Foto im Hintergrund an Helium. *Fertig, wenn* die Zahlen vorliegen. *Verfehlt:* Text und Sprache werden der Hauptweg. Fotos kommen nur, wo sie gereicht haben, und immer mit Nachfrage.
 

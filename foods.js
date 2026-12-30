@@ -84,7 +84,7 @@ const isFar = (kcal, hint) => Math.abs(kcal - hint) > MAX_KCAL_DIFFERENCE
 /**
  * @param {import('./types.js').Food[]} entries
  * @returns {{ find(name: string, kcalHint?: number): object|null, whole(name: string): object|null,
- *   group(name: string): string|null, search(text: string, limit?: number): object[] }}
+ *   has(name: string): boolean, group(name: string): string|null, search(text: string, limit?: number): object[] }}
  */
 export function createFoods(entries) {
   const names = new Map();
@@ -264,5 +264,8 @@ export function createFoods(entries) {
       .map((hit) => hit.item.entry);
   }
 
-  return { find, whole, group, search };
+  // Whether some entry has this whole name or alias, even if several do.
+  const has = (name) => exact(wordsOf(name)).length > 0 || !!whole(name);
+
+  return { find, whole, has, group, search };
 }
