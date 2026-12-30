@@ -98,7 +98,7 @@ test('a product is offered from the third meal on, not for copies, pots, what is
   assert.equal(frequentProduct(three('Wunderkeks').slice(1), options), null);
   assert.equal(frequentProduct([meal('m1', [item('Wunderkeks'), item('Wunderkeks')])], options), null);
   for (const name of ['Testmilch', 'Testreis', 'Beerenbecher']) assert.equal(frequentProduct(three(name), options), null);
-  assert.equal(frequentProduct(three('Wunderkeks', { source: 'prepared' }), options), null);
+  for (const source of ['prepared', 'shared']) assert.equal(frequentProduct(three('Wunderkeks', { source }), options), null);
   const copies = three('Wunderkeks').slice(0, 1);
   copies.push(repeat(copies[0], new Date()), repeat(copies[0], new Date()));
   assert.equal(frequentProduct(copies, options), null);

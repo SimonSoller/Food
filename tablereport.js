@@ -57,8 +57,8 @@ export function noteCheck(log, meal) {
 export const forgetCheck = (log, ref) => (log.some((change) => isOf(change, 'check', ref))
   ? log.filter((change) => !isOf(change, 'check', ref)) : log);
 
-// Copies and portions of one pot say nothing new.
-const counts = (meal) => !meal.again && meal.source !== 'prepared' && meal.state !== 'waiting';
+// Copies and portions of one pot say nothing new, and the food of somebody else nothing about this person's.
+const counts = (meal) => !meal.again && !['prepared', 'shared'].includes(meal.source) && meal.state !== 'waiting';
 
 // The ingredients that neither the table nor the own foods know by their whole name, with the meals they are in.
 function unknown(meals, foods, mine) {

@@ -304,6 +304,10 @@ button:disabled { opacity: .4; cursor: default; }
 /* With an action: taps still pass through, except on its button. */
 #toast.actionable { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 18px; text-align: left; }
 #toast.actionable span { flex: 1; min-width: 0; }
+/* With two, on a narrow screen or with large text the buttons go below the message. */
+#toast.two { flex-wrap: wrap; justify-content: flex-end; }
+#toast.two span { flex-basis: 9rem; padding-block: 8px; }
+#toast.two .btn { padding-inline: 10px; }
 #toast .btn { flex: none; color: var(--accent-glass); font-weight: 600; pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {

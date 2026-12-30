@@ -78,7 +78,7 @@ export function growing({ value, oninput, 'data-key': key, ...attrs }) {
 // Where the values come from, in a list.
 const ORIGINS = {
   quick: 'schnell geschätzt', checked: 'nachgeprüft', adjusted: 'von dir angepasst', hand: 'von Hand',
-  prepared: 'vorgekocht', table: 'nach Tabelle',
+  prepared: 'vorgekocht', shared: 'geteilt', table: 'nach Tabelle',
 };
 
 const PHASES = {
@@ -102,6 +102,13 @@ export function dayName(key, now = new Date()) {
   if (key === today) return 'Heute';
   if (key === addDays(today, -1)) return 'Gestern';
   return dayFormat.format(new Date(`${key}T12:00`));
+}
+
+const longDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' });
+/** For inside a sentence: „heute“, „gestern“ or „am 3. Januar“. */
+export function cookedWhen(key, now = new Date()) {
+  const name = dayName(key, now);
+  return name === 'Heute' || name === 'Gestern' ? name.toLowerCase() : `am ${longDay.format(new Date(`${key}T12:00`))}`;
 }
 
 export const amounts = ({ kcal, protein }) => `${whole(kcal)} kcal · ${whole(protein)} g Eiweiß`;

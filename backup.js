@@ -139,18 +139,25 @@ const item = record({
   protein100: nullable(0, MAX_PER_100G),
   carbs100: nullable(0, MAX_PER_100G),
   fat100: nullable(0, MAX_PER_100G),
-  from: oneOf(['hand', 'table', 'ai', 'mine']),
+  from: oneOf(['hand', 'table', 'ai', 'mine', 'shared']),
   unsure: mark,
   count: maybe(above(MAX_UNITS)),
   unit: maybe((value, path, fail) => (UNITS.includes(value) ? value : bad(fail, path, undefined))),
 });
 const items = list(item, MAX_PARTS);
+
+/** One ingredient from outside, rebuilt from the known fields; null if anything in it is wrong. */
+export function readItem(raw) {
+  let ok = true;
+  const clean = item(raw, '', () => { ok = false; });
+  return ok ? clean : null;
+}
 const portion = number(0, MAX_PORTIONS, 1);
 
 const mealRecord = record({
   id,
   at: moment,
-  source: oneOf(['photo', 'text', 'voice', 'hand', 'prepared'], 'hand'),
+  source: oneOf(['photo', 'text', 'voice', 'hand', 'prepared', 'shared'], 'hand'),
   input: text(MAX_TEXT),
   name: text(MAX_NAME),
   portion,
@@ -201,6 +208,8 @@ const preparedDish = record({
   potGrams: nullable(0, MAX_GRAMS),
   askedAt: optional(day),
   shared: mark,
+  others: maybe(above(MAX_PORTIONS)),
+  given: mark,
 });
 
 const words = (value, path, fail) => list(text(MAX_NAME), MAX_LIST)(value, path, fail).filter((word) => word.trim());

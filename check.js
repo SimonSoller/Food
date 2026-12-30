@@ -14,7 +14,7 @@ const VISIBLE_PERCENT = 15;
 // Google takes 20 MB with pictures; the text and the frame around them need room too.
 const MAX_IMAGE_CHARS = 14_000_000;
 const FLOAT_SLACK = 1e-6; // exactly 15 % must not slip below by the rounding of the sums
-const UNCHECKABLE = ['hand', 'prepared'];
+const UNCHECKABLE = ['hand', 'prepared', 'shared'];
 
 /** Whether this meal is an estimate that a check could still improve. */
 export function needsCheck(meal, now) {
@@ -32,8 +32,8 @@ function usedUp(checks, counter, now) {
 /**
  * Where the values of a meal come from, as the list, the meal and the report for an AI say it:
  * 'quick' (estimated once), 'checked' (by the larger model), 'adjusted' (by the person), or 'hand' (entered by hand),
- * 'prepared' (cooked ahead), 'table' (exact amounts, without the AI). Null without values.
- * @returns {'quick' | 'checked' | 'adjusted' | 'hand' | 'prepared' | 'table' | null}
+ * 'prepared' (cooked ahead), 'shared' (from somebody else), 'table' (exact amounts, without the AI). Null without values.
+ * @returns {'quick' | 'checked' | 'adjusted' | 'hand' | 'prepared' | 'shared' | 'table' | null}
  */
 export function originOf(meal) {
   if (meal.state === 'waiting' || !meal.items.length) return null;
@@ -41,6 +41,7 @@ export function originOf(meal) {
   // A name typed by hand changes no value.
   if (meal.byHand && !meal.nameOnly) return 'adjusted';
   if (meal.source === 'prepared') return 'prepared';
+  if (meal.source === 'shared') return 'shared';
   if (meal.exact) return 'table';
   return meal.state === 'checked' ? 'checked' : 'quick';
 }

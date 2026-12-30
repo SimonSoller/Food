@@ -60,6 +60,7 @@ Pure modules (no DOM, no storage; tested):
 - `aireport.js` the text „Für KI teilen“
 - `wav.js` a recording as 16 kHz WAV, silence and length
 - `sync.js` what another open tab has stored, taken over into the state
+- `sharing.js` the message of „Teilen“, written and read
 
 Rest:
 
@@ -74,7 +75,7 @@ Rest:
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
-  `weight` (the weight on „Heute“), `update` (the offer of a new version),
+  `weight` (the weight on „Heute“), `sharing` („Teilen“ and what arrives), `update` (the offer of a new version),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
   (shrinking, file picker), `foodform` (the form of an own food),
   `tablesheet` („Tabelle verbessern“), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`,
@@ -144,6 +145,9 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - A detail of a view is a path (`dishes/d:<id>/cook`): one level up drops the last part (`nav.js`).
 - One quick request at a time, for meals and dishes alike (`ui/estimate.js`).
 - Old backups stay readable.
+- A shared message (`sharing.js`) holds only name, ingredients of one portion, portions and the day of cooking: never
+  what was typed (`shareName`), pictures, times of meals or anything of the profile. What is pasted is foreign text: it
+  is never sent to the AI, and what came from it is marked (`source: 'shared'`, items `from: 'shared'`, prepared `given`).
 - The tone is neutral: no red, no penalty for going over a goal, no streaks.
 
 ## Who does the work

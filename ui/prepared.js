@@ -3,6 +3,7 @@ import { sums } from '../nutrition.js';
 import { portionOfGrams, portionsText, potNow, setLeft, weighPot } from '../prepared.js';
 import { h } from './dom.js';
 import { parseNumber, whole } from './number.js';
+import { giveSheet } from './sharing.js';
 import { amounts, backBar, dayName, fieldRow, group, row } from './parts.js';
 import { clearStock, eatFromStock, leftText, stockActions } from './stock.js';
 
@@ -84,9 +85,12 @@ export function renderPrepared(app, entry, up) {
       }),
       ...pot(app, entry),
     ]),
-    group('actions', null, row('Wegwerfen', () => {
-      clearStock(app, id, 'Weggeworfen');
-      leaveIfGone(app, id);
-    }, { danger: true, key: 'away' })),
+    group('actions', null, [
+      entry.items.length > 0 && row('Teilen', () => giveSheet(now(app, id)), { action: true, key: 'share' }),
+      row('Wegwerfen', () => {
+        clearStock(app, id, 'Weggeworfen');
+        leaveIfGone(app, id);
+      }, { danger: true, key: 'away' }),
+    ]),
   ];
 }
