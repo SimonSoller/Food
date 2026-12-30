@@ -71,9 +71,12 @@ async function startServer() {
 }
 
 let shared = null; // one browser per test file
+const extra = [];
+/** For a file that records: a microphone that beeps, allowed without a question. Call it before the first test. */
+export const fakeMicrophone = () => extra.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream');
 // Nothing but the test server resolves: no test can reach the real Google, whatever a route misses.
 const browser = () => (shared ||= playwright.chromium.launch({
-  args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+  args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', ...extra],
 }));
 if (playwright) after(async () => { if (shared) await (await shared).close(); });
 
@@ -235,6 +238,8 @@ async function openApp({ device, serviceWorker = false, clock, ai = false }) {
   /** The row of a meal in a list, by its name. */
   app.meal = (name) => page.locator('.meal-row').filter({ has: page.getByText(name, { exact: true }) });
   app.summary = () => page.locator('.summary').innerText();
+  /** Opens what the settings fold away once the key works. */
+  app.unfoldKey = () => page.getByRole('button', { name: /^Schlüssel und Hinweise/ }).click();
   app.enter = async (text) => {
     await page.getByRole('textbox', { name: 'Was hast du gegessen?' }).fill(text);
     await app.button('Eintragen').click();

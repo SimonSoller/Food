@@ -25,3 +25,10 @@ test('pictures still to be read are kept, but not beyond 7 days', () => {
   const photos = [{ id: 'f1', at: NOW - DAY }, { id: 'f2', at: NOW - 7 * DAY }];
   assert.deepEqual(stalePhotos(photos, [], NOW, ['f1', 'f2']), ['f2']);
 });
+
+test('a recording is kept and removed like a picture', () => {
+  const meals = [{ photo: 'p1', state: 'estimated' }, { photo: null, state: 'estimated' }];
+  const stored = [{ id: 'p1', at: NOW - DAY, images: [], audio: 'UklG' }, { id: 'p2', at: NOW - DAY, images: [], audio: 'UklG' },
+    { id: 'p3', at: NOW - 7 * DAY, images: [], audio: 'UklG' }];
+  assert.deepEqual(stalePhotos(stored, meals, NOW, ['p3']), ['p2', 'p3']);
+});

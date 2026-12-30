@@ -61,7 +61,9 @@ onBoth('an AI answer that holds something not eaten never shows it, nor stores i
   async (app) => {
     const { google, page } = app;
     google.answers = [ANSWER];
-    await app.db('putValue', 'profile', { intolerances: ['Nüsse'], dislikes: ['Pilze'] });
+    // Striking invented body data, from which a goal of 4550 kcal and 105 g is calculated.
+    const body = { sex: 'm', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'some' };
+    await app.db('putValue', 'profile', { intolerances: ['Nüsse'], dislikes: ['Pilze'], body });
     await openShort(app);
     await fetchButton(app).click();
     await card(app, 'Zauberpfanne').waitFor();
@@ -70,6 +72,9 @@ onBoth('an AI answer that holds something not eaten never shows it, nor stores i
     const sent = JSON.stringify(google.requests[0].body);
     assert.match(sent, /Nicht verwenden: Pilze; Nüsse/);
     assert.match(sent, /Da sind: Zaubergemüse/);
+    // Only the size of a meal goes: nothing about the person, nor the goal of the day.
+    assert.match(sent, /etwa 2123 kcal/);
+    assert.doesNotMatch(sent, /1953|187|113[.,]7|4\.?550|105 g|Gewicht|Geschlecht|Geburt|Jahre|heavy/);
     assert.equal(google.requests.length, 1);
   });
 
@@ -150,7 +155,7 @@ onBoth('an answer that comes after „Liste leeren“ or „Alles löschen“ br
       name: 'k.svg', mimeType: 'image/svg+xml',
       buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'),
     });
-    await page.getByText('Bilder werden gelesen …').waitFor();
+    await page.getByText('Wird gelesen …').waitFor();
     await app.button('Liste leeren').click();
     gate.open();
     await app.settle();

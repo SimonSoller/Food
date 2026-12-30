@@ -23,6 +23,7 @@ onBoth('a text is shown at once and gets its values from the answer', { ai: true
   assert.ok(!request.url.includes(KEY) && request.url.endsWith('/models/gemini-3.5-flash-lite:generateContent'));
   assert.equal(await counted(app), 1);
   await app.tab('Einstellungen');
+  await app.unfoldKey();
   await page.getByText('Heute verbraucht: 1 von 18 schnellen Anfragen.').waitFor();
 });
 

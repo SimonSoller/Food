@@ -14,10 +14,13 @@
  *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
  */
 
+/** @typedef {{ id: string, at: number, images: string[], audio?: string }} Photo pictures (base64 JPEG) and, from
+ *   „Sprechen“, a recording (base64 WAV) that wait to be read; a meal or the fridge job names it in `photo` */
+
 /**
  * @typedef {{ tries: number, at: number, error: string | null, redo?: boolean, photo?: string, removed?: string[],
  *   slot?: 'breakfast' | 'lunch' | 'dinner', prep?: boolean }} Job `photo`, `removed`: reading the fridge (the stored
- *   pictures, what was taken out meanwhile); `slot`, `prep`: new ideas
+ *   pictures and recording, what was taken out meanwhile); `slot`, `prep`: new ideas
  */
 
 /** @typedef {{ kind: 'check' | 'ideas', at: number, snapshot?: { id: string, print: string }[],
@@ -42,9 +45,15 @@
 /** @typedef {{ name: string, aliases: string[], group: 'protein' | 'veg' | 'side', kcal100: number,
  *   protein100: number, carbs100: number, fat100: number }} Food */
 
-/** @typedef {{ goal: { kcal: number | null, protein: number | null, direction: 'lose' | 'keep' | 'gain' },
+/** @typedef {{ sex: 'f' | 'm' | 'x' | null, born: number | null, height: number | null, weight: number | null,
+ *   work: 'sit' | 'mixed' | 'stand' | 'heavy' | null, sport: 'none' | 'some' | 'much' | null }} Body
+ *   what the goal is calculated from (goal.js); 'x': no answer; `born`: the year; cm and kg */
+
+/** @typedef {{ goal: { kcal: number | null, protein: number | null, direction: 'lose' | 'keep' | 'gain', auto: boolean },
+ *   body: Body,
  *   likes: string[], dislikes: string[], intolerances: string[], pantry: string[], dishes: object,
- *   portions: object, shares: { breakfast: number, lunch: number, dinner: number } }} Profile */
+ *   portions: object, shares: { breakfast: number, lunch: number, dinner: number } }} Profile
+ *   `goal.kcal` and `goal.protein` are only what was typed by hand: the goal is goalOf() of goal.js */
 
 /** @typedef {'today' | 'ideas' | 'history' | 'settings'} Tab */
 /** @typedef {{ tab: Tab, detail: string | null }} View `detail` is the id of what is shown below a tab. */
@@ -56,7 +65,7 @@
  * @property {object[]} starters data/dishes.json as it is, names and grams only; never stored
  * @property {Prepared[]} prepared
  * @property {Profile} profile
- * @property {{ on: boolean, key: string }} ai
+ * @property {{ on: boolean, key: string, tested?: boolean }} ai `tested`: Google has taken this key; not in the backup
  * @property {{ day: string, flashLite: number, helium: number, hydrogen: number, empty: string[] }} counter
  * @property {Record<string, Job>} jobs what is known of asking about a meal (by meal id), for
  *   steps (stepsKey()), to read the fridge ('fridge') and for new ideas ('ideas')

@@ -43,7 +43,7 @@ Eine Web-App arbeitet nur, solange sie offen ist. Google rechnet die Prüfung we
 | **Heute** | Oben das Vorgekochte. Darunter gegessen / Ziel für kcal und Eiweiß. Die Mahlzeiten des Tages. Eingabe: Textfeld, Kamera, Favoriten, „nochmal wie …“, von Hand. |
 | **Vorschläge** | Kühlschrankfoto oder Textfeld. Zutaten als Knöpfe. Drei Gerichte. Suche „zum Vorkochen“. |
 | **Verlauf** | Tage mit ihren Mahlzeiten, Wochendurchschnitt groß, der einzelne Tag klein. |
-| **Einstellungen** | KI an/aus und Schlüssel, Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, heute verbrauchte Anfragen. |
+| **Einstellungen** | KI an/aus und Schlüssel (klappt zu, sobald der Schlüssel geprüft ist; dann nur noch die Anfragen von heute), Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, heute verbrauchte Anfragen. |
 
 Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale Sprache. Ein Hinweis sagt, dass alle Werte Schätzungen sind.
 
@@ -52,7 +52,8 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 - **Danach antippen:** Zutaten und Gramm ändern, Portion ½ / 1 / 1½ / 2. Unsichere Annahmen stehen dabei („2 Brötchen, 40 g Käse angenommen“).
 - **Ohne Netz oder bei Überlastung** bleibt die Mahlzeit stehen und wird später geschätzt. Von Hand eintragen geht immer.
 - **Ganz ohne KI:** Favoriten, „nochmal wie …“, Vorgekochtes und genaue Mengen, deren Lebensmittel alle in der Tabelle stehen.
-- **Sprache:** Ab Version 1 nutzt du die Diktiertaste der Tastatur. Ein eigener Aufnahmeknopf kommt erst nach einem Test am iPhone. Berichte nennen wiederholte Nachfragen nach dem Mikrofon und Ausfälle in Apps vom Startbildschirm.
+- **Sprache:** Knopf „Sprechen“ neben „Foto“, auch beim Kühlschrank. Antippen, reden, „Fertig“; nach 60 s hört die Aufnahme von selbst auf. Die App wandelt sie in WAV um (16 kHz, mono), weil Google dieses Format sicher annimmt. Mit der Schätzung kommt zurück, was verstanden wurde. Das steht danach als Text in der Mahlzeit, und die Aufnahme wird sofort gelöscht.
+- Berichte nennen wiederholte Nachfragen nach dem Mikrofon und Ausfälle in Apps vom Startbildschirm. Klappt es am iPhone nicht, bleibt die Diktiertaste der Tastatur.
 - **Fotos:** über die Kamera-Auswahl des Telefons, ohne Dauererlaubnis. Vor dem Senden auf etwa 1.024 px verkleinert und neu gespeichert, damit Ort und andere Angaben nicht mitgehen. Keine Personen fotografieren.
 - **Barcode:** später. Bis dahin fotografierst du die Nährwerttabelle der Packung.
 
@@ -102,10 +103,23 @@ In den Einstellungen, beim Tagesziel, wählst du eins von drei nebeneinander. St
 
 - Wie groß, richtet sich nach den kcal, die für diese Mahlzeit vorgesehen sind (unten). „Mein Ziel“ begrenzt nur die Richtung: Bei „Abnehmen“ und viel vorgesehen bleibt es bei der normalen Portion, bei „Zunehmen“ und wenig vorgesehen auch.
 - Gilt nur für Vorschläge und für die Mengen bei „Koche ich“ und „Vorkochen“ (je Portion, mal Anzahl). Was du als gegessen einträgst, wird nie angepasst. Von Hand kannst du jede Portion frei ändern.
-- kcal und Eiweiß als Tagesziel trägst du selbst ein. „Mein Ziel“ ändert diese Zahlen nicht, die App rechnet keine aus und bewertet nichts.
 - Die Richtung ist deine Vorgabe. Die Grenzen ¾ und 1¼ sind unsere Empfehlung.
 
-**Anteil je Mahlzeit.** Was heute übrig ist, wird auf die Mahlzeiten verteilt, die noch kommen: Rest × Anteil dieser Mahlzeit / Summe der Anteile der noch kommenden (diese mitgezählt).
+### Tagesziel
+Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr, Größe, Gewicht, Alltag, Sporteinheiten pro Woche. Fehlt etwas, gibt es kein Ziel statt eines erfundenen. Eine Zahl von Hand gilt immer. Die Automatik lässt sich ausschalten. Die App bewertet nichts.
+
+1. **Grundumsatz** nach Mifflin-St Jeor (1990): 10 × kg + 6,25 × cm − 5 × Alter, + 5 (Mann) oder − 161 (Frau). Ohne Angabe die Mitte (− 78).
+2. **× Aktivität** (PAL-Werte der DGE, jeweils die Mitte): fast nur sitzen 1,45; sitzen, etwas gehen und stehen 1,65; viel gehen und stehen 1,85; körperlich schwer 2,2. Dazu Sport: 1 bis 3 Einheiten + 0,15 (eigene Abstufung), ab 4 Einheiten + 0,3 (DGE: 4- bis 5-mal 30 bis 60 Minuten).
+3. **„Mein Ziel“:** Halten unverändert. Abnehmen − 20 %, höchstens − 500 kcal, nie unter den Grundumsatz. Zunehmen + 10 % (eigene Wahl, der nötige Überschuss ist wissenschaftlich offen). Auf 50 kcal gerundet.
+4. **Eiweiß** nach Sporteinheiten: keine 0,8 g je kg (ab 65 Jahren 1,0), 1 bis 3 Einheiten 1,2, ab 4 Einheiten 1,6. Die DGE nennt für Breitensport 0,8 und erst ab etwa 5 Stunden pro Woche 1,2 bis 2,0. Wir liegen bewusst etwas höher. Es zählt höchstens das Gewicht bei BMI 25. Auf 5 g gerundet.
+
+- Unter 18, in der Schwangerschaft und in der Stillzeit passt die Rechnung nicht. Unter 18 rechnet die App nicht, der Rest steht als Hinweis dabei.
+- Beispiel (erfunden): Frau, 40 Jahre, 170 cm, 65 kg, sitzt und geht etwas, kein Sport: Grundumsatz 1.350, Halten 2.250, Abnehmen 1.800, Zunehmen 2.450 kcal, Eiweiß 50 g.
+- Es ist ein Startwert und kann ein paar hundert kcal danebenliegen. Später möglich: aus dem Gewichtsverlauf nachstellen.
+- Die Angaben bleiben auf dem Gerät und in der Sicherung. Google bekommt sie nie.
+
+### Anteil je Mahlzeit
+Was heute übrig ist, wird auf die Mahlzeiten verteilt, die noch kommen: Rest × Anteil dieser Mahlzeit / Summe der Anteile der noch kommenden (diese mitgezählt).
 - Startwerte: Frühstück 25 %, Mittag 35 %, Abend 40 %. Beispiel (erfunden): Ziel 2.000, Frühstück 400, Rest 1.600. Mittag etwa 750, Abend etwa 850.
 - Welche Mahlzeit gemeint ist, ergibt die Uhrzeit (bis 10:30 Frühstück, bis 16 Uhr Mittag, danach Abend). Beim Vorschlag kannst du umstellen. Jeder Eintrag zählt zu dem Tagesabschnitt seiner Uhrzeit, auch Kleinigkeiten.
 - Nach 14 Tagen mit mindestens 10 eingetragenen Tagen nimmt die App deine übliche Verteilung der letzten 4 Wochen. Ein Abschnitt, der an weniger als 20 % der eingetragenen Tage vorkommt, bekommt dann keinen Anteil.
@@ -145,7 +159,7 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 ## 8. Gemini: welche Aufgabe, welches Modell, wann
 | Aufgabe | Modell | Wann | Du wartest? |
 |---|---|---|---|
-| Mahlzeit schätzen (Text, Foto, später Ton) | Flash-Lite | beim Eintragen | kurz |
+| Mahlzeit schätzen (Text, Foto, Ton) | Flash-Lite | beim Eintragen | kurz |
 | Kühlschrankfoto lesen | Flash-Lite | beim Fotografieren | kurz |
 | Vorschlag, wenn der Ideenvorrat nicht reicht | Flash-Lite | nur dann | kurz |
 | Schritte zu einem eigenen Gericht | Flash-Lite | Knopf „Schritte vorschlagen“ | kurz |
@@ -212,7 +226,7 @@ Mahlzeit    {"id":"m1","at":"2027-01-05T07:40:00+01:00","source":"text","input":
              "assumption":"1 mittlere Banane","state":"estimated","byHand":false,"favorite":false,"photo":null}
 Gericht     {"id":"d1","name":"Chili","minutes":40,"reheats":true,"items":[],"steps":["…"],"origin":"starter"}
 Vorgekocht  {"id":"p1","dishId":"d1","cookedAt":"2027-01-05","portions":3,"left":2,"items":[],"potGrams":null}
-Profil      {"goal":{"kcal":2000,"protein":100,"direction":"keep"},"likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
+Profil      {"goal":{"kcal":null,"protein":null,"direction":"keep","auto":true},"body":{"sex":"f","born":1986,"height":170,"weight":65,"work":"…","sport":"…"},"likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
              "dishes":{"d1":{"count":4,"last":"2027-01-05","rating":1}},"portions":{"Haferflocken":30},
              "shares":{"breakfast":25,"lunch":35,"dinner":40}}
 Auftrag     {"kind":"check","at":1800000000000,"refs":["m1"],"requests":[{"model":"gemini-helium","at":1800000000000,"id":"…","result":null}]}
@@ -227,7 +241,7 @@ Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`. `state` = `waiti
 
 ## 10. Datenschutz und Bedingungen
 - Der Schlüssel liegt nur auf dem Gerät und geht nur in den Header `x-goog-api-key`. Nie in Dateien, Adressen, Fehlermeldungen.
-- An Google gehen: Fotos, Text, später Ton, die Kurzfassung des Profils (Unverträglichkeiten stehen nur unter „nicht verwenden“ und sind nicht als solche benannt) und wie groß das Essen sein soll. Kein Name, kein Körpergewicht. „Mein Ziel“ geht nicht mit, nur wie groß in kcal.
+- An Google gehen: Fotos, Text, Ton, die Kurzfassung des Profils (Unverträglichkeiten stehen nur unter „nicht verwenden“ und sind nicht als solche benannt) und wie groß das Essen sein soll. Kein Name, kein Körpergewicht. „Mein Ziel“ geht nicht mit, nur wie groß in kcal.
 - Laut Googles Bedingungen gelten in der EU auch für die kostenlose Stufe die Regeln der bezahlten: Google nutzt deine Eingaben nicht zur Verbesserung seiner Produkte. Es protokolliert sie aber eine begrenzte Zeit gegen Missbrauch.
 - Hintergrund-Anfragen speichert Google in der kostenlosen Stufe 1 Tag. Die App löscht sie nach dem Abholen.
 - **Ehrlich gesagt:** Laut Bedingungen ist die Schnittstelle für berufliche Zwecke gedacht, nicht für Verbraucher. Wer Apps in der EU anderen anbietet, braucht die bezahlte Stufe. Eigene Nutzung ist eine Grauzone. Die App wird nicht weitergegeben. Google verlangt außerdem 18 Jahre und erlaubt keine medizinische Beratung.
@@ -275,7 +289,7 @@ Fertig und von der Person gewählt: eine Gabel mit Spaghetti-Nudel, passend zur 
 ## 12. Stufen
 Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symbole und Grundgerüst (Kapitel 15).
 
-**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Offen sind Stufe 0 (wartet auf Fotos und den Schlüssel im richtigen Header), das Ausprobieren am iPhone und Stufe 5.
+**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Der Aufnahmeknopf aus Stufe 5 ist vorgezogen. Offen sind Stufe 0 (wartet auf Fotos), das Ausprobieren am iPhone und der Barcode.
 
 **0 · Machbarkeit mit echten Fotos.** Je 3 Fotos vom Kühlschrank und von Mahlzeiten, über denselben Weg wie später die App. Die Fotos bleiben außerhalb des Repositorys; der Coding-Agent misst mit einem kleinen Skript, ebenfalls außerhalb. Ziele: mindestens 80 % der sichtbaren Zutaten erkannt, höchstens 1 erfundene je Foto; Mahlzeiten in 2 von 3 Fällen höchstens 25 % daneben (vorher wiegen); unter 5 s. Dazu kurz prüfen: das Zerlegen von Text in Zutaten über den Weg der App, und ein Foto im Hintergrund an Helium. *Fertig, wenn* die Zahlen vorliegen. *Verfehlt:* Text und Sprache werden der Hauptweg. Fotos kommen nur, wo sie gereicht haben, und immer mit Nachfrage.
 
@@ -287,7 +301,7 @@ Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symb
 
 **4 · Hintergrund:** Nachprüfen und Ideen auf Vorrat. *Fertig, wenn* Aufträge das Schließen der App überstehen und die Grenzen eingehalten werden.
 
-**5 · Aufnahmeknopf und Barcode.** Vorher den Aufnahmeknopf am iPhone testen (Aufnahme ist AAC in MP4; Google nennt `audio/m4a` und `audio/aac`). Barcode: Safari hat dafür nichts Eingebautes, es bräuchte ein fremdes Modul; Werte von Open Food Facts (Lizenz ODbL mit Namensnennung, Zugriff aus dem Browser prüfen). *Fertig, wenn* beides am iPhone zuverlässig geht.
+**5 · Aufnahmeknopf und Barcode.** Der Aufnahmeknopf ist vorgezogen, das Ausprobieren am iPhone steht aus. Barcode: Safari hat dafür nichts Eingebautes, es bräuchte ein fremdes Modul; Werte von Open Food Facts (Lizenz ODbL mit Namensnennung, Zugriff aus dem Browser prüfen). *Fertig, wenn* beides am iPhone zuverlässig geht.
 
 ## 13. Tests
 ### Schon gemessen (29.12.2026, erfundene Daten, ein Durchlauf)
@@ -301,7 +315,8 @@ Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symb
 
 - Mit den Aufträgen der App (Flash-Lite, 8 Anfragen, erfundene Daten): 3 von 3 Mahlzeiten mit bekanntem Bereich getroffen, je 1 bis 5 s. Drei Gerichte bei Ziel 650 kcal: erst 543 bis 924 kcal, mit Anhaltswerten für die Mengen im Auftrag 630 bis 712 kcal.
 - Zu wenig für ein Urteil. Helium hat in diesen Tests nicht geantwortet (in der Schwester-App schon, nach 35 s bis fast 3 min).
-- **Fotos und Sprache sind nicht getestet.**
+- Sprache (Flash-Lite, 2 Anfragen, erfundene Sätze mit Computerstimme): alle Zutaten und eine Selbstkorrektur richtig verstanden, 2 und 11 s. Mit echter Stimme noch nicht getestet.
+- **Fotos sind noch nicht ausreichend getestet.**
 - Die Tests liefen über einen anderen Zugang (`/openai/chat/completions`) als den der App. Stufe 0 misst neu.
 
 ### Testmaterial (erfunden)

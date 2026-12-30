@@ -379,6 +379,10 @@ a { color: var(--accent); }
 .field-value { display: flex; flex: 1 0 auto; align-items: center; justify-content: flex-end; gap: 6px; }
 .field-value input[type="text"] { width: 6.5em; text-align: right; }
 .field-row .muted { min-width: 2em; }
+.field-row.goal-field .field-value { flex-shrink: 1; min-width: 0; }
+.goal-field .field-value input[type="text"] { flex: 0 1 10.5em; }
+/* Whole also with large text on a narrow phone. */
+.goal-field input::placeholder { font-size: .8125em; }
 .date-row input { margin-left: auto; min-width: 9.5em; text-align: right; }
 .name-field { display: block; margin-bottom: 12px; }
 .name-field input[type="text"] { width: 100%; min-height: 52px; padding-inline: 16px; border-radius: var(--r-card); background: var(--card); }
@@ -398,7 +402,8 @@ a { color: var(--accent); }
 .key-row input { flex: 1 1 10rem; }
 .key-row .field-error { margin-top: 4px; }
 .rows > .test-result { margin: 0; font-size: .9375rem; }
-.rows > .test-result:empty { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.key-fold[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+.rows > .test-result.unseen, .rows > .test-result:empty { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
 /* Heute: eaten, entering, meals */
 .eaten p { margin: 0; }
@@ -414,6 +419,19 @@ a { color: var(--accent); }
 .composer .card { padding: 12px; }
 .composer-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .composer-actions .primary { min-width: 8.5rem; }
+/* With „Sprechen“ there are three: they wrap where the screen is narrow or the text large, and „Eintragen“ fills. */
+.composer-actions.spoken { flex-wrap: wrap; gap: 6px; }
+.composer-actions.spoken .btn { padding-inline: 10px; font-size: .9375rem; }
+.composer-actions.spoken .with-icon { flex: 1 0 auto; justify-content: center; gap: 6px; }
+.composer-actions.spoken .primary { flex: 1 0 auto; min-width: 6.75rem; font-size: 1.0625rem; }
+.voice { margin-top: 8px; }
+.voice .voice-state { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 2.75rem; margin: 0; padding: 0 6px; }
+.voice-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+.voice-dot.live { background: var(--accent); animation: voice-pulse 1.6s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { transform: scale(.55); opacity: .5; } }
+.voice-time { color: var(--muted); }
+.voice-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.voice-actions .primary { min-width: 8.5rem; }
 .with-icon { display: inline-flex; align-items: center; gap: 8px; }
 .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -514,6 +532,23 @@ a { color: var(--accent); }
 .adder { display: flex; gap: 8px; }
 .adder input[type="text"] { flex: 1; width: 0; }
 .row-title { margin-bottom: 8px; }
+
+/* One of a few, one below the other: radios that lie unseen over their row, with a tick at the chosen one. */
+.choice-row input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice-row .tick { flex: none; width: 1em; color: var(--accent); font-weight: 700; visibility: hidden; }
+.choice-row input:checked ~ .tick { visibility: visible; }
+.choice-row:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* „So wird gerechnet“ */
+.how summary { display: flex; align-items: center; justify-content: space-between; min-height: 36px; color: var(--accent); cursor: pointer; list-style: none; }
+.how summary::-webkit-details-marker { display: none; }
+.how summary::after { content: '›'; flex: none; color: var(--muted); font-size: 1.25rem; line-height: 1; }
+.how[open] summary::after { transform: rotate(90deg); }
+.how ol { margin: 8px 0 12px; padding: 0; list-style: none; }
+.how li { margin-bottom: 8px; }
+.how li p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin: 0; }
+.how li small { display: block; font-size: .8125rem; }
+.how > p { font-size: .875rem; }
 
 /* A food taken from the table, by hand */
 .chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: -4px 8px 12px; font-size: .9375rem; }

@@ -17,6 +17,7 @@ import {
   dropBackground, forgetGone, mealChanged, reconsider, resumeBackground, startBackground,
 } from './ui/jobs.js';
 import { renderDish, renderDishes } from './ui/dishes.js';
+import { renderBody } from './ui/body.js';
 import { renderMeal } from './ui/meal.js';
 import { enterScreen } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
@@ -27,6 +28,7 @@ import { renderSuggestion } from './ui/suggestion.js';
 import { renderDay, renderHistory } from './ui/history.js';
 import { renderSettings } from './ui/settings.js';
 import { renderPrepared } from './ui/prepared.js';
+import { cancelVoice, listening, startVoice, voiceOnScreen } from './ui/voice.js';
 import { keepAwake } from './ui/wake.js';
 
 /** @typedef {import('./types.js').App} App */
@@ -211,6 +213,7 @@ function screenOf(view) {
   if (what.dish) return renderDish(app, dishOf(what.dish), up);
   if (what.cook) return renderCook(app, dishOf(what.cook), up, what.mode);
   if (what.suggestion) return renderSuggestion(app, dishOf(what.suggestion), what.mode, up);
+  if (what.page === 'body') return renderBody(app, up);
   if (what.page) return renderProfile(app, what.page, up);
   return renderPrepared(app, preparedOf(what.prepared), up);
 }
@@ -243,6 +246,7 @@ const replaced = (list, record) => (list.some((entry) => entry.id === record.id)
 async function replace(records, values, next) {
   dropEstimates();
   dropBackground();
+  cancelVoice();
   // When something was last asked stays, like the count of requests, and what Google said of its models.
   const { checks, lastIdeas, gone } = state.background;
   const background = { ...idle(), checks, lastIdeas, gone };
@@ -269,11 +273,12 @@ const app = {
 
   render() {
     if (state.tab !== 'ideas') leaveIdeas();
+    voiceOnScreen(`${state.tab}:${state.detail ?? ''}`);
     const screen = screenOf(state);
     const scope = `${state.tab}:${state.detail ?? ''}`;
     for (const node of screen) node.dataset.key = `${scope}:${node.dataset.key}`;
     patch(main, screen);
-    keepAwake(!!shown(state)?.cook);
+    keepAwake(!!shown(state)?.cook || listening());
     document.getElementById('tabs').dataset.tab = state.tab; // where style.css puts the marker
     for (const tab of document.querySelectorAll('#tabs button')) {
       if (tab.dataset.tab === state.tab) tab.setAttribute('aria-current', 'page');
@@ -436,12 +441,14 @@ const app = {
     const before = state.ai;
     // With the key in use until now, while there is still one to take them off Google with.
     if (before.on && (!ai.on || ai.key !== before.key)) dropBackground(before.key);
-    app.put('ai', ai);
+    // Only the key that was tested counts as tested.
+    app.put('ai', { ...ai, tested: ai.key === before.key && ai.tested === true });
     if (ai.key !== before.key) {
       allowAsking();
       app.put('background', { ...state.background, gone: [], tried: [] });
     }
     if (before.on && !ai.on) {
+      cancelVoice();
       dropJob(app, 'fridge');
       dropEstimates();
       app.put('jobs', {});
@@ -558,6 +565,7 @@ async function start() {
   document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
   nav.start();
   window.addEventListener('popstate', (e) => nav.pop(e.state));
+  startVoice(() => app.render());
   app.render();
   await removeOldPictures();
   startEstimates(app);

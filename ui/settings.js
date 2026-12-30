@@ -1,11 +1,12 @@
 // The „Einstellungen“ tab: AI and key, daily goal, look, backup, deleting, notes and version.
 import { checkKey, isKey } from '../gemini.js';
+import { BODY_NAMES, goalOf, SEX, UNDER_HINT } from '../goal.js';
 import { current, LIMITS, MODELS } from '../quota.js';
 import { createBackup, restoreBackup } from './backup.js';
 import { dialog, h, toast } from './dom.js';
-import { allowAsking, pump } from './estimate.js';
-import { parseNumber, plain } from './number.js';
-import { fieldRow, group, row, segmented, switchRow } from './parts.js';
+import { allowAsking, proven, pump } from './estimate.js';
+import { parseNumber, plain, whole } from './number.js';
+import { chevron, fieldRow, group, row, segmented, switchRow } from './parts.js';
 import { BUILD } from '../version.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -27,6 +28,8 @@ const outside = (href, text, attrs) => h('a', { href, target: '_blank', rel: 'no
 // The key as typed, while it cannot be one; and what the last test of it brought: { key, busy, ok, text }.
 let typed = null;
 let test = null;
+// The part of a key that works, opened by hand; folded again at each start.
+let unfoldedKey = false;
 
 async function testKey(app) {
   const { key } = app.state.ai;
@@ -38,14 +41,24 @@ async function testKey(app) {
     outcome = { ok: true, text: 'Der Schlüssel funktioniert.' };
   } catch (error) {
     outcome = { ok: false, text: error.message };
+    if (['key', 'region'].includes(error.kind) && app.state.ai.key === key) app.saveAi({ ...app.state.ai, tested: false });
   }
   if (test?.key !== key || app.state.ai.key !== key) return;
   test = { key, ...outcome };
-  if (outcome.ok) {
-    allowAsking();
-    pump();
+  if (!outcome.ok) {
+    app.render();
+    return;
   }
+  unfoldedKey = false;
+  allowAsking();
+  proven(key);
   app.render();
+  // The button that was tapped is folded away: the focus goes to the row that brings it back.
+  const at = document.activeElement;
+  if (!at || at === document.body || !at.isConnected || at.disabled) {
+    document.querySelector('.key-fold')?.focus({ preventScroll: true });
+  }
+  pump();
 }
 
 function keyRow(app) {
@@ -74,58 +87,149 @@ function keyRow(app) {
     bad && h('p', { class: 'field-error' }, 'Das kann kein Schlüssel sein. Kopier ihn noch einmal.'));
 }
 
+// „Schlüssel und Hinweise“: the row that folds a key that works away, and back.
+function foldRow(app, open, tested) {
+  return h('button', {
+    type: 'button', class: 'nav-row key-fold', 'data-key': 'fold', 'aria-expanded': String(open), disabled: !tested,
+    onclick: () => { unfoldedKey = !open; app.render(); },
+  },
+  h('span', { class: 'row-label' },
+    h('span', null, 'Schlüssel und Hinweise'),
+    tested && h('small', { class: 'muted' }, 'Schlüssel funktioniert')),
+  chevron());
+}
+
 function aiGroup(app) {
-  const { on, key } = app.state.ai;
+  const { on, key, tested } = app.state.ai;
   const result = test && test.key === key ? test : null;
   const used = current(app.state.counter, Date.now());
   const problem = app.state.aiError?.message;
+  // Nothing folds away under somebody who is typing, nor what needs a look.
+  const typing = !!document.activeElement?.closest('.key-row');
+  const works = on && !!tested && isKey(key) && !problem && !(result && result.ok === false)
+    && !(typed?.trim() && !isKey(typed.trim()));
+  const folded = works && !unfoldedKey && !typing;
+  const open = on && !folded;
+  const gone = Object.entries({ helium: 'Helium', hydrogen: 'Hydrogen' })
+    .filter(([kind]) => app.state.background.gone?.includes(MODELS[kind]))
+    .map(([, name]) => `Das Modell ${name} gibt es bei Google nicht mehr.`);
   const rows = [
     switchRow('Schätzen mit KI', on, (value) => {
       typed = null;
       test = null;
+      unfoldedKey = false;
       app.saveAi({ ...app.state.ai, on: value });
     }),
-    on && keyRow(app),
-    on && row(result?.busy ? 'Wird geprüft …' : 'Schlüssel prüfen', () => testKey(app),
+    // Once opened it stays, so that nothing moves while the key is changed.
+    on && (unfoldedKey || (works && !typing)) && foldRow(app, open, works),
+    open && keyRow(app),
+    open && row(result?.busy ? 'Wird geprüft …' : 'Schlüssel prüfen', () => testKey(app),
       { action: true, disabled: !key || !!result?.busy, key: 'check' }),
-    on && h('p', { class: 'test-result', role: 'status', 'data-key': 'result' },
+    // Stays when folded, unseen, so that the outcome of the test is still read out.
+    on && h('p', { class: `test-result${folded ? ' unseen' : ''}`, role: 'status', 'data-key': 'result' },
       (result && !result.busy ? result.text : problem) ?? ''),
-    on && outside(KEY_PAGE, 'Schlüssel bei Google holen', { class: 'nav-row action', 'data-key': 'page' }),
+    open && outside(KEY_PAGE, 'Schlüssel bei Google holen', { class: 'nav-row action', 'data-key': 'page' }),
   ];
+  if (folded) {
+    return group('ai', 'KI', rows, `Heute genutzt: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen, `
+      + `${used.helium + used.hydrogen} von ${LIMITS.helium + LIMITS.hydrogen} im Hintergrund.`, ...gone);
+  }
   const notes = on ? [
-    'An Google gehen dein Text, deine Fotos von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name und kein Gewicht. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
+    'An Google gehen dein Text, deine Fotos und Sprachaufnahmen von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name, kein Gewicht und keine anderen Angaben zu dir. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
     'Später prüft ein großes Modell die Schätzungen nach: Dafür gehen Text, Zutaten und Fotos der Mahlzeiten noch einmal an Google. Neue Ideen holt die App auch von selbst, mit deinem kurzen Profil. Solche Anfragen speichert Google bis zu einem Tag.',
     'Der Schlüssel bleibt auf diesem Gerät und kommt in keine Sicherung. Fotografiere keine Personen.',
     `Heute verbraucht: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen.`,
     `Heute im Hintergrund: Helium ${used.helium} von ${LIMITS.helium}, Hydrogen ${used.hydrogen} von ${LIMITS.hydrogen}.`,
-    ...Object.entries({ helium: 'Helium', hydrogen: 'Hydrogen' })
-      .filter(([kind]) => app.state.background.gone?.includes(MODELS[kind]))
-      .map(([, name]) => `Das Modell ${name} gibt es bei Google nicht mehr.`),
-  ] : ['Eine KI von Google schätzt aus Text oder Foto, was du gegessen hast. Kostenlos mit eigenem Schlüssel. Ohne sie trägst du von Hand ein.'];
+    ...gone,
+  ] : ['Eine KI von Google schätzt aus Text, Foto oder Sprache, was du gegessen hast. Kostenlos mit eigenem Schlüssel. Ohne sie trägst du von Hand ein.'];
   return group('ai', 'KI', rows, ...notes);
+}
+
+// „So wird gerechnet“ stays open over renders.
+let unfolded = false;
+
+const signed = (value) => `${value < 0 ? '−' : '+'} ${whole(Math.abs(value))}`;
+
+// The numbers of this person, step by step.
+function calculation(app, goal) {
+  const { body, goal: own } = app.state.profile;
+  const { steps, direction } = goal;
+  const step = (label, value, how) => h('li', null,
+    h('p', null, h('span', null, label), h('strong', null, value)),
+    how && h('small', { class: 'muted' }, how));
+  const change = { lose: 'Abnehmen', keep: 'Halten', gain: 'Zunehmen' }[direction];
+  const how = () => {
+    if (steps.underAge) return [h('p', null, UNDER_HINT)];
+    return [
+      steps.kcal === null && h('p', null, `Für die Kalorien fehlt noch: ${steps.missing.map((name) => BODY_NAMES[name]).join(', ')}.`),
+      steps.kcal !== null && h('ol', null,
+        step('Grundumsatz', `${whole(steps.basal)} kcal`, `10 × ${plain(body.weight)} kg + 6,25 × ${plain(body.height)} cm `
+          + `− 5 × ${steps.age} Jahre ${signed(SEX[body.sex])}`),
+        step('Mal Alltag und Sport', `${whole(steps.daily)} kcal`, `× ${String(steps.factor).replace('.', ',')}`),
+        step(`Mein Ziel: ${change}`, `${whole(steps.target)} kcal`, {
+          lose: '20 % weniger, höchstens 500 kcal, nie unter dem Grundumsatz',
+          keep: 'bleibt gleich',
+          gain: '10 % mehr',
+        }[direction]),
+        step('Gerundet', `${whole(steps.kcal)} kcal`, 'auf 50 kcal')),
+      steps.protein !== null && h('ol', null,
+        step('Eiweiß', `${whole(steps.protein)} g`, `${plain(steps.perKg)} g × ${plain(steps.weight)} kg, auf 5 g gerundet`
+          + (steps.capped ? '. Mehr Gewicht zählt bei deiner Größe nicht (BMI 25).' : ''))),
+      (own.kcal > 0 || own.protein > 0) && h('p', null, 'Wo du selbst etwas eingetragen hast, gilt deine Zahl.'),
+    ];
+  };
+  return h('details', {
+    class: 'how', 'data-key': 'how', open: unfolded, ontoggle: (e) => { unfolded = e.target.open; },
+  },
+  h('summary', null, 'So wird gerechnet'),
+  how(),
+  h('p', { class: 'muted' }, 'Das ist ein Startwert. Er kann ein paar hundert kcal daneben liegen.'),
+  h('p', { class: 'muted' }, 'Quellen: Formel von Mifflin und St Jeor (1990). Werte für die Aktivität nach der '
+    + 'Deutschen Gesellschaft für Ernährung (DGE).'));
 }
 
 function goalGroup(app) {
   const { goal } = app.state.profile;
-  const field = (label, unit, name) => fieldRow(label, unit, {
-    inputmode: 'numeric', value: plain(goal[name]), placeholder: 'kein Ziel',
-    oninput: (e) => {
-      const text = e.target.value.trim();
-      const value = text ? Math.round(parseNumber(text)) : null;
-      if (value !== null && !(value > 0 && value <= MAX_GOAL)) return;
-      app.put('profile', { ...app.state.profile, goal: { ...app.state.profile.goal, [name]: value } });
-      app.render();
-    },
-  });
-  const direction = h('div', { 'data-key': 'direction' },
+  const { kcal, protein, direction, steps } = goalOf(app.state.profile, new Date());
+  const save = (change) => {
+    app.put('profile', { ...app.state.profile, goal: { ...app.state.profile.goal, ...change } });
+    app.render();
+  };
+  const field = (label, unit, name) => {
+    const calculated = steps?.[name];
+    const node = fieldRow(label, unit, {
+      inputmode: 'numeric', value: plain(goal[name]),
+      placeholder: calculated ? `${whole(calculated)} automatisch` : 'kein Ziel',
+      oninput: (e) => {
+        const text = e.target.value.trim();
+        const value = text ? Math.round(parseNumber(text)) : null;
+        if (value !== null && !(value > 0 && value <= MAX_GOAL)) return;
+        save({ [name]: value });
+      },
+    });
+    node.classList.add('goal-field');
+    return node;
+  };
+  const choice = h('div', { 'data-key': 'direction' },
     h('p', { class: 'row-title' }, 'Mein Ziel'),
-    segmented('direction', 'Mein Ziel', DIRECTIONS.map(([value, text]) => [value, text]), goal.direction, (value) => {
-      app.put('profile', { ...app.state.profile, goal: { ...app.state.profile.goal, direction: value } });
-      app.render();
-    }));
-  return group('goal', 'Tagesziel', [field('Kalorien', 'kcal', 'kcal'), field('Eiweiß', 'g', 'protein'), direction],
-    `${DIRECTIONS.find(([value]) => value === goal.direction)[2]}${goal.kcal ? '' : ' Wirkt erst mit einem Kalorienziel.'}`,
-    'Du legst das Ziel selbst fest. Die App rechnet keins aus und bewertet nichts.');
+    segmented('direction', 'Mein Ziel', DIRECTIONS.map(([value, text]) => [value, text]), direction,
+      (value) => save({ direction: value })));
+  const rows = [
+    switchRow('Automatisch berechnen', goal.auto, (auto) => save({ auto })),
+    goal.auto && row('Meine Angaben', () => app.nav.open({ detail: 'body' }), { leads: true, key: 'body' }),
+    field('Kalorien', 'kcal', 'kcal'),
+    field('Eiweiß', 'g', 'protein'),
+    choice,
+    steps && calculation(app, { steps, direction }),
+  ];
+  const lacking = steps && !steps.underAge && (kcal === null || protein === null);
+  return group('goal', 'Tagesziel', rows,
+    steps?.underAge && UNDER_HINT,
+    lacking && 'Zum Berechnen fehlt noch etwas in „Meine Angaben“.',
+    `${DIRECTIONS.find(([value]) => value === direction)[2]}${kcal ? '' : ' Wirkt erst mit einem Kalorienziel.'}`,
+    goal.auto ? 'Eine eigene Zahl gilt immer. Leerst du das Feld, rechnet die App wieder.'
+      : 'Du legst das Ziel selbst fest.',
+    'Die App bewertet nichts.');
 }
 
 // Real radios, so that the arrow keys work. theme.js applies the choice; nothing needs to be drawn again.
@@ -142,13 +246,14 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-
 async function deleteAll(app) {
   const yes = await dialog({
     title: 'Alles löschen?',
-    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, dein Tagesziel, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, Aufnahmen, dein Tagesziel, deine Angaben, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
     ok: 'Alles löschen',
     danger: true,
   });
   if (yes && await app.deleteAll()) {
     typed = null;
     test = null;
+    unfoldedKey = false;
     toast('Alles gelöscht');
   }
 }
@@ -176,7 +281,7 @@ export function renderSettings(app) {
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat, dein Ziel und das Essensprofil, keine Fotos und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat, dein Ziel, deine Angaben und das Essensprofil, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
     group('delete', null, row('Alles löschen', () => deleteAll(app), { danger: true })),
     h('div', { class: 'muted group-note', 'data-key': 'note' },
       h('p', null, 'Alle Werte sind Schätzungen und keine medizinische Beratung. Alle Daten liegen nur auf diesem Gerät.'),

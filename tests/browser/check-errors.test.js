@@ -120,6 +120,7 @@ onBoth('a changed key drops with the old one', { clock: EVENING }, async (app) =
   await started(app, 1);
   await numbered(app);
   await app.tab('Einstellungen');
+  await app.unfoldKey();
   await page.locator('input[type="password"]').fill('another-invented-key');
   await until(() => google.drops.length === 2, 'the drop');
   assert.deepEqual(google.drops.map((d) => d.key), ['invented-test-key', 'invented-test-key']);

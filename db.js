@@ -20,7 +20,7 @@ function open() {
           for (const store of ['meals', 'dishes', 'prepared']) db.createObjectStore(store, { keyPath: 'id' });
         // falls through
         case 1:
-          db.createObjectStore('photos', { keyPath: 'id' }); // { id, at, images: base64 JPEG[] }
+          db.createObjectStore('photos', { keyPath: 'id' }); // { id, at, images: base64 JPEG[], audio?: base64 WAV }
         // future migrations: add cases below and fall through
       }
     };

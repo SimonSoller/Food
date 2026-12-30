@@ -197,7 +197,7 @@ export function renderMeal(app, meal, up) {
         e.currentTarget.blur();
       },
     }),
-    meal.input && meal.input !== meal.name && h('p', { class: 'muted input-line', 'data-key': 'input' }, `Eingegeben: ${meal.input}`),
+    meal.input && meal.input !== meal.name && h('p', { class: 'muted input-line', 'data-key': 'input' }, `${meal.source === 'voice' && !meal.photo ? 'Verstanden' : 'Eingegeben'}: ${meal.input}`),
     pictures(app, meal),
     status(app, meal),
     reviewHint(app, meal),

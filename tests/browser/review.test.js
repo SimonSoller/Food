@@ -49,7 +49,7 @@ onBoth('a second fridge photo takes the waiting one along', { ai: true, clock: N
   const waiting = async () => (await app.db('getAll', 'photos')).map((record) => record.images.length);
   await app.context.setOffline(true);
   await photos(1);
-  await page.getByText('Die Bilder warten auf Netz.').waitFor();
+  await page.getByText('Wartet auf Netz.').waitFor();
   await photos(2);
   await until(async () => String(await waiting()) === '3', 'three pictures in one record');
   await photos(2);
@@ -175,6 +175,7 @@ onBoth('a model Google no longer has is named in the settings until the key chan
   await line.waitFor();
   assert.equal(await page.locator('#error').isVisible(), false);
   assert.equal(await page.getByText('Das Modell Hydrogen').count(), 0);
+  await app.unfoldKey();
   await page.getByRole('textbox', { name: 'Schlüssel' }).or(page.locator('input[type="password"]')).fill(`${KEY}2`);
   await line.waitFor({ state: 'detached' });
 });

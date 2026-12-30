@@ -2,6 +2,7 @@
 // (plan.md, chapter 5). The list, the dish and cooking it all take their amounts from here.
 import { dayKey, mealsOf } from '../days.js';
 import { fridgeItems, sorted } from '../fridge.js';
+import { goalOf } from '../goal.js';
 import { sums } from '../nutrition.js';
 import { adaptPortion, learnedShares, prepTarget, slotTarget } from '../portions.js';
 
@@ -24,7 +25,8 @@ function eatenToday(meals, now) {
 /** The context for suggest.js. @param {App} app @param {Mode} mode */
 export function context(app, { slot, prep }, now = new Date()) {
   const { meals, profile, fridge } = app.state;
-  const { goal, pantry } = profile;
+  const { pantry } = profile;
+  const goal = goalOf(profile, now);
   const shares = learnedShares(meals, now) ?? profile.shares;
   const eaten = eatenToday(meals, now);
   // Cooked ahead it is eaten on another day: the whole goal counts.

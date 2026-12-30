@@ -58,7 +58,7 @@ onBoth('a photo of the fridge is read once, added to the typed things and not ke
     const chooser = page.waitForEvent('filechooser');
     await app.button('Foto').click();
     await (await chooser).setFiles({ name: 'k.png', mimeType: 'image/png', buffer: PNG });
-    await page.getByText('Bilder werden gelesen …').waitFor();
+    await page.getByText('Wird gelesen …').waitFor();
     assert.equal((await app.db('getAll', 'photos')).length, 1);
     gate.open();
     await app.button('Feta entfernen').waitFor();
