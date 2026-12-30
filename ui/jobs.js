@@ -7,10 +7,12 @@ import { getRecord } from '../db.js';
 import { namesForAi, newIdeas } from '../dishes.js';
 import { check, drop, GeminiError, start } from '../gemini.js';
 import { answered, drops, failed, gotId, ideasDue, looked, newJob, nextStep, reload, started, unsent } from '../jobs.js';
+import { namedIn, ownNames } from '../mine.js';
 import { resolveItem, sourcesOf } from '../nutrition.js';
 import { slotOf, SLOTS } from '../portions.js';
 import { pacificDay } from '../quota.js';
 import { needIdeas } from '../suggest.js';
+import { noteCheck } from '../tablereport.js';
 import { checkTask, dishesTask, readChecks, readDishes } from '../tasks.js';
 import { canAsk, proven, refuse } from './estimate.js';
 import { context } from './fit.js';
@@ -92,6 +94,7 @@ async function checkRequest(job) {
   // of the same job use the same numbers.
   const first = !job.requests.length;
   if (first) asked = asked.map((meal, i) => ({ ...meal, ref: i + 1 }));
+  asked = asked.map((meal) => ({ ...meal, products: namedIn(app.state.profile.foods, meal.input).map(({ said }) => said) }));
   let task = checkTask(asked);
   // The oldest wait for the next check if they do not fit.
   while (document.visibilityState === 'hidden' && !task.images.length && asked.length > 1
@@ -206,9 +209,17 @@ async function ask(kind, model, mine) {
 function takeChecks(job, checks) {
   const { meals, jobs } = app.state;
   const sources = sourcesOf(app.state);
-  const { updates } = applyChecks(meals, job.snapshot, checks, (raw) => resolveItem(raw, sources));
+  // Own products, as after a quick estimate.
+  const named = checks.map((check) => {
+    const input = meals.find((meal) => meal.id === job.snapshot[check.ref - 1]?.id)?.input;
+    return { ...check, items: check.items.map(ownNames(app.state.profile.foods, input)) };
+  });
+  const { updates } = applyChecks(meals, job.snapshot, named, (raw) => resolveItem(raw, sources));
   // A new estimate that was asked for wins.
-  app.saveChecked(updates.filter((meal) => !jobs[meal.id]));
+  const taken = updates.filter((meal) => !jobs[meal.id]);
+  app.saveChecked(taken);
+  const log = taken.filter((meal) => meal.review).reduce(noteCheck, app.state.corrections);
+  if (log !== app.state.corrections) app.put('corrections', log);
 }
 
 function takeIdeas(answer) {

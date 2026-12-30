@@ -470,6 +470,8 @@ a { color: var(--accent); }
 .review-foot { display: flex; justify-content: space-between; margin: 0 -16px -12px; }
 .card.review > p { margin: 4px 0 0; }
 .card.review > .notice-actions { margin-top: 8px; }
+.card.product .notice-actions { flex-wrap: wrap; gap: 4px; margin: 8px -6px -4px; }
+.card.product .btn { flex: 1 1 auto; padding-inline: 8px; font-size: .9375rem; }
 
 /* Cooked ahead: the cards on „Heute“ */
 .card.stock p { margin: 0; }
@@ -718,6 +720,9 @@ dialog .field-value input[type="text"] { flex: 0 1 6.5em; min-width: 0; }
 .weight-line .field-value input[type="text"] { flex-basis: 4.5em; }
 .rows select { width: 100%; min-height: 44px; border: 0; background: none; color: var(--accent); font: inherit; }
 .label-status { margin: 0 8px 12px; text-align: center; }
+/* „Tabelle verbessern“: a line with its button to take it out. */
+dialog .report > li > span { flex: 1; min-width: 0; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+dialog .report small { display: block; }
 dialog.form { margin-top: calc(var(--safe-top) + 12px); max-height: calc(100% - var(--safe-top) - 24px); }
 dialog.sheet { position: fixed; top: auto; right: 0; bottom: 8px; left: 0; width: calc(100% - 16px); max-width: 34rem; margin: 0 auto; padding-bottom: max(16px, var(--safe-bottom)); }
 /* The buttons stay in reach while a long dialog scrolls. */

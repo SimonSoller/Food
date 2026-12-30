@@ -7,6 +7,7 @@ import { editDish, foreignTerms, namesForAi, newIdeas, stepsAllowed } from '../d
 import { accepts, acceptsSteps, failed, nextList, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
 import { addItems, fridgeDay, fridgeItems } from '../fridge.js';
 import { generate, GeminiError } from '../gemini.js';
+import { namedIn, ownNames } from '../mine.js';
 import { resolveItem, sourcesOf, sums } from '../nutrition.js';
 import { allowed, count, current, exhaust, MODELS, nextReset, uncount } from '../quota.js';
 import {
@@ -280,7 +281,9 @@ async function ask(sent, own) {
     if (!job?.redo) app.saveMeal({ ...sent, state: 'estimated' });
     return;
   }
-  const result = await request(mealTask({ text, images, audio }), own);
+  // Own products named in the text, under the words of the text.
+  const products = namedIn(app.state.profile.foods, text).map(({ said }) => said);
+  const result = await request(mealTask({ text, images, audio, products }), own);
   if (result) apply(sent, result, !!audio);
 }
 
@@ -409,7 +412,9 @@ function apply(sent, { value, failure }, heard) {
     return;
   }
   const sources = sourcesOf(app.state);
-  const items = answer.items.map((item) => resolveItem(item, sources));
+  // Spoken words are known only now.
+  const text = heard ? joinSaid(meal.input, answer.said) : job.input ?? meal.input;
+  const items = answer.items.map(ownNames(app.state.profile.foods, text)).map((item) => resolveItem(item, sources));
   // A name given by hand stays. Other changes by hand are gone with the old values.
   const retext = job.input !== undefined;
   const renamed = meal.name !== sent.name || !!sent.named;

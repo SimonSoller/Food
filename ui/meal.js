@@ -5,6 +5,7 @@ import { dishFromMeal, dishLike } from '../dishes.js';
 import { dishPart } from '../nav.js';
 import { addItem, PORTIONS, removeItem, setItem, setPortion, sums } from '../nutrition.js';
 import { countText } from '../prepared.js';
+import { forgetChange, noteChange } from '../tablereport.js';
 import { known, MAX_INPUT } from './add.js';
 import { dialog, h, openSheet, svg, toast } from './dom.js';
 import { canAsk, resetTime, statusOf, stopAsking } from './estimate.js';
@@ -262,6 +263,16 @@ function totals(app, meal) {
       amountStepper({ value: meal.portion, change: (portion) => stepTo(app, meal.id, portion) })));
 }
 
+// What was changed is noted for „Tabelle verbessern“; a portion of a cooked dish says nothing about the table.
+function correct(app, id, i, change) {
+  const current = now(app, id);
+  const next = setItem(current, i, change);
+  app.saveMeal(next);
+  if (current.source === 'prepared') return;
+  const log = noteChange(app.state.corrections, id, current.items[i], next.items[i]);
+  if (log !== app.state.corrections) app.put('corrections', log);
+}
+
 function ingredients(app, meal) {
   if (meal.state === 'waiting' && !meal.items.length) return null;
   return group('items', 'Zutaten', [
@@ -269,7 +280,9 @@ function ingredients(app, meal) {
       portion: meal.portion,
       items: () => now(app, meal.id)?.items,
       stale: CHANGED,
-      change: (change) => app.saveMeal(setItem(now(app, meal.id), i, change)),
+      change: (change) => correct(app, meal.id, i, change),
+      // „Nur diesmal“
+      once: () => app.put('corrections', forgetChange(app.state.corrections, meal.id, item.name)),
       app,
       // What was cooked ahead says nothing about what a unit weighs.
       learns: meal.source !== 'prepared',

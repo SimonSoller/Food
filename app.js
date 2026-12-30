@@ -52,13 +52,14 @@ const main = document.getElementById('main');
 const VALUES = {
   profile: 'profile', ai: 'ai', counter: 'counter', jobs: 'estimates', aiError: 'aiError',
   lastBackup: 'lastBackup', snoozed: 'backupSnoozed', hinted: 'aiHinted', fridge: 'fridge', intro: 'intro',
-  background: 'background',
+  background: 'background', corrections: 'corrections',
 };
 // No job, and nothing asked in the background yet.
 const idle = () => ({ check: null, ideas: null, checks: [], tried: [], lastIdeas: null, lastChange: null, gone: [] });
 const fresh = () => ({
   profile: cleanProfile(null), ai: { on: false, key: '' }, counter: current(null, Date.now()), jobs: {},
   aiError: null, lastBackup: null, snoozed: null, hinted: false, fridge: null, intro: null, background: idle(),
+  corrections: [],
 });
 
 /** @type {State} */
@@ -496,8 +497,9 @@ const app = {
   },
 
   replaceAll({ meals, dishes, prepared, profile }) {
-    return replace({ meals, dishes, prepared, photos: [] }, { [VALUES.profile]: profile, [VALUES.jobs]: {}, [VALUES.snoozed]: null },
-      { meals, dishes, prepared, profile, jobs: {}, snoozed: null });
+    return replace({ meals, dishes, prepared, photos: [] },
+      { [VALUES.profile]: profile, [VALUES.jobs]: {}, [VALUES.snoozed]: null, [VALUES.corrections]: null },
+      { meals, dishes, prepared, profile, jobs: {}, snoozed: null, corrections: [] });
   },
 
   // Everything but the count of today's requests: Google keeps counting too.

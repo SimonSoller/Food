@@ -44,8 +44,9 @@ Pure modules (no DOM, no storage; tested):
 
 - `nav.js` back navigation (history is passed in)
 - `nutrition.js` sums, plausible values, changes by hand; `foods.js` lookup in the food table (`data/foods.json`)
-- `units.js` amounts in units and their grams; `mine.js` „Meine Lebensmittel“ (`profile.foods`); `simple.js` reads
-  simple entries without the AI
+- `units.js` amounts in units and their grams; `mine.js` „Meine Lebensmittel“ (`profile.foods`),
+  their other names and which of them a text names; `simple.js` reads simple entries without the AI
+- `tablereport.js` the log of corrections, the text of „Tabelle verbessern“, the product whose pack is worth a photo
 - `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile
 - `dishes.js` own dishes, starter dishes, new ideas and their use; `prepared.js` what was cooked ahead
 - `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
@@ -75,7 +76,8 @@ Rest:
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
   `weight` (the weight on „Heute“), `update` (the offer of a new version),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
-  (shrinking, file picker), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`,
+  (shrinking, file picker), `foodform` (the form of an own food),
+  `tablesheet` („Tabelle verbessern“), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`,
   `stepper` (how many portions), `chart` (values over days as SVG), `chips` (lists of words), `fit` (how much of a dish
   is cooked and how that is said)
 
@@ -123,6 +125,10 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
   over, and never goes into a backup or a background request.
 - There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second.
 - Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
+- Of the own foods, only names that the person typed or said in this very text go into a request (`namedIn()` in
+  `mine.js`, checked again in `tasks.js`). The answer is mapped with `ownNames()`, for estimates and checks alike.
+- The log of corrections and the text of „Tabelle verbessern“ say nothing of days, times, meals, typed text, weight,
+  goal or profile. The log is not in the backup.
 - What the user changed by hand always wins over the AI. `byHand` stays while a new estimate is pending; `named` marks
   a name typed by hand.
 - What is open may be replaced behind the person's back (the AI, another tab): act on an ingredient or step by its

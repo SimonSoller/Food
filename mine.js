@@ -1,26 +1,86 @@
-// „Meine Lebensmittel“ (profile.foods): the person's own values per 100 g and weights per unit. A name counts as a
-// whole only, compared with normalize(). Every change gives a new list.
+// „Meine Lebensmittel“ (profile.foods): the person's own values per 100 g and weights per unit. A name, or one of the
+// other names of a food (`aliases`), counts as a whole only, compared with normalize(). Every change gives a new list.
 import { newId } from './days.js';
 import { normalize } from './foods.js';
 import { MAX_GRAMS, tenth } from './units.js';
 
 const LEARN_FROM = 0.05; // a smaller change of the grams teaches nothing
 const MIN_EACH = 0.5;
+export const MAX_ALIASES = 5;
 const FLOAT_SLACK = 1e-9;
 
-/** The foods by normalized name; the first of a name wins. */
+const aliasesOf = (food) => food.aliases ?? [];
+const wordsOf = (text) => normalize(text).split(' ').filter(Boolean);
+
+/** The foods by normalized name and alias; names win over aliases, then the first. */
 export function byName(list = []) {
   const found = new Map();
-  for (const food of list) {
-    const key = normalize(food.name);
+  const add = (text, food) => {
+    const key = normalize(text);
     if (key && !found.has(key)) found.set(key, food);
-  }
+  };
+  for (const food of list) add(food.name, food);
+  for (const food of list) for (const alias of aliasesOf(food)) add(alias, food);
   return found;
 }
 
 export const findMine = (list, name) => byName(list).get(normalize(name)) ?? null;
 
 export const hasValues = (food) => Number.isFinite(food?.kcal100);
+
+// More words first, then the longer text.
+const longest = (a, b) => b.words.length - a.words.length || b.words.join('').length - a.words.join('').length;
+
+/**
+ * The own foods with values that a text names, as whole words next to each other; the longest first, none over another.
+ * `said` is the piece of the text itself, so that whatever is sent of it was sent anyway.
+ * @returns {{ food: object, said: string }[]}
+ */
+export function namedIn(list = [], text = '') {
+  const source = String(text).normalize('NFC');
+  const words = [...source.matchAll(/[\p{L}\p{N}\p{M}]+/gu)]
+    .map((match) => ({ word: normalize(match[0]), from: match.index, to: match.index + match[0].length }))
+    .filter(({ word }) => word);
+  const hits = [];
+  for (const food of list.filter(hasValues)) {
+    [food.name, ...aliasesOf(food)].forEach((term, rank) => {
+      const sought = wordsOf(term);
+      for (let at = 0; sought.length && at + sought.length <= words.length; at += 1) {
+        if (sought.every((word, i) => words[at + i].word === word)) hits.push({ food, words: sought, at, rank });
+      }
+    });
+  }
+  hits.sort((a, b) => longest(a, b) || Math.min(a.rank, 1) - Math.min(b.rank, 1) || a.at - b.at);
+  const taken = new Set();
+  const found = new Map();
+  for (const { food, words: sought, at } of hits) {
+    const places = sought.map((_, i) => at + i);
+    if (places.some((place) => taken.has(place))) continue;
+    for (const place of places) taken.add(place);
+    const said = source.slice(words[at].from, words[at + sought.length - 1].to);
+    found.set(said, { food, said });
+  }
+  return [...found.values()];
+}
+
+/**
+ * Puts an ingredient of the AI's answer under the name of the own food it means: the one with this name or alias, else
+ * one that `text` (typed or said) names and whose words the ingredient's name all has; the longest wins. `said` keeps
+ * the AI's name for the weights of the food table.
+ * @returns {(item: { name: string }) => object}
+ */
+export function ownNames(list = [], text = '') {
+  const exact = byName(list);
+  const terms = namedIn(list, text)
+    .flatMap(({ food, said }) => [said, food.name, ...aliasesOf(food)].map((term) => ({ food, words: wordsOf(term) })))
+    .sort(longest);
+  return (item) => {
+    const words = new Set(wordsOf(item.name));
+    const food = exact.get(normalize(item.name))
+      ?? terms.find((term) => term.words.length && term.words.every((word) => words.has(word)))?.food;
+    return food && normalize(food.name) !== normalize(item.name) ? { ...item, name: food.name, said: item.name } : item;
+  };
+}
 
 const withUnits = ({ units, ...food }, next) => (Object.keys(next).length ? { ...food, units: next } : food);
 

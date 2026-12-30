@@ -63,7 +63,8 @@ export function manualSheet(app, { title, ok, several = false, done }) {
 
   function suggest(text) {
     const query = normalize(text);
-    const personal = [...mine.values()].filter((food) => ` ${normalize(food.name)}`.includes(` ${query}`));
+    const personal = [...new Set(mine.values())].filter((food) => [food.name, ...food.aliases ?? []]
+      .some((text) => ` ${normalize(text)}`.includes(` ${query}`)));
     const named = new Set(personal.map((food) => normalize(food.name)));
     return [
       // Without values of its own and unknown to the table it says nothing.

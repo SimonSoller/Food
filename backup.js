@@ -4,6 +4,7 @@ import { DIETS } from './diet.js';
 import { dayKey, isoLocal } from './days.js';
 import { normalize } from './foods.js';
 import { BODY_LIMITS, GOALS_KEPT, isWeight, SEX, SPORT, tidyGoalLog, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
+import { MAX_ALIASES } from './mine.js';
 import { MAX_COUNT as MAX_UNITS, MAX_GRAMS as MAX_EACH, UNITS } from './units.js';
 
 const APP = 'food';
@@ -160,6 +161,7 @@ const mealRecord = record({
   named: mark,
   nameOnly: mark,
   typed: mark,
+  again: mark,
   favorite: boolean,
   photo: () => null,
   exact: mark,
@@ -249,6 +251,7 @@ const weightFields = record(Object.fromEntries(UNITS.map((unit) => [unit, maybe(
 const ownFood = record({
   id,
   name: text(MAX_NAME),
+  aliases: maybe(list(text(MAX_NAME), MAX_ALIASES)),
   kcal100: maybe(number(0, 900)),
   protein100: maybe(number(0, 100)),
   carbs100: maybe(number(0, 100)),
@@ -273,6 +276,8 @@ const profileRecord = record({
   portions: optional(map(nullable(0, MAX_GRAMS), (grams) => grams > 0), () => ({})),
   shares: optional(shareFields, () => ({ ...DEFAULT_PROFILE.shares })),
   foods: optional(ownFoods, emptyList),
+  // Left out until a product was put off.
+  noPack: optional(words),
 });
 
 /** A complete profile from whatever is stored; what is missing or wrong gets its default. */

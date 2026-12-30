@@ -80,6 +80,12 @@ Welcher Wert pro 100 g gilt:
 
 **Meine Lebensmittel** (unter „Mehr“): deine Werte pro 100 g und deine Gewichte. Änderst du in einer Mahlzeit die Gramm von „2 Scheiben …“, merkt sich die App das Gewicht einer Scheibe und sagt es, mit „Nur diesmal“. Eine Zutat lässt sich auch ganz als eigenes Lebensmittel merken, und die Nährwerttabelle einer Packung lässt sich fotografieren: Das füllt nur das Formular, speichern musst du.
 
+**Eigene Produkte wiedererkennen:** Kommt der Name eines eigenen Lebensmittels (oder ein Zweitname, „Auch genannt“) im Text vor, bittet die App die KI, genau diesen Namen zu nehmen. An Google geht damit nichts, was nicht schon im Text steht. Antwortet die KI mit einem längeren Namen, ordnet die App ihn selbst zu.
+
+**Häufige Produkte:** Kommt eine Zutat in drei verschiedenen Mahlzeiten vor, ohne dass die Tabelle oder „Meine Lebensmittel“ sie genau kennt, schlägt die App auf „Heute“ einmal vor, die Packung zu fotografieren. „Nicht mehr fragen“ gilt für diese Zutat für immer.
+
+**Tabelle verbessern** (Export unter „Mehr“): eine Textliste, um die Tabelle zu ergänzen. Drin sind nur Zutaten, die sie nicht oder nur ungefähr kennt, mit Häufigkeit und üblicher Menge, berichtigte Gewichte und Werte mit vorher und nachher, und Zutaten, die die Nachprüfung stark geändert hat. Nie drin: Tage, Uhrzeiten, Mahlzeiten, eingegebener Text, Körpergewicht, Ziel, Profil. Jede Zeile lässt sich vor dem Verschicken herausnehmen. Was daraus in die Tabelle kommt, wird allgemein und zusammen mit anderem ergänzt, denn die Tabelle ist öffentlich. Markenprodukte bleiben in „Meine Lebensmittel“.
+
 **Nährwerttabelle:** eine Datei in der App mit rund 1.580 üblichen Lebensmitteln und Gerichten, mit Zweitnamen. Roh und gekocht sind getrennte Einträge (Reis, Nudeln, Fleisch). Je Eintrag (Datei `data/foods.json`): `name`, `aliases`, `group`, `kcal100`, `protein100`, `carbs100`, `fat100`, dazu `units`, zum Beispiel `{"Scheibe":45,"Portion":45}`.
 
 - **Die Gewichte sind eigene Richtwerte**, keine Angaben des BLS: ohne Schale und Knochen, so wie man es isst. Hier sind am ehesten Fehler. Reine Backzutaten haben keine „Portion“.
@@ -194,13 +200,14 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 - Kein Einfrieren.
 - Wer es genauer will: Topfinhalt und eigene Portion in Gramm wiegen. Dann rechnet die App mit dem Anteil. Kochst du auch für andere, wiegst du nur deinen Teil.
 
-### Teilen (Version 7, noch nicht gebaut)
+### Teilen
 - Für jemanden, der die App auch benutzt. **Kein Abgleich:** Beide Handys behalten ihre eigenen Daten, es gibt keinen Server und kein Konto.
-- **Wo:** direkt nach dem Vorkochen (die Portionen „Für andere“) und in jeder eingetragenen Mahlzeit, auch wenn sie aus einem Foto geschätzt ist.
-- **Wie:** „Teilen“ öffnet das Teilen-Menü mit einer lesbaren Nachricht. Die andere Person kopiert sie und fügt sie dort ein, wo sie sonst eintippt, was sie gegessen hat. Die App erkennt sie, zeigt, was ankommt, und fragt nichts bei der KI nach. Die Portion ist wählbar, in Schritten von ⅛.
+- **Wo:** direkt nach dem Vorkochen, an jedem Vorgekochten und in jeder eingetragenen Mahlzeit, auch wenn sie aus einem Foto geschätzt ist.
+- **Wie:** „Teilen“ öffnet das Teilen-Menü mit einer lesbaren Nachricht. Die andere Person kopiert sie ganz und fügt sie dort ein, wo sie sonst eintippt, was sie gegessen hat. Die App erkennt sie, zeigt, was ankommt, und fragt nichts bei der KI nach. Die Portion ist wählbar, in Schritten von ⅛. Vorgekochtes lässt sich auch in den Vorrat legen, mit der Zahl der Portionen und dem Tag des Kochens.
 - **Was mitgeht:** Name, Zutaten mit Gramm und Werten, Portionen, beim Vorgekochten der Tag des Kochens. **Nie:** Foto, eingegebener oder gesprochener Text, Gewicht, Ziel, Profil, andere Mahlzeiten.
-- Eingefügtes ist fremder Text: Die App nimmt nur bekannte Felder und prüft jede Zahl, wie bei einer Sicherung. Was die andere Person nicht isst, zeigt sie als Hinweis.
+- Eingefügtes ist fremder Text: Die App nimmt nur bekannte Felder und prüft jede Zahl, wie bei einer Sicherung. Kann sie die Nachricht nicht ganz lesen, sagt sie das und trägt nichts ein. Was die andere Person nicht isst, zeigt sie als Hinweis.
 - Kein Link zum Antippen: Auf dem iPhone öffnet er sich in Safari, und dort liegen andere Daten als in der App vom Startbildschirm.
+
 - Eigene Suche „zum Vorkochen“ zeigt nur Gerichte, die sich gut aufwärmen lassen.
 
 ## 8. Gemini: welche Aufgabe, welches Modell, wann

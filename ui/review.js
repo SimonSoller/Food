@@ -1,6 +1,7 @@
 // What the later check changed visibly (plan.md, chapter 4, "Nachprüfen"): on „Heute“ and in the meal.
 import { confirmReview, undoReview } from '../check.js';
 import { dayKey } from '../days.js';
+import { forgetCheck } from '../tablereport.js';
 import { sums } from '../nutrition.js';
 import { h, toast } from './dom.js';
 import { whole } from './number.js';
@@ -36,6 +37,8 @@ function actions(app, meal) {
       const current = app.state.meals.find((m) => m.id === meal.id);
       if (!current?.review) return;
       app.saveMeal(change(current));
+      // What was taken back is nothing to learn from.
+      if (change === undoReview) app.put('corrections', forgetCheck(app.state.corrections, current.id));
       app.announce(said);
     },
   }, text);
