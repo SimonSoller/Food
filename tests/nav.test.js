@@ -259,3 +259,9 @@ test('a suggestion keeps what it was made for, also when it is cooked', () => {
   assert.deepEqual(detailOf(`${ahead}/cook`), { cook: 'd', mode: { slot: 'lunch', prep: true } });
   assert.deepEqual(detailOf('profile'), { page: 'profile' });
 });
+
+test('the open tab tapped again asks for the way to the top to be shown', () => {
+  const { nav, app } = setup();
+  nav.tab('today');
+  assert.equal(app.kinds.at(-1), 'top');
+});

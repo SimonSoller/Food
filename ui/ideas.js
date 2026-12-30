@@ -27,6 +27,7 @@ const MAX_INPUT = 500;
 let chosen = null; // the slot, or null: by the time of day
 let prep = false;
 let draft = '';
+let preparing = false; // pictures of the fridge are being made small
 // The cards stay where they are while the tab is open, as a finger may be on its way: only another slot, fridge,
 // profile or page changes them, ideas that were asked for, and a card that may not be shown any more. `stock`: all
 // dishes there were; `asked`: whether new ideas were being fetched by the button.
@@ -80,6 +81,7 @@ async function read(app, added, spoken = null) {
   await app.write(putRecord('photos', {
     id: photo, at: Date.now(), images: images.slice(0, MAX_PICTURES), ...(audio && { audio }),
   }));
+  preparing = false;
   askFridge(photo, job?.removed);
 }
 
@@ -91,16 +93,29 @@ function spoken(app, audio) {
 }
 
 async function pictures(app, files, field) {
+  // Said at once: making large pictures small takes a while.
+  preparing = true;
+  app.render();
   const shrunk = await Promise.all(files.slice(0, MAX_PICTURES).map((file) => shrink(file).catch(() => null)));
   const images = shrunk.filter(Boolean);
   if (!images.length) {
+    preparing = false;
+    app.render();
     toast('Das Bild konnte nicht gelesen werden.');
     return;
   }
   if (field.isConnected && field.value.trim()) typed(app, field);
-  if (!canAsk(app.state)) return;
+  if (!canAsk(app.state)) {
+    preparing = false;
+    app.render();
+    return;
+  }
   if (files.length > MAX_PICTURES) toast(`Es passen nur ${MAX_PICTURES} Bilder zusammen. Die letzten fehlen.`);
-  await read(app, images);
+  try {
+    await read(app, images);
+  } finally {
+    preparing = false;
+  }
 }
 
 const icon = (path, kind = '') => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: `icon ${kind}` },
@@ -109,12 +124,15 @@ const CAMERA = 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0
 const CLOCK = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2';
 const THUMB = 'M3.5 10.5H7v9.5H3.5zM7 11l4-7.5c1.6 0 2.6 1.200 2.3 2.800L12.700 9.5H18.500c1.300 0 2.200 1.100 2 2.400l-1.200 6.300c-.2 1.100-1.100 1.800-2.200 1.800H7';
 
-// What became of reading the pictures and the recording.
+// What became of reading the pictures and the recording. While all is well it is a line as high as a row of the
+// list, below the list: what comes of it takes its place.
 function reading(app) {
-  const phase = jobStatus(app, 'fridge');
+  const phase = preparing ? 'estimating' : jobStatus(app, 'fridge');
   if (!phase) return null;
+  if (phase === 'estimating') {
+    return h('p', { class: 'muted reading', role: 'status', 'data-key': 'reading' }, 'Wird gelesen …');
+  }
   const texts = {
-    estimating: 'Wird gelesen …',
     retry: 'Google hat nicht geantwortet. Gleich geht es von selbst weiter.',
     offline: 'Wartet auf Netz.',
     quota: `Heute sind keine Anfragen mehr frei. Ab ${resetTime()} wird gelesen, was du geschickt hast.`,
@@ -123,7 +141,7 @@ function reading(app) {
   };
   return h('div', { class: 'card notice', 'data-key': 'reading' },
     h('p', { role: 'status' }, texts[phase]),
-    phase !== 'estimating' && h('div', { class: 'notice-actions' },
+    h('div', { class: 'notice-actions' },
       h('button', { type: 'button', class: 'btn quiet', onclick: () => { dropJob(app, 'fridge'); app.render(); } }, 'Verwerfen'),
       (phase === 'failed' || phase === 'blocked')
         && h('button', { type: 'button', class: 'btn', onclick: () => retryJob('fridge') }, 'Nochmal versuchen')));
@@ -131,7 +149,7 @@ function reading(app) {
 
 function fridge(app) {
   const list = items(app);
-  const busy = jobStatus(app, 'fridge') === 'estimating';
+  const busy = preparing || jobStatus(app, 'fridge') === 'estimating';
   const field = (e) => e.currentTarget.closest('.composer').querySelector('textarea');
   const mic = canAsk(app.state) && micButton(() => record('ideas:', (audio) => spoken(app, audio)), busy);
   return h('section', { class: 'composer', 'data-key': 'fridge', 'aria-label': 'Was ist da?' },
@@ -158,7 +176,6 @@ function fridge(app) {
         h('button', { type: 'button', class: 'btn primary', onclick: (e) => typed(app, field(e)) }, 'Dazu'))),
     !canAsk(app.state) && h('p', { class: 'muted hint', 'data-key': 'no-ai' },
       'Ohne KI tippst du ein, was da ist. Fotos und neue Ideen gibt es mit KI (einschalten unter „Mehr“).'),
-    reading(app),
     list.length > 0 && h('ul', { class: 'tags', 'data-key': 'tags', 'aria-label': 'Das ist da' }, list.map((item) => h('li', {
       class: item.mustGo ? 'tag urgent' : 'tag', 'data-key': item.name,
     },
@@ -185,7 +202,8 @@ function fridge(app) {
           setItems(app, []);
           toast('Liste geleert', { label: 'Rückgängig', run: () => { app.put('fridge', before); app.render(); } });
         },
-      }, 'Liste leeren')));
+      }, 'Liste leeren')),
+    reading(app));
 }
 
 function rate(app, dish, rating) {

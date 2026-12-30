@@ -6,6 +6,10 @@ import { dialog, h, svg, toast } from './dom.js';
 
 const MUTED_MS = 1500; // a shorter silence of the track is a hiccup
 const STOP_MS = 3000; // should the recorder never say that it has stopped
+// „Fertig“ comes up where „Sprechen“ was: the second tap of a double tap is not meant for it.
+const DOUBLE_TAP_MS = 400;
+let tapped = -Infinity; // when „Sprechen“ was
+let finger = false; // whether „Fertig“ is being touched: a mouse does not tap twice by accident
 
 /**
  * `owner` is the screen it was started on; `phase`: 'asking' (for the microphone), 'recording', 'held', 'working'.
@@ -216,7 +220,11 @@ const MIC = 'M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0
 /** „Sprechen“, to be put next to „Foto“; nothing where the phone cannot record. */
 export function micButton(onclick, disabled = false) {
   if (!canRecord()) return null;
-  return h('button', { type: 'button', class: 'btn with-icon', disabled, onclick },
+  const speak = (e) => {
+    tapped = e.timeStamp;
+    onclick();
+  };
+  return h('button', { type: 'button', class: 'btn with-icon', disabled, onclick: speak },
     svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'icon' }, svg('path', { d: MIC })), 'Sprechen');
 }
 
@@ -231,13 +239,20 @@ const STATES = {
 export function voiceRow(owner) {
   if (take?.owner !== owner) return null;
   const { phase, ms } = take;
+  const fertig = (e) => {
+    if (!finger || e.timeStamp - tapped >= DOUBLE_TAP_MS) finishVoice();
+  };
+  // The buttons first, so that they stand where the others were; what is heard is said below them.
   return h('div', { class: 'voice', 'data-key': 'voice' },
-    h('p', { class: 'voice-state' },
-      h('span', { class: phase === 'recording' ? 'voice-dot live' : 'voice-dot', 'aria-hidden': 'true' }),
-      h('span', { role: 'status' }, STATES[phase]),
-      phase !== 'asking' && h('span', { class: 'voice-time' }, clock(ms))),
     h('div', { class: 'voice-actions' },
       h('button', { type: 'button', class: 'btn', onclick: () => { cancelVoice(); redraw(); } }, 'Abbrechen'),
       (phase === 'recording' || phase === 'held')
-        && h('button', { type: 'button', class: 'btn primary', onclick: finishVoice }, 'Fertig')));
+        && h('button', {
+          type: 'button', class: 'btn primary', onclick: fertig,
+          onpointerdown: (e) => { finger = e.pointerType !== 'mouse'; },
+        }, 'Fertig')),
+    h('p', { class: 'voice-state' },
+      h('span', { class: phase === 'recording' ? 'voice-dot live' : 'voice-dot', 'aria-hidden': 'true' }),
+      h('span', { role: 'status' }, STATES[phase]),
+      phase !== 'asking' && h('span', { class: 'voice-time' }, clock(ms))));
 }
