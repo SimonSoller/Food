@@ -1,4 +1,5 @@
 // What was eaten on a day, of the goal if there is one.
+import { dayKey } from '../days.js';
 import { goalOf } from '../goal.js';
 import { sums } from '../nutrition.js';
 import { h } from './dom.js';
@@ -10,7 +11,7 @@ import { whole } from './number.js';
  * What was eaten, of the goal if there is one; meals without values are named, never counted as nothing. `below`
  * stands at the foot of the card.
  */
-export function eaten(app, meals, below = null) {
+export function eaten(app, meals, below = null, day = dayKey(new Date())) {
   const goal = goalOf(app.state.profile, new Date());
   // To where the goal can be entered.
   const enter = () => (goal.steps && !goal.steps.underAge
@@ -26,7 +27,8 @@ export function eaten(app, meals, below = null) {
   }
   // With meals of which nothing is known, a zero would claim too much.
   const unknown = meals.length > 0 && waiting + missing === meals.length;
-  const line = (key, unit, value, target, name) => h('div', { class: 'eaten', 'data-key': key },
+  // A new node on another day: the bar only moves where the same day changes.
+  const line = (key, unit, value, target, name) => h('div', { class: 'eaten', 'data-key': `${key}-${day}` },
     h('p', null,
       h('strong', null, unknown ? '–' : whole(value)),
       h('span', { class: 'muted' }, target ? ` von ${whole(target)} ${unit}${name}` : ` ${unit}${name}`)),

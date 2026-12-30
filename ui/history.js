@@ -62,8 +62,9 @@ function otherDay(app, now) {
     e.target.closest('.rows').querySelector('button').disabled = wrong(picked);
   };
   return group('other', null, [
-    h('label', { class: 'field-row date-row', 'data-key': 'day' },
-      h('span', null, 'Anderen Tag nachtragen'),
+    h('label', { class: 'field-row date-row other-day', 'data-key': 'day' },
+      // Short, so that the date has room beside it; the button below says what happens.
+      h('span', null, 'Anderer Tag'),
       h('input', {
         type: 'date', 'aria-label': 'Anderen Tag nachtragen', max: today, value,
         // The picker is open: a render must not move the value under it.
@@ -115,11 +116,11 @@ export function renderDay(app, day) {
     // Opened from another tab, back leads there again.
     backBar(app, { today: 'Heute', stats: 'Auswertung' }[app.nav.from()] ?? 'Verlauf', title),
     h('h1', { 'data-key': 'title' }, title),
-    meals.length > 0 && eaten(app, meals),
+    meals.length > 0 && eaten(app, meals, null, day),
     ...dayQuestion(app, day),
     meals.length > 0
       ? group('meals', null, meals.map((meal) => mealRow(app, meal, open)))
-      : h('p', { class: 'muted', 'data-key': 'empty' }, 'An diesem Tag ist nichts eingetragen.'),
+      : h('p', { class: 'muted empty-note', 'data-key': 'empty' }, 'An diesem Tag ist nichts eingetragen.'),
     h('h2', { class: 'group-title', 'data-key': 'add' }, 'Nachtragen'),
     composer(app, day),
   ].filter(Boolean);

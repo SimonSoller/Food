@@ -18,9 +18,9 @@ import { chevron, dayName, emptyScreen, segmented } from './parts.js';
 
 // While there is less than the shortest period, everything is shown and called so.
 const YOUNG = 'seit dem Start';
-const PERIODS = [['month', '4 Wochen'], ['quarter', '3 Monate'], ['year', '1 Jahr']];
+const PERIODS = [['month', '4 Wochen'], ['quarter', '3\u00a0Monate'], ['year', '1 Jahr']];
 const LENGTHS = { month: 28, quarter: 91, year: 365 };
-const SPOKEN = { month: 'in 4 Wochen', quarter: 'in 3 Monaten', year: 'in 1 Jahr' };
+const SPOKEN = { month: 'in 4 Wochen', quarter: 'in 3\u00a0Monaten', year: 'in 1 Jahr' };
 const NUTRIENTS = [['protein', 'Eiweiß'], ['carbs', 'Kohlenhydrate'], ['fat', 'Fett']];
 const AVERAGE = `Schnitt der letzten ${WINDOW} Tage`;
 const SINCE = 'Schnitt seit dem Start';
@@ -332,7 +332,7 @@ export function renderStats(app) {
     })),
     h('p', { class: 'muted coverage', 'data-key': 'coverage' }, young
       ? `${counted} · ${weighed === 1 ? '1 Gewicht' : `${weighed} Gewichte`} · heute zählt beim Essen nicht`
-      : `${counted} · heute zählt nicht`),
+      : `${counted} · heute zählt\u00a0nicht`),
     leftRow(app, judgeDays(app.state, now), days),
     weights.size > 0 && weightCard(app, data),
     all.size > 0 && kcalCard(app, data),
