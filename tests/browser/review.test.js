@@ -112,7 +112,7 @@ onBoth('„Neue Ideen holen“ is always there with the AI, quiet while there is
   assert.ok((await app.button('Neue Ideen holen').boundingBox()).y >= other.y + other.height - 1);
 });
 
-onBoth('cooking an own dish is fitted: several portions for lunch or as chosen, and can be left as it is', {
+onBoth('cooking an own dish: one portion for today is fitted and can be left as it is, several are the normal ones', {
   clock: '2027-01-05T19:00:00+01:00',
 }, async (app) => {
   const { page } = app;
@@ -120,29 +120,29 @@ onBoth('cooking an own dish is fitted: several portions for lunch or as chosen, 
   await app.button('Koche ich').click();
   await app.settle();
   const amounts = () => page.locator('.recipe strong').allTextContents();
-  const radio = (name) => page.getByRole('radio', { name, exact: true });
-  assert.ok(await radio('Mittag').isChecked());
   const fit = page.getByRole('switch', { name: 'An mein Ziel anpassen' });
-  assert.ok(await fit.isChecked());
-  // 2000 × 35 % for lunch: more rice than in the dish, the meat stays.
-  const lunch = await amounts();
-  assert.deepEqual([lunch[0], lunch[1] === '180 g'], ['375 g', false]);
-  await radio('Frühstück').click();
-  assert.notDeepEqual(await amounts(), lunch);
-  await fit.uncheck();
+  // Three to begin with: nothing is fitted, and there is nothing to choose.
   assert.deepEqual(await amounts(), ['375 g', '180 g']);
+  assert.equal(await fit.count(), 0);
+  assert.equal(await page.getByRole('radio').count(), 0);
+  assert.equal(await page.locator('.fit-note').count(), 0);
+  await app.button('Für mich: eine Portion weniger').click();
+  await app.button('Für mich: eine Portion weniger').click();
+  assert.ok(await fit.isChecked());
+  const fitted = await amounts();
+  assert.notDeepEqual(fitted, ['125 g', '60 g']);
+  await fit.uncheck();
+  assert.deepEqual(await amounts(), ['125 g', '60 g']);
   assert.deepEqual(await cutOff(page), []);
   await fit.check();
-  await radio('Abend').click();
-  await app.button('Für mich: eine Portion weniger').click();
-  await app.button('Für mich: eine Portion weniger').click();
-  assert.equal(await radio('Mittag').count(), 0); // one portion: today's meal by the time
+  assert.deepEqual(await amounts(), fitted);
   await app.button('Für mich: eine Portion mehr').click();
-  const shown = await amounts();
+  assert.equal(await fit.count(), 0);
+  assert.deepEqual(await amounts(), ['250 g', '120 g']);
   await app.button('Aufheben für später').click();
   await page.getByText('2 Portionen aufgehoben').waitFor();
   const [entry] = await app.db('getAll', 'prepared');
-  assert.deepEqual(entry.items.map((entry) => `${entry.grams * 2} g`), shown);
+  assert.deepEqual(entry.items.map((entry) => entry.grams), [125, 60]);
 });
 
 onBoth('without a goal cooking shows no choice and no switch', async (app) => {

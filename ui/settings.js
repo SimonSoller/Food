@@ -7,7 +7,7 @@ import { updateOffer } from './update.js';
 import { dialog, h, toast } from './dom.js';
 import { allowAsking, proven, pump } from './estimate.js';
 import { parseNumber, plain, whole } from './number.js';
-import { fieldRow, group, row, segmented, switchRow, foldRow } from './parts.js';
+import { chevron, fieldRow, group, row, segmented, switchRow, foldRow } from './parts.js';
 import { BUILD } from '../version.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -19,9 +19,9 @@ const SOURCE = 'Auszug aus: Max Rubner-Institut (2025): Bundeslebensmittelschlü
 const MAX_GOAL = 100_000;
 // „Mein Ziel“: how large a suggested portion may be.
 const DIRECTIONS = [
-  ['lose', 'Abnehmen', 'Vorgeschlagene Portionen dürfen kleiner ausfallen, bis ¾.'],
-  ['keep', 'Halten', 'Vorgeschlagene Portionen dürfen etwas kleiner oder größer ausfallen (¾ bis 1¼).'],
-  ['gain', 'Zunehmen', 'Vorgeschlagene Portionen dürfen größer ausfallen, bis 1¼.'],
+  ['lose', 'Abnehmen', 'Die Portion für heute darf kleiner ausfallen, bis ¾.'],
+  ['keep', 'Halten', 'Die Portion für heute darf etwas kleiner oder größer ausfallen (¾ bis 1¼).'],
+  ['gain', 'Zunehmen', 'Die Portion für heute darf größer ausfallen, bis 1¼.'],
 ];
 
 const outside = (href, text, attrs) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', ...attrs }, text);
@@ -130,7 +130,7 @@ function aiGroup(app) {
       + `${used.helium + used.hydrogen} von ${LIMITS.helium + LIMITS.hydrogen} im Hintergrund.`, ...gone);
   }
   const notes = on ? [
-    'An Google gehen dein Text, deine Fotos und Sprachaufnahmen von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts, deine Ernährungsweise und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, deine Ernährungsweise, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name, kein Gewicht und keine anderen Angaben zu dir. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
+    'An Google gehen dein Text, deine Fotos und Sprachaufnahmen von Mahlzeiten und vom Kühlschrank, Fotos von Nährwerttabellen, für Kochschritte die Zutaten des Gerichts, deine Ernährungsweise und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, deine Ernährungsweise, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name, kein Gewicht und keine anderen Angaben zu dir. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
     'Später prüft ein großes Modell die Schätzungen nach: Dafür gehen Text, Zutaten und Fotos der Mahlzeiten noch einmal an Google. Neue Ideen holt die App auch von selbst, mit deinem kurzen Profil. Solche Anfragen speichert Google bis zu einem Tag.',
     'Der Schlüssel bleibt auf diesem Gerät und kommt in keine Sicherung. Fotografiere keine Personen.',
     `Heute verbraucht: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen.`,
@@ -241,7 +241,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-
 async function deleteAll(app) {
   const yes = await dialog({
     title: 'Alles löschen?',
-    text: 'Alle Mahlzeiten, Gerichte, Vorgekochtes, Fotos, Aufnahmen, dein Tagesziel, deine Angaben, dein Gewichtsverlauf, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+    text: 'Alle Mahlzeiten, Gerichte, Vorgekochtes, Fotos, Aufnahmen, dein Tagesziel, deine Angaben, dein Gewichtsverlauf, das Essensprofil, deine Lebensmittel und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
     ok: 'Alles löschen',
     danger: true,
   });
@@ -252,6 +252,11 @@ async function deleteAll(app) {
     toast('Alles gelöscht');
   }
 }
+
+const myFoodsRow = (app) => h('button', {
+  type: 'button', class: 'nav-row', 'data-key': 'foods', onclick: () => app.nav.open({ detail: 'foods' }),
+}, h('span', { class: 'row-label' }, 'Meine Lebensmittel'),
+  h('span', { class: 'muted' }, String(app.state.profile.foods.length)), chevron());
 
 /** @param {App} app */
 export function renderSettings(app) {
@@ -265,6 +270,7 @@ export function renderSettings(app) {
       row('Essensprofil', () => app.nav.open({ detail: 'profile' }), { leads: true, key: 'profile' }),
       row('Vorräte', () => app.nav.open({ detail: 'pantry' }), { leads: true, key: 'pantry' }),
       row('Meine Gerichte', () => app.nav.open({ detail: 'dishes' }), { leads: true, key: 'dishes' }),
+      myFoodsRow(app),
     ]),
     group('look', 'Darstellung', [
       h('div', null, choices('look', 'Erscheinungsbild', { class: 'segmented' }, (_, name) => h('span', null, name))),
@@ -275,14 +281,15 @@ export function renderSettings(app) {
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge, Gerichte, Vorgekochtes, dein Ziel, deine Angaben, dein Gewicht und das Essensprofil, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, Vorgekochtes, dein Ziel, deine Angaben, dein Gewicht, das Essensprofil und deine Lebensmittel, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
     group('share', 'Weitergeben',
       row('Für KI teilen', () => shareForAi(app), { leads: true, disabled: !app.state.meals.length, key: 'ai-share' }),
       'Schickt deine Mahlzeiten, dein Gewicht, deine Angaben und dein Essensprofil mit einer fertigen Frage an eine KI deiner Wahl, zum Beispiel Claude. Verschickt wird erst, wenn du eine App auswählst.'),
     group('delete', null, row('Alles löschen', () => deleteAll(app), { danger: true })),
     h('div', { class: 'muted group-note', 'data-key': 'note' },
       h('p', null, 'Alle Werte sind Schätzungen und keine medizinische Beratung. Gespeichert ist alles nur auf diesem Gerät, außer du teilst es selbst.'),
-      h('p', null, `Nährwerttabelle: ${SOURCE}. Lizenz: `, outside(LICENSE, 'CC BY 4.0'), '.')),
+      h('p', null, `Nährwerttabelle: ${SOURCE}. Lizenz: `, outside(LICENSE, 'CC BY 4.0'),
+        '. Übliche Gewichte und wenige Werte sind eigene Richtwerte.')),
     h('p', { class: 'muted version', 'data-key': 'version' }, `Version ${BUILD}`),
   ].filter(Boolean);
 }

@@ -52,28 +52,41 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 - **Sofort sichtbar:** Die Mahlzeit steht gleich in der Liste („wird geschätzt …“). Bei Text kommt der Wert nach etwa 2 s. Fotos sind noch nicht gemessen.
 - **Danach antippen:** Zutaten und Gramm ändern, Portion ½ / 1 / 1½ / 2 oder in Schritten von ⅛ (⅛ bis 4). Unsichere Annahmen stehen dabei („2 Brötchen, 40 g Käse angenommen“).
 - **Ohne Netz oder bei Überlastung** bleibt die Mahlzeit stehen und wird später geschätzt. Von Hand eintragen geht immer.
-- **Ganz ohne KI:** Favoriten, „nochmal wie …“, Vorgekochtes und genaue Mengen, deren Lebensmittel alle in der Tabelle stehen.
+- **Ganz ohne KI:** Favoriten, „nochmal wie …“, Vorgekochtes und **einfache Einträge**: „2 Eier“, „250 g Magerquark, 2 Scheiben Mischbrot und eine Banane“. Das geht nur, wenn die App jeden Teil sicher versteht und ein Gewicht dafür kennt. Sonst fragt sie die KI.
 - **Sprache:** Knopf „Sprechen“ neben „Foto“, auch beim Kühlschrank. Antippen, reden, „Fertig“; nach 60 s hört die Aufnahme von selbst auf. Die App wandelt sie in WAV um (16 kHz, mono), weil Google dieses Format sicher annimmt. Mit der Schätzung kommt zurück, was verstanden wurde. Das steht danach als Text in der Mahlzeit, und die Aufnahme wird sofort gelöscht.
 - Berichte nennen wiederholte Nachfragen nach dem Mikrofon und Ausfälle in Apps vom Startbildschirm. Klappt es am iPhone nicht, bleibt die Diktiertaste der Tastatur.
 - **Fotos:** über die Kamera-Auswahl des Telefons, ohne Dauererlaubnis. Vor dem Senden auf etwa 1.024 px verkleinert und neu gespeichert, damit Ort und andere Angaben nicht mitgehen. Keine Personen fotografieren.
-- **Barcode:** später. Bis dahin fotografierst du die Nährwerttabelle der Packung.
+- **Barcode:** später. Bis dahin fotografierst du die Nährwerttabelle der Packung, einmalig auch für „Meine Lebensmittel“.
 - **Text korrigieren:** „Verstanden: …“ oder „Eingegeben: …“ lässt sich in der Mahlzeit ändern. Die App schätzt dann neu (eine Anfrage) oder nimmt eine frühere Angabe mit demselben Text. Die alten Werte bleiben, bis die neuen da sind.
 - **Kleines Süßes und Gebäck:** „ein“ meint ein Stück, nicht die Packung. Die Anleitung nennt dafür Richtwerte. In einem Versuch mit 8 erfundenen Beispielen kamen stimmige Gewichte heraus.
 - **Googeln lassen geht nicht:** Die Google-Suche gibt es bei unseren Modellen nur in der bezahlten Stufe, und Suchergebnisse dürfen nicht ausgewertet werden (nachgelesen am 30.12.2026).
 - **Marke, Sorte und Geschmack** gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist. „Mit …“ ist eine eigene Zutat. Das gilt auch für die Nachprüfung. Noch nicht gemessen.
 
 ### Die KI rechnet nicht
-Sie liefert nur Zutaten, Gramm und Werte pro 100 g. **Die App rechnet die Summe selbst.** Grund: Addieren ist etwas genauer und vor allem nachvollziehbar. Bei Mahlzeiten ist der Unterschied klein, bei Gerichten größer: Im Test wich die genannte Summe bis zu 25 % von den eigenen Zutaten ab. Eine Bolognese mit 300 g Hackfleisch bekam 660 kcal statt gut 1.100.
+Sie liefert nur Zutaten, Menge und Werte pro 100 g. **Die App rechnet die Summe selbst.** Grund: Addieren ist etwas genauer und vor allem nachvollziehbar. Bei Mahlzeiten ist der Unterschied klein, bei Gerichten größer: Im Test wich die genannte Summe bis zu 25 % von den eigenen Zutaten ab. Eine Bolognese mit 300 g Hackfleisch bekam 660 kcal statt gut 1.100.
+
+Welches Gewicht gilt:
+1. dein eigenes für diese Einheit („Meine Lebensmittel“),
+2. genannte Gramm,
+3. das übliche Gewicht aus der Nährwerttabelle, mal Anzahl. Fehlt die Einheit dort, nimmt die App eine verwandte (ein „Stück“ von etwas in Scheiben ist eine Scheibe, `weightOf()` in `units.js`),
+4. die Gramm, die die KI schätzt.
+
+Dafür nennt die KI je Zutat Anzahl und Einheit („2“, „Scheibe“). Grund: Sie erkennt gut, was es ist, schätzt aber Gewichte kleiner Dinge oft viel zu hoch.
 
 Welcher Wert pro 100 g gilt:
-1. deine eigene Korrektur,
+1. deiner unter „Meine Lebensmittel“, dann deine letzte Korrektur in einer Mahlzeit,
 2. die Nährwerttabelle in der App,
 3. der Wert der KI, wenn er plausibel ist: 0 bis 900 kcal, Eiweiß höchstens 100 g, und Eiweiß × 4 nicht mehr als die Kalorien (kleine Rundung erlaubt). Sonst „unsicher“.
 
-**Nährwerttabelle:** eine Datei in der App mit etwa 300 bis 500 üblichen Lebensmitteln, mit Zweitnamen. Roh und gekocht sind getrennte Einträge (Reis, Nudeln, Fleisch). Je Eintrag (Datei `data/foods.json`): `name`, `aliases`, `group`, `kcal100`, `protein100`, `carbs100`, `fat100`. Gramm und Portionen bleiben Schätzungen. Die Tabelle macht nur die Werte pro 100 g verlässlich.
+**Meine Lebensmittel** (unter „Mehr“): deine Werte pro 100 g und deine Gewichte. Änderst du in einer Mahlzeit die Gramm von „2 Scheiben …“, merkt sich die App das Gewicht einer Scheibe und sagt es, mit „Nur diesmal“. Eine Zutat lässt sich auch ganz als eigenes Lebensmittel merken, und die Nährwerttabelle einer Packung lässt sich fotografieren: Das füllt nur das Formular, speichern musst du.
 
-- **Quelle:** BLS 4.0 des Max Rubner-Instituts (rund 7.140 Lebensmittel, 138 Nährstoffe, Excel-Datei), Lizenz CC BY 4.0. Der Auszug darf mitgeliefert werden, wenn die App die Quelle nennt und sagt, dass es ein Auszug ist. Das stammt aus einer Websuche: vor der Übernahme einmal auf blsdb.de/download gegenlesen.
-- **Du:** Bleibt die Adresse für den Coding-Agenten gesperrt, lädst du die Excel-Datei einmal selbst herunter und gibst sie ihm.
+**Nährwerttabelle:** eine Datei in der App mit rund 1.580 üblichen Lebensmitteln und Gerichten, mit Zweitnamen. Roh und gekocht sind getrennte Einträge (Reis, Nudeln, Fleisch). Je Eintrag (Datei `data/foods.json`): `name`, `aliases`, `group`, `kcal100`, `protein100`, `carbs100`, `fat100`, dazu `units`, zum Beispiel `{"Scheibe":45,"Portion":45}`.
+
+- **Die Gewichte sind eigene Richtwerte**, keine Angaben des BLS: ohne Schale und Knochen, so wie man es isst. Hier sind am ehesten Fehler. Reine Backzutaten haben keine „Portion“.
+- **`typical`:** 60 Lebensmittel fehlen im BLS (Proteinriegel, Poke Bowl …). Ihre Werte sind ebenfalls eigene Richtwerte und so gekennzeichnet. Die App sagt beides in den Einstellungen.
+- Ist ein Name mehrdeutig (Milch mit 3,5 oder 1,5 %), entscheidet die KI. Unterscheiden sich die Einträge kaum (Ei roh oder gekocht: höchstens 15 % bei den kcal und 3 g Eiweiß), nimmt die App den ersten.
+- Neue Lebensmittel muss auch `diet.js` kennen: Ein Test vergleicht für die ganze Tabelle, was vegetarisch und vegan ist.
+- **Quelle:** BLS 4.0 des Max Rubner-Instituts (rund 7.140 Lebensmittel, 138 Nährstoffe, Excel-Datei), Lizenz CC BY 4.0. Der Auszug darf mitgeliefert werden, wenn die App die Quelle nennt und sagt, dass es ein Auszug ist. Am 30.12.2026 auf blsdb.de/download nachgelesen: Lizenz und Nennung stimmen so.
 
 ### Nachprüfen
 - Ein großes Modell prüft Schätzungen aus Fotos und ungenauen Angaben gebündelt, höchstens sechsmal am Tag (Wiederholungen nicht gezählt). In den letzten 2 Stunden vor dem Neustart des Kontingents auch öfter: Was übrig ist, verfällt sonst.
@@ -109,10 +122,10 @@ Unter „Mehr“, beim Tagesziel, wählst du eins von drei nebeneinander. Standa
 | Zunehmen | nur vergrößern: 1 bis 1¼ |
 
 - Wie groß, richtet sich nach den kcal, die für diese Mahlzeit vorgesehen sind (unten). „Mein Ziel“ begrenzt nur die Richtung: Bei „Abnehmen“ und viel vorgesehen bleibt es bei der normalen Portion, bei „Zunehmen“ und wenig vorgesehen auch.
-- Gilt nur für Vorschläge und für die Mengen bei „Koche ich“ und „Vorkochen“ (je Portion, mal Anzahl). Was du als gegessen einträgst, wird nie angepasst. Von Hand kannst du jede Portion frei ändern.
+- Gilt nur für Vorschläge und für deine eigene Portion bei „Koche ich“. **Beim Vorkochen wird nichts angepasst:** Jede Portion ist eine normale. Als Vorkochen zählt alles ab 2 Portionen für dich. Was du als gegessen einträgst, wird nie angepasst. Von Hand kannst du jede Portion frei ändern.
 - Die Richtung ist deine Vorgabe. Die Grenzen ¾ und 1¼ waren unsere Empfehlung; du hast sie bestätigt.
 - **Beim Vorschlag steht, wie groß deine Portion ist:** „Deine Portion für mittags“, darunter etwa „Vorschlag: 1¼ Portionen (750 statt 600 kcal)“, auf Achtel gerundet.
-- **Für mehrere kochen:** zwei Zähler, „Für mich“ und „Für andere“, beim Vorschlag wie beim Vorkochen. Nur deine Portionen sind angepasst, die der anderen sind normale: 1¼ für dich + 1 normale = 2¼. „Für andere“ beginnt immer bei 0. „Gegessen“ trägt nur eine von deinen ein, und aufgehoben werden nur deine: Was die anderen essen, musst du nicht eintippen.
+- **Für mehrere kochen:** zwei Zähler, „Für mich“ und „Für andere“, beim Vorschlag wie beim Vorkochen. Nur deine Portionen sind angepasst, die der anderen sind normale: 1¼ für dich + 1 normale = 2¼. Ein Tipp auf die Zahl klappt Achtel auf, „−“ und „+“ gehen in ganzen Portionen. „Für andere“ beginnt immer bei 0. „Gegessen“ trägt nur deine ein (unter 2 Portionen alles, ab 2 eine), und aufgehoben werden nur deine: Was die anderen essen, musst du nicht eintippen.
 
 ### Tagesziel
 Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr, Größe, Gewicht, Alltag, Sporteinheiten pro Woche. Fehlt etwas, gibt es kein Ziel statt eines erfundenen. Eine Zahl von Hand gilt immer. Die Automatik lässt sich ausschalten. Die App bewertet nichts.
@@ -147,7 +160,7 @@ Was heute übrig ist, wird auf die Mahlzeiten verteilt, die noch kommen: Rest ×
 - Startwerte: Frühstück 25 %, Mittag 35 %, Abend 40 %. Beispiel (erfunden): Ziel 2.000, Frühstück 400, Rest 1.600. Mittag etwa 750, Abend etwa 850.
 - Welche Mahlzeit gemeint ist, ergibt die Uhrzeit (bis 10:30 Frühstück, bis 16 Uhr Mittag, danach Abend). Beim Vorschlag kannst du umstellen. Jeder Eintrag zählt zu dem Tagesabschnitt seiner Uhrzeit, auch Kleinigkeiten.
 - Nach 14 Tagen mit mindestens 10 eingetragenen Tagen nimmt die App deine übliche Verteilung der letzten 4 Wochen. Ein Abschnitt, der an weniger als 20 % der eingetragenen Tage vorkommt, bekommt dann keinen Anteil.
-- **Vorkochen:** nicht der Rest von heute, sondern Anteil der Mahlzeit × Tagesziel, weil du die Portionen an verschiedenen Tagen isst. Standard ist Mittag, umstellbar.
+- **Vorkochen:** Die Mengen werden nicht angepasst. Welche Gerichte passen, richtet sich nach Anteil der Mahlzeit × Tagesziel, nicht nach dem Rest von heute. Standard ist Mittag, umstellbar.
 
 **Zuerst Beilagen und Öl.** ¾ bis 1¼ meint die kcal der ganzen Portion, nicht jede Zutat gleich.
 - Beim Verkleinern wie beim Vergrößern ändern sich zuerst Beilagen, Fett, Brot und Soßen.
@@ -181,7 +194,7 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 - Kein Einfrieren.
 - Wer es genauer will: Topfinhalt und eigene Portion in Gramm wiegen. Dann rechnet die App mit dem Anteil. Kochst du auch für andere, wiegst du nur deinen Teil.
 
-### Teilen (Version 6, noch nicht gebaut)
+### Teilen (Version 7, noch nicht gebaut)
 - Für jemanden, der die App auch benutzt. **Kein Abgleich:** Beide Handys behalten ihre eigenen Daten, es gibt keinen Server und kein Konto.
 - **Wo:** direkt nach dem Vorkochen (die Portionen „Für andere“) und in jeder eingetragenen Mahlzeit, auch wenn sie aus einem Foto geschätzt ist.
 - **Wie:** „Teilen“ öffnet das Teilen-Menü mit einer lesbaren Nachricht. Die andere Person kopiert sie und fügt sie dort ein, wo sie sonst eintippt, was sie gegessen hat. Die App erkennt sie, zeigt, was ankommt, und fragt nichts bei der KI nach. Die Portion ist wählbar, in Schritten von ⅛.
@@ -197,6 +210,7 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 | Kühlschrankfoto lesen | Flash-Lite | beim Fotografieren | kurz |
 | Vorschlag, wenn der Ideenvorrat nicht reicht | Flash-Lite | nur dann | kurz |
 | Schritte zu einem eigenen Gericht | Flash-Lite | Knopf „Schritte vorschlagen“ | kurz |
+| Nährwerttabelle einer Packung lesen | Flash-Lite | beim Fotografieren in „Meine Lebensmittel“ | kurz |
 | Schätzungen nachprüfen | Helium, sonst Hydrogen | kurz nach dem Eintragen, sonst beim nächsten Öffnen | nein |
 | Ideen auffüllen | Helium, sonst Hydrogen | höchstens 1× am Tag | nein |
 
@@ -239,6 +253,8 @@ Eine Zutat (`I`) ist überall gleich. `grams` gilt für eine Portion:
 `{"name":"Haferflocken","grams":30,"kcal100":370,"protein100":13,"carbs100":59,"fat100":7}`
 
 - **Mahlzeit:** `{"name":"Quark mit Banane","items":[I, …],"assumption":"1 mittlere Banane"}`
+- **Mahlzeit und Nachprüfen** nennen je Zutat dazu `count` und `unit` (eine Einheit der Nährwerttabelle oder `g`): `"count":2,"unit":"Scheibe"`. „Klein“ und „groß“ stecken in der Anzahl (0,75 und 1,3). Gerichte bleiben bei Gramm.
+- **Packung:** `{"name":"…","kcal100":380,"protein100":13,"carbs100":59,"fat100":7,"portionGrams":40,"packGrams":500}`, `null`, wo nichts zu lesen ist.
 - **Kühlschrank:** `{"found":["Eier","Paprika","Feta"]}`
 - **Schritte:** `{"steps":["…"]}`
 - **Nachprüfen:** `{"checks":[{"ref":1,"name":"Bolognese","items":[I, …],"reason":"mehr Öl angenommen"}]}`
@@ -262,20 +278,21 @@ Gericht     {"id":"d1","name":"Chili","minutes":40,"reheats":true,"items":[],"st
 Vorgekocht  {"id":"p1","dishId":"d1","cookedAt":"2027-01-05","portions":3,"left":2,"items":[],"potGrams":null}
 Profil      {"goal":{"kcal":null,"protein":null,"direction":"keep","auto":true},"body":{"sex":"f","born":1986,"height":170,"weight":65,"work":"…","sport":"…"},"weights":[{"day":"2027-01-05","kg":65}],"goalLog":[{"day":"2027-01-05","kcal":2250,"protein":50}],"diet":"all","likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
              "dishes":{"d1":{"count":4,"last":"2027-01-05","rating":1}},"portions":{"Haferflocken":30},
-             "shares":{"breakfast":25,"lunch":35,"dinner":40}}
+             "shares":{"breakfast":25,"lunch":35,"dinner":40},
+             "foods":[{"id":"f1","name":"Testbrot","kcal100":240,"units":{"Scheibe":60}}]}
 Auftrag     {"kind":"check","at":1800000000000,"refs":["m1"],"requests":[{"model":"gemini-helium","at":1800000000000,"id":"…","result":null}]}
 Zähler      {"day":"2027-01-05","flashLite":4,"helium":1,"hydrogen":0}
 ```
 
 (Alle Werte erfunden. `direction`: `lose`, `keep` oder `gain`. `items` hier gekürzt. `day` ist der Tag nach Pazifikzeit.)
 
-Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`. `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt). Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
+Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`. `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`, `mine` („Meine Lebensmittel“). Eine Zutat kann `count` und `unit` tragen; werden die Gramm hochgerechnet, fallen sie weg. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt). Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
 
 **Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem und Profil. **Ohne** Schlüssel, Fotos, Aufträge und Zähler. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran.
 
 ## 10. Datenschutz und Bedingungen
 - Der Schlüssel liegt nur auf dem Gerät und geht nur in den Header `x-goog-api-key`. Nie in Dateien, Adressen, Fehlermeldungen.
-- An Google gehen: Fotos, Text, Ton, die Kurzfassung des Profils (Unverträglichkeiten stehen nur unter „nicht verwenden“ und sind nicht als solche benannt) und wie groß das Essen sein soll. Kein Name, kein Körpergewicht. „Mein Ziel“ geht nicht mit, nur wie groß in kcal.
+- An Google gehen: Fotos, Text, Ton, die Kurzfassung des Profils (Unverträglichkeiten stehen nur unter „nicht verwenden“ und sind nicht als solche benannt) und wie groß das Essen sein soll. Fotos von Nährwerttabellen gehen nur zum Lesen hin und werden nicht gespeichert. Die Liste „Meine Lebensmittel“ geht nie hin, ihre Werte nur, soweit sie in einer Mahlzeit stehen, die geprüft wird. Kein Name, kein Körpergewicht. „Mein Ziel“ geht nicht mit, nur wie groß in kcal.
 - Laut Googles Bedingungen gelten in der EU auch für die kostenlose Stufe die Regeln der bezahlten: Google nutzt deine Eingaben nicht zur Verbesserung seiner Produkte. Es protokolliert sie aber eine begrenzte Zeit gegen Missbrauch.
 - Hintergrund-Anfragen speichert Google in der kostenlosen Stufe 1 Tag. Die App löscht sie nach dem Abholen.
 - **Ehrlich gesagt:** Laut Bedingungen ist die Schnittstelle für berufliche Zwecke gedacht, nicht für Verbraucher. Wer Apps in der EU anderen anbietet, braucht die bezahlte Stufe. Eigene Nutzung ist eine Grauzone. Die App wird nicht weitergegeben. Google verlangt außerdem 18 Jahre und erlaubt keine medizinische Beratung.
@@ -284,7 +301,7 @@ Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`. `state` = `waiti
 ## 11. Technik und was übernommen wird
 Wie die Schwester-App: statische ES-Module, kein Build, keine Abhängigkeiten, GitHub Pages, IndexedDB, Service Worker mit Versionsstempel, strenge CSP (nur eigene Adresse und `generativelanguage.googleapis.com`), ab iOS 15.4 und Chrome 98, Oberfläche deutsch, Code englisch, Dunkel als Standard. Reine Module (ohne Oberfläche und Speicher) sind von der Oberfläche getrennt.
 
-**Nährwerttabelle:** Ein kleines Skript in `scripts/` erzeugt den Auszug aus der Excel-Datei, damit er nachvollziehbar und erweiterbar ist (`scripts/build-foods.js`, ohne Pakete; die Excel-Datei ist ein ZIP mit XML und bleibt außerhalb des Repositorys). Die Datei selbst enthält eine Zeile mit Quelle, Lizenz und „Auszug“. In den Einstellungen steht ganz unten mit Link zur Lizenz: „Auszug aus: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 – Deutsche Nährstoffdatenbank, Karlsruhe. DOI 10.25826/Data20251217-134202-0“.
+**Nährwerttabelle:** Ein kleines Skript in `scripts/` erzeugt den Auszug aus der Excel-Datei, damit er nachvollziehbar und erweiterbar ist (`scripts/build-foods.js`, ohne Pakete; die Excel-Datei ist ein ZIP mit XML und bleibt außerhalb des Repositorys). Die Datei selbst enthält eine Zeile mit Quelle, Lizenz und „Auszug“. In den Einstellungen steht ganz unten mit Link zur Lizenz: „Auszug aus: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 – Deutsche Nährstoffdatenbank, Karlsruhe. DOI 10.25826/Data20251217-134202-0“, dazu der Satz zu den eigenen Richtwerten. Welche Zeilen übernommen werden, mit welchen Zweitnamen und Gewichten, steht in `scripts/foods-list.js`.
 
 ### Schutz vor Persönlichem im Repository
 Die Schwester-App hat dafür nur eine `.gitignore`. Hier ist es strenger:

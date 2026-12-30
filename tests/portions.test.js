@@ -163,7 +163,7 @@ test('the default shares are the start values', () => {
 
 test('how many portions a fitted one is, to an eighth', () => {
   const dish = (grams) => [{ name: 'Testreis', grams, kcal100: 100, protein100: 2 }];
-  assert.equal(portionFactor(dish(668), dish(818)), 1.25);
+  assert.equal(portionFactor(dish(600), dish(750)), 1.25);
   assert.equal(portionFactor(dish(400), dish(430)), 1.125);
   assert.equal(portionFactor(dish(400), dish(405)), 1);
   assert.equal(portionFactor(dish(400), dish(400)), 1);

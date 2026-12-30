@@ -72,8 +72,8 @@ onBoth('after a 429 nothing is asked until Google\'s day begins again', { ai: tr
   await app.enter('Quark und Banane');
   await app.meal('Quark und Banane').getByText('wartet bis morgen früh').waitFor();
   await page.getByText('Ab 9 Uhr geht es weiter.').waitFor();
-  await app.enter('Apfelkuchen');
-  await app.meal('Apfelkuchen').getByText('wartet bis morgen früh').waitFor();
+  await app.enter('Kuchen vom Fest');
+  await app.meal('Kuchen vom Fest').getByText('wartet bis morgen früh').waitFor();
   await page.clock.fastForward('05:00:00');
   assert.equal(google.requests.length, 1);
   await page.clock.fastForward('16:00:00'); // 9:00 the next day, past midnight in Los Angeles
@@ -88,8 +88,8 @@ onBoth('a refused key is said once and not tried again until it is right', { ai:
   google.answers = [400, QUARK];
   await app.enter('Quark und Banane');
   await page.getByText('Google lehnt den Schlüssel ab.').waitFor();
-  await app.enter('Apfelkuchen');
-  await app.meal('Apfelkuchen').getByText('wartet, siehe „Mehr“').waitFor();
+  await app.enter('Kuchen vom Fest');
+  await app.meal('Kuchen vom Fest').getByText('wartet, siehe „Mehr“').waitFor();
   assert.equal(google.requests.length, 1);
 
   await app.tab('Mehr');

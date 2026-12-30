@@ -99,25 +99,28 @@ onBoth('others get normal portions, not the fitted one again', { clock: NOON }, 
   assert.deepEqual(await counted(app), ['1', '1']);
 });
 
-onBoth('cooking ahead for three and three', { clock: NOON }, async (app) => {
+onBoth('cooking ahead takes normal portions, for three and three', { clock: NOON }, async (app) => {
   const { page } = app;
   await openIdeas(app, BIG);
   await page.getByRole('switch', { name: 'Zum Vorkochen' }).check();
   await openFirst(app);
   assert.deepEqual(await counted(app), ['3', '0']);
+  assert.match(await facts(app), / je Portion$/);
+  assert.equal(await page.locator('.fit-note').count(), 0);
   await press(app, 'Für mich', 'weniger');
   await press(app, 'Für mich', 'weniger');
-  assert.equal(await title(app), 'Eine Portion zum Vorkochen');
-  const fitted = await amounts(app);
-  await cook(app);
-  await fitSwitch(app).uncheck();
+  assert.equal(await title(app), 'Zutaten für 1 Portion');
+  assert.equal(await page.locator('.fit-note').count(), 0);
   const normal = await amounts(app);
-  await fitSwitch(app).check();
+  await cook(app);
+  assert.equal(await fitSwitch(app).count(), 0);
+  assert.equal(await page.getByRole('radio').count(), 0);
   await press(app, 'Für mich');
   await press(app, 'Für mich');
   for (let i = 0; i < 3; i += 1) await press(app, 'Für andere');
-  assert.ok(addsUp(fitted, normal, 3, 3, await amounts(app)));
-  assert.match(await note(app), /^3 × [\d⅛¼⅜½⅝¾⅞]+ für dich \(je \d+ kcal\) \+ 3 normale \(je \d+ kcal\)$|^3 für dich \+ 3 für andere$/);
+  assert.equal(await title(app), 'Zutaten für 6 Portionen');
+  assert.equal(await note(app), '3 für dich + 3 für andere');
+  assert.ok(addsUp(normal, normal, 3, 3, await amounts(app)));
   assert.match(await app.button('Aufheben für später').getAttribute('class'), /\bprimary\b/);
   assert.ok((await app.button('Gegessen').boundingBox()).y > (await app.button('Aufheben für später').boundingBox()).y);
 
@@ -127,7 +130,7 @@ onBoth('cooking ahead for three and three', { clock: NOON }, async (app) => {
   await app.settle();
   const [entry] = await app.db('getAll', 'prepared');
   assert.deepEqual([entry.portions, entry.left, entry.shared], [3, 3, true]);
-  assert.deepEqual(entry.items.map((item) => item.grams), fitted);
+  assert.deepEqual(entry.items.map((item) => item.grams), normal);
   assert.deepEqual(await counted(app), ['3', '0']); // forgotten
   await app.button('Rückgängig').click();
   await app.settle();

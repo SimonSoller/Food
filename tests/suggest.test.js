@@ -140,7 +140,7 @@ const TABLE = {
     'Eiernudeln, roh', 'Eiernudeln, gekocht', 'Gnocchi, roh', 'Gnocchi, gekocht', 'Kartoffelpuffer', 'Kartoffelklöße',
     'Semmelknödel', 'Kartoffelsalat mit Mayonnaise', 'Eiweißbrot', 'Eiweißbrötchen', 'Zwieback',
     'Schweineschnitzel, paniert', 'Wiener Schnitzel', 'Hähnchenschnitzel, paniert', 'Fleischsalat', 'Frikadelle',
-    'Königsberger Klopse', 'Surimi', 'Fischstäbchen', 'Ei, roh', 'Ei, gekocht', 'Spiegelei', 'Rührei', 'Omelett',
+    'Königsberger Klopse', 'Surimi', 'Fischstäbchen', 'Ei, gekocht', 'Ei, roh', 'Spiegelei', 'Rührei', 'Omelett',
     'Eiklar', 'Eigelb', 'Mousse au chocolat', 'Vegetarische Würstchen', 'Mayonnaise', 'Remoulade', 'Vanilleeis',
     'Schokoladeneis', 'Butterkekse', 'Schokocookies', 'Christstollen', 'Apfelkuchen', 'Käsekuchen', 'Streuselkuchen',
     'Marmorkuchen', 'Schokoladenkuchen', 'Rührkuchen', 'Schwarzwälder Kirschtorte', 'Schokomuffin', 'Blaubeermuffin',
@@ -204,7 +204,8 @@ const TABLE = {
   ],
 };
 
-const tableNames = JSON.parse(readFileSync(new URL('../data/foods.json', import.meta.url), 'utf8')).foods.map((f) => f.name);
+// The lists below are those of the first 500 entries of the table; the later rows have theirs in diet-table.test.js.
+const tableNames = JSON.parse(readFileSync(new URL('../data/foods.json', import.meta.url), 'utf8')).foods.slice(0, 500).map((f) => f.name);
 const excludedNames = (term) => tableNames.filter((name) => excluded({ name: '', items: [{ name }] }, [term]));
 
 for (const [term, expected] of Object.entries(TABLE)) {

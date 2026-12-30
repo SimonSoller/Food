@@ -210,7 +210,7 @@ function card(app, dish, ctx, mode) {
     h('span', { class: 'row-label' },
       h('strong', null, dish.name),
       h('span', { class: 'muted' }, [dish.minutes > 0 && `${dish.minutes} Min.`, `${whole(sum.kcal)} kcal`,
-        `${whole(sum.protein)} g Eiweiß`].filter(Boolean).join(' · ')))),
+        `${whole(sum.protein)} g Eiweiß`, mode.prep && 'je Portion'].filter(Boolean).join(' · ')))),
     h('div', { class: 'suggestion-foot' },
       h('p', null, rating === -1 ? 'Wird nicht mehr vorgeschlagen.' : reasonFor(portion, ctx)),
       thumb(1, 'mag ich', 'up'), thumb(-1, 'mag ich nicht', 'down')));

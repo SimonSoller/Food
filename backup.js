@@ -2,7 +2,9 @@
 // so that nothing else (a key, photos, jobs) gets in or out.
 import { DIETS } from './diet.js';
 import { dayKey, isoLocal } from './days.js';
+import { normalize } from './foods.js';
 import { BODY_LIMITS, GOALS_KEPT, isWeight, SEX, SPORT, tidyGoalLog, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
+import { MAX_COUNT as MAX_UNITS, MAX_GRAMS as MAX_EACH, UNITS } from './units.js';
 
 const APP = 'food';
 const VERSION = 1;
@@ -27,7 +29,7 @@ export const DEFAULT_PROFILE = {
   body: { sex: null, born: null, height: null, weight: null, work: null, sport: null },
   weights: [], goalLog: [],
   diet: 'all', likes: [], dislikes: [], intolerances: [], pantry: [],
-  dishes: {}, portions: {},
+  dishes: {}, portions: {}, foods: [],
   shares: { breakfast: 25, lunch: 35, dinner: 40 },
 };
 
@@ -123,6 +125,12 @@ const map = (check, keep = () => true) => (value, path, fail) => {
 // Only `true` is stored for these marks.
 const mark = (value, path, fail) => (boolean(value ?? false, path, fail) || undefined);
 
+// May be left out or null, and then is not there.
+const maybe = (check) => (value, path, fail) => (value === null || value === undefined ? undefined : check(value, path, fail));
+// Above nothing and at most `max`.
+const above = (max) => (value, path, fail) => (Number.isFinite(value) && value > 0 && value <= max
+  ? value : bad(fail, path, undefined));
+
 const item = record({
   name: text(MAX_NAME),
   grams: number(0, MAX_GRAMS),
@@ -130,8 +138,10 @@ const item = record({
   protein100: nullable(0, MAX_PER_100G),
   carbs100: nullable(0, MAX_PER_100G),
   fat100: nullable(0, MAX_PER_100G),
-  from: oneOf(['hand', 'table', 'ai']),
+  from: oneOf(['hand', 'table', 'ai', 'mine']),
   unsure: mark,
+  count: maybe(above(MAX_UNITS)),
+  unit: maybe((value, path, fail) => (UNITS.includes(value) ? value : bad(fail, path, undefined))),
 });
 const items = list(item, MAX_PARTS);
 const portion = number(0, MAX_PORTIONS, 1);
@@ -235,6 +245,19 @@ const goalLog = (value, path, fail) => {
     .filter((entry) => entry.day !== '1970-01-01'));
 };
 
+const weightFields = record(Object.fromEntries(UNITS.map((unit) => [unit, maybe(above(MAX_EACH))])));
+const ownFood = record({
+  id,
+  name: text(MAX_NAME),
+  kcal100: maybe(number(0, 900)),
+  protein100: maybe(number(0, 100)),
+  carbs100: maybe(number(0, 100)),
+  fat100: maybe(number(0, 100)),
+  units: maybe(weightFields),
+});
+// Without a name a food would never be found.
+const ownFoods = (value, path, fail) => list(ownFood, MAX_LIST)(value, path, fail).filter((food) => normalize(food.name));
+
 const emptyList = () => [];
 const profileRecord = record({
   goal: optional(goalFields, () => ({ ...DEFAULT_PROFILE.goal })),
@@ -249,6 +272,7 @@ const profileRecord = record({
   dishes: optional(map(dishUse), () => ({})),
   portions: optional(map(nullable(0, MAX_GRAMS), (grams) => grams > 0), () => ({})),
   shares: optional(shareFields, () => ({ ...DEFAULT_PROFILE.shares })),
+  foods: optional(ownFoods, emptyList),
 });
 
 /** A complete profile from whatever is stored; what is missing or wrong gets its default. */

@@ -127,6 +127,7 @@ onBoth('cooking ahead shows only what reheats, and goes to the stock with the fi
       .filter((dish) => dish.reheats).map((dish) => dish.name);
     const shown = await names(app);
     assert.ok(shown.length === 3 && shown.every((name) => reheats.includes(name)), String(shown));
+    await cards(app).first().getByText('je Portion').waitFor();
     await cards(app).first().locator('.suggestion-open').click();
     await app.settle();
     await app.heading(shown[0]).waitFor();
@@ -136,8 +137,11 @@ onBoth('cooking ahead shows only what reheats, and goes to the stock with the fi
     await app.button('Aufheben für später').click();
     await page.getByText('3 Portionen aufgehoben').waitFor();
     const [entry] = await app.db('getAll', 'prepared');
-    // Cooking ahead starts with three portions of one's own: the page shows all of them, the stock keeps one each.
-    assert.ok(entry.items.every((item, i) => Math.abs(3 * item.grams - parseFloat(one[i].replace(',', '.'))) <= 2.5));
+    // Cooking ahead starts with three normal portions: the page shows all of them, the stock keeps one each.
+    const dishes = await page.evaluate(async () => (await (await fetch('data/dishes.json')).json()).dishes);
+    const normal = dishes.find((dish) => dish.name === shown[0]).items.map((item) => item.grams);
+    assert.deepEqual(entry.items.map((item) => item.grams), normal);
+    assert.ok(normal.every((grams, i) => Math.abs(3 * grams - parseFloat(one[i].replace(',', '.'))) <= 2.5));
   });
 
 onBoth('a suggestion is eaten with the amounts it shows', { clock: at('12:00') }, async (app) => {

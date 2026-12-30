@@ -23,8 +23,9 @@ export const nextUp = (meals, jobs, now) => pending(meals, jobs)
 
 export const stepsKey = (dishId) => `steps:${dishId}`;
 
-// The other requests somebody waits for, under their own keys: reading the fridge and new ideas.
-export const LIST_KEYS = ['fridge', 'ideas'];
+// The other requests somebody waits for, under their own keys: reading a table of values (somebody has its form
+// open), the fridge and new ideas.
+export const LIST_KEYS = ['label', 'fridge', 'ideas'];
 const listed = (jobs) => LIST_KEYS.filter((key) => jobs[key]);
 
 /** Which of them to ask now, or null. */

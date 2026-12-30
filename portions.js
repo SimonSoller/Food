@@ -120,6 +120,13 @@ function scaled(grams, factor) {
   return value >= low - EPSILON && value <= high + EPSILON ? { value, low, high } : { value: grams, low, high };
 }
 
+// An ingredient with other grams: an amount in units would not be true any more.
+function weighing(item, grams) {
+  if (item.grams === grams) return { ...item };
+  const { count, unit, ...rest } = item;
+  return { ...rest, grams };
+}
+
 /**
  * Fits one portion to `target` kcal: only side dishes change, all by the same factor, within the limits of
  * the direction.
@@ -162,7 +169,7 @@ export function adaptPortion(items, { target, direction, foods }) {
 
   if (items.every((item, i) => item.grams === grams[i])) return same;
   return {
-    items: items.map((item, i) => (item.grams === grams[i] ? item : { ...item, grams: grams[i] })),
+    items: items.map((item, i) => (item.grams === grams[i] ? item : weighing(item, grams[i]))),
     factor: kcal() / base,
     changed: true,
   };
@@ -176,7 +183,7 @@ export function portionFactor(items, fittedItems) {
 
 /** The ingredients for `count` portions. */
 export function scaleItems(items, count) {
-  return items.map((item) => ({ ...item, grams: count === 1 ? item.grams : roundGrams(item.grams * count) || item.grams }));
+  return items.map((item) => weighing(item, count === 1 ? item.grams : roundGrams(item.grams * count) || item.grams * count));
 }
 
 /**
@@ -187,6 +194,6 @@ export function mixPortions(items, normal, mine, others) {
   if (!others) return scaleItems(items, mine);
   return items.map((item, i) => {
     const sum = mine * item.grams + others * normal[i].grams;
-    return { ...item, grams: roundGrams(sum) || sum };
+    return weighing(item, roundGrams(sum) || sum);
   });
 }

@@ -28,9 +28,12 @@ test('of the 32 starters 20 are vegetarian and 12 vegan, the hyphen of „Linsen
 test('everything in the food table that is plainly from an animal is out', () => {
   const group = (pattern) => foods.filter((food) => pattern.test(food.name)).map((food) => food.name);
   const flesh = group(/^(Schweine|Rinder|Rinds|Kalbs|Hähnchen|Puten|Enten|Lachs|Seelachs|Kabeljau|Forelle|Makrele|Matjes|Hering|Sardine|Thunfisch|Garnele|Surimi|Salami|Bacon|Kasseler|Corned|Frikadelle|Gyros|Fischstäbchen)|wurst$|würstchen$|schinken$/i)
-    .filter((name) => !/^Vegetarische/.test(name));
+    // Schweineohren is a pastry.
+    .filter((name) => !/^Vegetarische|^Schweineohren$/.test(name));
   assert.ok(flesh.length > 60);
-  const dairy = group(/^(Milch \d|Buttermilch|Butter$|Joghurt|Magerquark|Speisequark|Skyr|Gouda|Edamer|Emmentaler|Parmesan|Mozzarella|Feta|Brie|Camembert|Schlagsahne|Schmand|Ei, |Eigelb|Eiklar|Rührei|Spiegelei|Omelett|Honig$)/);
+  const dairy = group(/^(Milch \d|Buttermilch|Butter$|Joghurt|Magerquark|Speisequark|Skyr|Gouda|Edamer|Emmentaler|Parmesan|Mozzarella|Feta|Brie|Camembert|Schlagsahne|Schmand|Ei, |Eigelb|Eiklar|Rührei|Spiegelei|Omelett|Honig$)/)
+    // Fried or scrambled eggs with bacon or ham are not vegetarian, nor is a cream cake, for its gelatine.
+    .filter((name) => !/Speck|Schinken|sahnetorte/.test(name));
   assert.ok(dairy.length > 25);
   for (const name of flesh) for (const term of ['vegetarisch', 'vegan']) assert.ok(excluded(named(name), [term]), `${term}: ${name}`);
   for (const name of dairy) {

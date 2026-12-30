@@ -103,3 +103,16 @@ test('the file has one food per line and reads back the same', () => {
   assert.deepEqual(JSON.parse(text), table);
   assert.equal(text.split('\n').filter((line) => line.startsWith('    {')).length, 2);
 });
+
+test('weights are taken over where there are any, own typical values follow and are marked', () => {
+  const list = [['X000002', 'Frucht', [], 'side', { Stück: 80, Portion: 80 }], ['X000001', 'Brei', [], 'side', {}]];
+  const own = [['Erfundenes Pulver', ['Pülverchen'], 'protein', { EL: 10 }, 380, 75, 8, 5]];
+  const { foods } = buildTable(xlsx(ROWS), list, own);
+  assert.deepEqual(foods[0].units, { Stück: 80, Portion: 80 });
+  assert.equal('units' in foods[1], false);
+  assert.deepEqual(foods[2], {
+    name: 'Erfundenes Pulver', aliases: ['Pülverchen'], group: 'protein', kcal100: 380, protein100: 75, carbs100: 8,
+    fat100: 5, units: { EL: 10 }, typical: true,
+  });
+  assert.throws(() => buildTable(xlsx(ROWS), list, [['frucht', [], 'side', {}, 1, 0, 0, 0]]), /Duplicate name/);
+});

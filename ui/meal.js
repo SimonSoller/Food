@@ -101,8 +101,8 @@ function retype(app, id, text) {
   if (!meal) return;
   // A picture says more than the text, which alone says nothing about it.
   const pictured = !!meal.photo && picturesOf(app, meal.photo).length > 0;
-  const { meals, foods } = app.state;
-  const found = !pictured && known({ meals: meals.filter((other) => other.id !== id), foods }, text);
+  const { meals, foods, profile } = app.state;
+  const found = !pictured && known({ meals: meals.filter((other) => other.id !== id), foods, profile }, text);
   if (!found) {
     app.estimateAgain(id, text);
     return;
@@ -224,6 +224,8 @@ const ORIGIN_LINES = {
   prepared: 'Vorgekocht.',
   table: 'Aus der Nährwerttabelle, mit deinen Mengen.',
 };
+const WEIGHED = 'Aus der Nährwerttabelle, mit üblichen Gewichten.';
+const OWN = 'Mit deinen eigenen Werten.';
 
 // Where the values come from and whether they are looked at a second time. The review card and the status say it
 // themselves.
@@ -233,6 +235,8 @@ function originLine(app, meal) {
   const { background, counter, aiError } = app.state;
   const state = ['quick', 'checked', 'adjusted'].includes(origin)
     && checkState(meal, { now: Date.now(), possible: canAsk(app.state) && !aiError, background, counter });
+  if (origin === 'table' && meal.items.every((item) => item.from === 'mine')) return OWN;
+  if (origin === 'table' && meal.items.some((item) => item.unit)) return WEIGHED;
   return CHECK_LINES[state] ?? ORIGIN_LINES[origin];
 }
 
@@ -266,6 +270,9 @@ function ingredients(app, meal) {
       items: () => now(app, meal.id)?.items,
       stale: CHANGED,
       change: (change) => app.saveMeal(setItem(now(app, meal.id), i, change)),
+      app,
+      // What was cooked ahead says nothing about what a unit weighs.
+      learns: meal.source !== 'prepared',
       remove: () => {
         const current = now(app, meal.id);
         undoable(app, current, removeItem(current, i), `${item.name} gelöscht`);
