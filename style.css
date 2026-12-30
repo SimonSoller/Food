@@ -219,11 +219,12 @@ button:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: default; }
 /* Beside and below the capsules the page fades out. */
 #bottom::before { content: ''; position: absolute; top: -12px; right: 0; bottom: 0; left: 0; background: linear-gradient(to top, var(--bg) calc(var(--below) + 6px), transparent); }
 #tabs, #toast.visible { background: var(--glass-solid); box-shadow: inset 0 0 0 1px var(--glass-line), var(--shadow); }
+/* The toast stays solid: it lies on top of buttons and text. */
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  #tabs, #toast.visible { background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+  #tabs { background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  #tabs, #toast.visible { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #tabs { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 /* Forced colours drop shadows and tints; the capsules keep an edge. */
 @media (forced-colors: active) { #tabs, #toast.visible { outline: 1px solid; outline-offset: -1px; } }
@@ -301,14 +302,19 @@ button:disabled, .btn[aria-disabled="true"] { opacity: .4; cursor: default; }
   pointer-events: none;
 }
 #toast.visible { padding: 12px 16px; border-radius: 1.625rem; }
-/* With an action: taps still pass through, except on its button. */
-#toast.actionable { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 18px; text-align: left; }
-#toast.actionable span { flex: 1; min-width: 0; }
-/* With two, on a narrow screen or with large text the buttons go below the message. */
-#toast.two { flex-wrap: wrap; justify-content: flex-end; }
-#toast.two span { flex-basis: 9rem; padding-block: 8px; }
-#toast.two .btn { padding-inline: 10px; }
-#toast .btn { flex: none; color: var(--accent-glass); font-weight: 600; pointer-events: auto; }
+/* With buttons: beside the message, or together below it on a narrow screen or with large text. */
+/* It swallows taps on all of itself: none is meant for what it covers. A message alone lets them through. */
+#toast.actionable { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 4px 4px 4px 18px; text-align: left; pointer-events: auto; }
+/* Its words stay whole: rather the buttons go below. */
+#toast.actionable span { flex: 1 1 8rem; max-width: 100%; padding-block: 8px; overflow-wrap: break-word; }
+.toast-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; margin-left: auto; }
+#toast.two .btn { padding-inline: 12px; }
+#toast .btn { flex: none; color: var(--accent-glass); font-weight: 600; }
+/* Not yet armed, see toast(): it looks as ever. */
+#toast .btn[aria-disabled="true"] { opacity: 1; }
+/* In a modal dialog, see layers() in ui/dom.js: at the top of the screen, where no button is. */
+dialog > #toast { position: fixed; top: calc(var(--safe-top) + 8px); right: 8px; bottom: auto; left: 8px; max-width: 34rem; margin: 0 auto; }
+dialog > #toast.low { top: auto; bottom: calc(var(--safe-bottom) + 8px); }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -746,8 +752,13 @@ dialog {
   color: var(--text);
   overscroll-behavior: contain;
 }
-dialog::backdrop { background: var(--backdrop); }
-dialog h2 { margin-bottom: 12px; text-align: center; font-size: 1.0625rem; }
+/* The shade is an element of the page, see dim() in ui/dom.js: ::backdrop cannot fade on the way out. */
+dialog::backdrop { background: transparent; }
+.shade { position: fixed; z-index: 9; top: 0; right: 0; bottom: 0; left: 0; background: var(--backdrop); pointer-events: none; }
+dialog.under { filter: brightness(.6); }
+dialog { scroll-padding: 56px 0 96px; }
+/* The title stays while a long dialog scrolls. */
+dialog h2 { position: sticky; top: -16px; z-index: 1; margin: -16px -16px 4px; padding: 16px 16px 8px; background: var(--bg); text-align: center; font-size: 1.0625rem; }
 dialog h2:focus { outline: 0; }
 dialog ul:not(.rows) { padding-left: 22px; }
 dialog .rows { margin: 0 0 12px; padding: 0; list-style: none; }
@@ -772,14 +783,26 @@ dialog .report small { display: block; }
 dialog.form { margin-top: calc(var(--safe-top) + 12px); max-height: calc(100% - var(--safe-top) - 24px); }
 dialog.sheet { position: fixed; top: auto; right: 0; bottom: 8px; left: 0; width: calc(100% - 16px); max-width: 34rem; margin: 0 auto; padding-bottom: max(16px, var(--safe-bottom)); }
 /* The buttons stay in reach while a long dialog scrolls. */
-.dialog-actions { position: sticky; bottom: -16px; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px -16px -16px; padding: 12px 16px 16px; background: var(--bg); }
+.dialog-actions { position: sticky; z-index: 1; bottom: -16px; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px -16px -16px; padding: 12px 16px 16px; background: var(--bg); }
 dialog.sheet .dialog-actions { bottom: calc(-1 * max(16px, var(--safe-bottom))); margin-bottom: calc(-1 * max(16px, var(--safe-bottom))); padding-bottom: max(16px, var(--safe-bottom)); }
 .dialog-actions .btn { flex: 1 1 auto; min-height: 3.125rem; }
+.dialog-actions .field-error { order: -1; flex-basis: 100%; margin: 0 8px; }
+/* A height of its own, with the buttons at its lower edge, see openSheet(). */
+dialog.form.steady:not(.leaving) { height: min(36rem, calc(100% - var(--safe-top) - 24px)); }
+dialog.steady[open] { display: flex; flex-direction: column; }
+.steady > h2 { flex: none; }
+.steady > .sheet-body { display: flex; flex: 1 0 auto; flex-direction: column; }
+.steady .dialog-actions { margin-top: auto; }
+/* The keyboard lies over the page (iOS): into what is left to see, see followKeyboard(). */
+dialog.form.keyboard { margin-top: calc(var(--safe-top) + var(--offset) + 8px); max-height: calc(var(--visible) - var(--safe-top) - 16px); }
+dialog.form.steady.keyboard { height: min(36rem, calc(var(--visible) - var(--safe-top) - 16px)); }
+@keyframes form-down { from { transform: translateY(-12px); opacity: 0; } }
+dialog.form[open] { animation: form-down .2s cubic-bezier(.32, .72, 0, 1); }
 @keyframes sheet-up { from { transform: translateY(calc(100% + 8px)); } }
 dialog.sheet[open] { animation: sheet-up .26s cubic-bezier(.32, .72, 0, 1); }
-/* A closed dialog on its way out, see leave() in ui/dom.js. */
-dialog.leaving { position: fixed; z-index: 10; display: block; overflow: hidden; pointer-events: none; }
-dialog.leaving:not(.sheet) { top: 0; right: 0; bottom: 0; left: 0; height: fit-content; margin: auto; }
+/* A closed dialog on its way out, where it stood, see leave() in ui/dom.js. */
+dialog.leaving { position: fixed; z-index: 10; top: var(--top); right: auto; bottom: auto; left: var(--left); display: block; width: var(--width); max-width: none; height: var(--height); max-height: none; margin: 0; overflow: hidden; pointer-events: none; }
+dialog.steady.leaving { display: flex; flex-direction: column; }
 
 /* A photo full screen, see ui/zoom.js. The controls have rows of their own, so that nothing covers the picture. */
 dialog.zoom { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); border: 0; border-radius: 0; overflow: hidden; }
@@ -788,7 +811,7 @@ dialog.zoom { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%
 .zoom-close { grid-area: close; margin: 8px; }
 .zoom-button { display: grid; place-items: center; width: 2.75rem; padding: 0; }
 .zoom-stage { grid-area: stage; position: relative; overflow: hidden; }
-.zoom-stage img { position: absolute; top: 50%; left: 50%; width: var(--w); max-width: none; height: var(--h); transform: translate(-50%, -50%) translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, 1)); }
+.zoom-stage :is(img, canvas) { position: absolute; top: 50%; left: 50%; width: var(--w); max-width: none; height: var(--h); transform: translate(-50%, -50%) translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, 1)); }
 .zoom-pager { grid-area: pager; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px; }
 .zoom-count { min-width: 6em; text-align: center; }
 /* A phone on its side has no height to give away. */

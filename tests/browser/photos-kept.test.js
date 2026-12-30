@@ -111,7 +111,8 @@ onBoth('„Fotos“ in „Mehr“ deletes old or all pictures; meals, checks to 
     await app.tab('Heute');
     await app.button('Merken').click();
     await until(async () => (await profile(app)).foods?.length === 1, 'remembered');
-    await app.meal('Essen packed').click();
+    // The toast with its buttons lies over the row and takes its taps until it goes.
+    await app.meal('Essen packed').click({ timeout: 15_000 });
     await app.heading('Essen packed').waitFor();
     assert.equal(await page.locator('.pictures img').count(), 0);
   });

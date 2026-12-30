@@ -190,7 +190,7 @@ export function foodSheet(app, food, { name = '', picture = false } = {}) {
       h('h3', { class: 'group-title', 'data-key': 'aliases-title' }, 'Auch genannt'),
       h('label', { class: 'name-field', 'data-key': 'aliases' },
         h('input', {
-          type: 'text', 'aria-label': 'Auch genannt', placeholder: 'weitere Namen, mit Komma', autocomplete: 'off',
+          type: 'text', 'aria-label': 'Auch genannt', placeholder: 'mit Komma', autocomplete: 'off',
           value: form.aliases, oninput: set('aliases'),
         })),
       h('div', { class: 'rows', 'data-key': 'values' }, VALUES.map(([key, label, unit]) => fieldRow(label, unit, {
