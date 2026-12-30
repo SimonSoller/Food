@@ -6,6 +6,7 @@ import { createBackup } from './backup.js';
 import { h } from './dom.js';
 import { canAsk, quotaUsed, resetTime } from './estimate.js';
 import { group, mealRow } from './parts.js';
+import { reviewCard } from './review.js';
 import { stockCards } from './stock.js';
 import { eaten } from './summary.js';
 
@@ -41,6 +42,7 @@ export function renderToday(app) {
   const open = (meal) => app.nav.open({ detail: meal.id });
   return [
     h('h1', { 'data-key': 'title' }, 'Heute'),
+    reviewCard(app),
     ...stockCards(app),
     eaten(app, meals),
     composer(app, null),

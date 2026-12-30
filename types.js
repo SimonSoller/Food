@@ -11,7 +11,7 @@
  * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared', input: string,
  *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
  *   byHand: boolean, favorite: boolean, photo: string | null, exact?: true,
- *   review?: { before: { name: string, items: Item[], portion: number }, reason: string } }} Meal
+ *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
  */
 
 /**
@@ -19,6 +19,14 @@
  *   slot?: 'breakfast' | 'lunch' | 'dinner', prep?: boolean }} Job `photo`, `removed`: reading the fridge (the stored
  *   pictures, what was taken out meanwhile); `slot`, `prep`: new ideas
  */
+
+/** @typedef {{ kind: 'check' | 'ideas', at: number, snapshot?: { id: string, print: string }[],
+ *   requests: { model: string, at: number, id: string | null, result: string | null, ended?: number,
+ *   looked?: number }[] }} BackgroundJob see jobs.js; `snapshot`: the meals to check, see check.js */
+
+/** @typedef {{ check: BackgroundJob | null, ideas: BackgroundJob | null, checks: number[], lastIdeas: number | null,
+ *   lastChange: number | null }} Background `checks`: when the last two were started; `lastIdeas` likewise;
+ *   `lastChange`: when a meal was last added or changed */
 
 /** @typedef {{ day: string, items: { name: string, mustGo?: boolean }[] }} Fridge what is there on `day` */
 
@@ -51,6 +59,7 @@
  * @property {{ day: string, flashLite: number, helium: number, hydrogen: number, empty: string[] }} counter
  * @property {Record<string, Job>} jobs what is known of asking about a meal (by meal id), for
  *   steps (stepsKey()), to read the fridge ('fridge') and for new ideas ('ideas')
+ * @property {Background} background the jobs of ui/jobs.js; not in the backup
  * @property {{ kind: string, message: string } | null} aiError Google refused: nothing is asked by itself any more
  * @property {number | null} lastBackup
  * @property {number | null} snoozed when the reminder of a backup was put off
@@ -72,6 +81,7 @@
  * @property {(name: string, value: unknown) => Promise<boolean>} put replaces and stores a value of the state
  * @property {(meal: Meal) => void} saveMeal new or changed
  * @property {(id: string) => void} removeMeal
+ * @property {(meals: Meal[]) => void} saveChecked what the later check changed
  * @property {(id: string) => void} deleteMeal with „Rückgängig“
  * @property {(id: string) => void} estimateAgain
  * @property {(id: string) => void} keepValues gives up a new estimate

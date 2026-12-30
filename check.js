@@ -4,8 +4,8 @@ import { dayKey } from './days.js';
 import { sums } from './nutrition.js';
 import { pacificDay } from './quota.js';
 
-const EVENING_HOUR = 19;
-const QUIET_MS = 10 * 60_000; // nothing changed this long: the evening's entries are complete
+export const EVENING_HOUR = 19;
+export const QUIET_MS = 10 * 60_000; // nothing changed this long: the evening's entries are complete
 const CHECKS_PER_DAY = 2;
 const MAX_AGE_MS = 7 * 86_400_000; // the pictures are deleted by then
 const MAX_MEALS = 15; // per check, so that the answer stays manageable

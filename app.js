@@ -12,6 +12,7 @@ import { stalePhotos } from './upkeep.js';
 import { dismissDialog, dropToastAction, hideError, patch, showError, toast } from './ui/dom.js';
 import { allowAsking, dropEstimates, dropJob, pump, startEstimates } from './ui/estimate.js';
 import { renderCook } from './ui/cook.js';
+import { dropBackground, forgetGone, mealChanged, reconsider, startBackground } from './ui/jobs.js';
 import { renderDish, renderDishes } from './ui/dishes.js';
 import { renderMeal } from './ui/meal.js';
 import { enterScreen } from './ui/motion.js';
@@ -39,10 +40,13 @@ const main = document.getElementById('main');
 const VALUES = {
   profile: 'profile', ai: 'ai', counter: 'counter', jobs: 'estimates', aiError: 'aiError',
   lastBackup: 'lastBackup', snoozed: 'backupSnoozed', hinted: 'aiHinted', fridge: 'fridge', intro: 'intro',
+  background: 'background',
 };
+// No job, and nothing asked in the background yet.
+const idle = () => ({ check: null, ideas: null, checks: [], lastIdeas: null, lastChange: null });
 const fresh = () => ({
   profile: cleanProfile(null), ai: { on: false, key: '' }, counter: current(null, Date.now()), jobs: {},
-  aiError: null, lastBackup: null, snoozed: null, hinted: false, fridge: null, intro: null,
+  aiError: null, lastBackup: null, snoozed: null, hinted: false, fridge: null, intro: null, background: idle(),
 });
 
 /** @type {State} */
@@ -171,12 +175,15 @@ const replaced = (list, record) => (list.some((entry) => entry.id === record.id)
 // Everything replaced at once; what is under way is dropped first, so that nothing of it comes back.
 async function replace(records, values, next) {
   dropEstimates();
+  dropBackground();
+  // When something was last asked stays, like the count of requests.
+  const background = { ...idle(), checks: state.background.checks, lastIdeas: state.background.lastIdeas };
   dropToastAction();
-  if (!await app.write(db.replaceAll(records, values))) {
+  if (!await app.write(db.replaceAll(records, { ...values, [VALUES.background]: background }))) {
     pump();
     return false;
   }
-  Object.assign(state, next);
+  Object.assign(state, next, { background });
   app.render();
   pump();
   return true;
@@ -213,6 +220,8 @@ const app = {
   /** One of the values of VALUES, replaced and stored. */
   put(name, value) {
     state[name] = value;
+    // What ideas are needed, and whether Google may be asked.
+    if (name === 'profile' || name === 'intro' || name === 'aiError') reconsider();
     return app.write(db.putValue(VALUES[name], value));
   },
 
@@ -223,6 +232,19 @@ const app = {
     const job = state.jobs[meal.id];
     // Nothing more to ask: filled in by hand, or changed by hand while waiting for a new estimate.
     if (job && (job.redo ? before && contents(before) !== contents(meal) : meal.state !== 'waiting')) setJobs(meal.id, null);
+    mealChanged();
+    app.render();
+  },
+
+  /** What the later check changed; their pictures are not needed any more. */
+  saveChecked(meals) {
+    if (!meals.length) return;
+    const checked = new Map(meals.map((meal) => [meal.id, meal]));
+    state.meals = state.meals.map((meal) => checked.get(meal.id) ?? meal);
+    for (const meal of meals) {
+      app.write(db.putRecord('meals', meal));
+      if (meal.photo) app.write(db.deleteRecord('photos', meal.photo));
+    }
     app.render();
   },
 
@@ -231,6 +253,7 @@ const app = {
     state.meals = state.meals.filter((meal) => meal.id !== id);
     app.write(db.deleteRecord('meals', id));
     if (state.jobs[id]) setJobs(id, null);
+    forgetGone();
     app.render();
   },
 
@@ -261,6 +284,7 @@ const app = {
     if (state.jobs[key] && !lacksSteps(dish)) setJobs(key, null);
     state.dishes = replaced(state.dishes, dish);
     app.write(db.putRecord('dishes', dish));
+    reconsider();
     app.render();
   },
 
@@ -327,6 +351,8 @@ const app = {
 
   saveAi(ai) {
     const before = state.ai;
+    // With the key in use until now, while there is still one to take them off Google with.
+    if (before.on && (!ai.on || ai.key !== before.key)) dropBackground(before.key);
     app.put('ai', ai);
     if (ai.key !== before.key) allowAsking();
     if (before.on && !ai.on) {
@@ -348,8 +374,8 @@ const app = {
 
   // Everything but the count of today's requests: Google keeps counting too.
   deleteAll() {
-    const gone = Object.entries(VALUES).filter(([name]) => name !== 'counter').map(([, key]) => [key, null]);
-    const { counter, ...empty } = fresh();
+    const gone = Object.entries(VALUES).filter(([name]) => name !== 'counter' && name !== 'background').map(([, key]) => [key, null]);
+    const { counter, background, ...empty } = fresh();
     return replace({ meals: [], dishes: [], prepared: [], photos: [] }, Object.fromEntries(gone),
       { meals: [], dishes: [], prepared: [], ...empty });
   },
@@ -448,6 +474,7 @@ async function start() {
   app.render();
   await removeOldPictures();
   startEstimates(app);
+  startBackground(app);
   followTheDay();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') app.render();

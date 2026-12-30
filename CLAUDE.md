@@ -49,6 +49,7 @@ Pure modules (no DOM, no storage; tested):
 - `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
   what somebody does not eat; `portions.js` how large a portion
 - `quota.js` requests per day; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
+- `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
 - `upkeep.js` reminder of a backup, old pictures
 
@@ -64,7 +65,8 @@ Rest:
   `suggestion` (a suggested dish), `profile` (food profile, pantry, first visit)
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
-  ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests), `photos`
+  ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
+  `jobs` (runs the background jobs), `review` (what the check changed), `photos`
   (shrinking, file picker), `wake` (screen stays on), `backup`, `share`, `number`, `chips` (lists of words), `fit` (the portion of a
   suggestion)
 
@@ -96,6 +98,8 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second.
 - Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
 - What the user changed by hand always wins over the AI.
+- Background requests are stored and counted before they are sent, and never show an error. A job that ends in any way
+  is taken off Google; whatever still comes back for it leads nowhere.
 - Starter dishes (`state.starters`) are never stored or backed up until changed; the copy keeps the id and stands in for
   the original. Read dishes through `app.allDishes()`.
 - A detail of a view is a path (`dishes/d:<id>/cook`): one level up drops the last part (`nav.js`).

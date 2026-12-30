@@ -428,6 +428,15 @@ a { color: var(--accent); }
 .notice-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .footnote { margin: 0 16px 8px; font-size: .8125rem; text-align: center; }
 
+/* What the later check changed */
+.card.review h2 { margin: 0 0 4px; font-size: 1.0625rem; }
+.review-title { font-weight: 650; }
+.review-line { font-size: .9375rem; }
+.review-row .notice-actions { margin: 4px -4px -4px 0; }
+.review-row + .review-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--divider); }
+.card.review > p { margin: 4px 0 0; }
+.card.review > .notice-actions { margin-top: 8px; }
+
 /* Cooked ahead: the cards on „Heute“ */
 .card.stock p { margin: 0; }
 .stock-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }

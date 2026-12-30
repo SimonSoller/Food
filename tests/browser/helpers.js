@@ -95,11 +95,20 @@ const generated = (value) => ({
  * Stands in for Google. `answers` are used one per request for a meal, the last one again and again: a meal of
  * mealAnswer(), an HTTP status (400 = refused key), or { value, after } to answer only once `after` resolves.
  * `requests` holds what was asked.
+ *
+ * In the background: every start takes the next of `background`, the last one again and again: {} never gets done,
+ * { value } is done at the first look (or once the test sets it on `starts[i].entry`), { status } refuses the start,
+ * { failed: code } ends without an answer, { startAfter } holds the start back. `starts`, `looks` and `drops` hold what
+ * was asked.
  */
 async function fakeGoogle(context) {
   const google = {
     requests: [],
     answers: [mealAnswer('Testgericht', [['Testzutat', 100, 200, 10]])],
+    background: [{}],
+    starts: [],
+    looks: [],
+    drops: [],
     /** A promise and the function that fulfils it, for `after`. */
     gate() {
       let open;
@@ -116,6 +125,7 @@ async function fakeGoogle(context) {
       return reply(request.headers()['x-goog-api-key'] === KEY ? 200 : 400,
         request.headers()['x-goog-api-key'] === KEY ? { models: [] } : { error: { details: [{ reason: 'API_KEY_INVALID' }] } });
     }
+    if (request.url().includes('/interactions')) return interaction(route, reply);
     google.requests.push({ url: request.url(), key: request.headers()['x-goog-api-key'], body: request.postDataJSON() });
     let answer = google.answers.length > 1 ? google.answers.shift() : google.answers[0];
     if (answer?.after) {
@@ -127,6 +137,32 @@ async function fakeGoogle(context) {
     return reply(200, generated(answer));
   });
   return google;
+
+  async function interaction(route, reply) {
+    const request = route.request();
+    const key = request.headers()['x-goog-api-key'];
+    const [, id, action] = request.url().match(/\/interactions(?:\/([^/?]+)(?:\/(cancel))?)?/);
+    if (request.method() === 'POST' && !id) {
+      const entry = { ...(google.background.length > 1 ? google.background.shift() : google.background[0]) };
+      const body = request.postDataJSON();
+      const made = { id: `i${google.starts.length + 1}`, model: body.model, body, key, url: request.url(), entry,
+        headers: request.headers() };
+      google.starts.push(made);
+      if (entry.startAfter) await entry.startAfter;
+      if (entry.status) return reply(entry.status, { error: { code: entry.status, message: 'invented' } });
+      return reply(200, { id: made.id, status: 'in_progress' });
+    }
+    if (request.method() === 'DELETE' || action) {
+      google.drops.push({ id, key, how: action ?? 'delete' });
+      return reply(200, {});
+    }
+    google.looks.push({ id, key });
+    const entry = google.starts.find((made) => made.id === id)?.entry;
+    if (entry?.failed) return reply(200, { id, status: 'failed', errors: [{ code: entry.failed }] });
+    if (!entry?.value) return reply(200, { id, status: 'in_progress' });
+    const content = [{ type: 'text', text: JSON.stringify(entry.value) }];
+    return reply(200, { id, status: 'completed', steps: [{ type: 'model_output', content }] });
+  }
 }
 
 // Elements past the edge of the screen, and texts cut off inside their box.
@@ -248,3 +284,42 @@ export function onBoth(name, options, fn) {
     });
   }
 }
+
+/* Work in the background --------------------------------------------------------------------------------------- */
+
+export const EVENING = '2027-01-05T19:30:00+01:00';
+
+/** Resolves once `fn` is true; for what happens at Google or in the database. */
+export async function until(fn, what = 'something') {
+  for (let i = 0; i < 160; i += 1) {
+    if (await fn()) return;
+    await new Promise((done) => setTimeout(done, 50));
+  }
+  assert.fail(`timed out waiting for ${what}`);
+}
+
+/** A stored estimate, from [name, grams, kcal100]; the names must not be in the food table. */
+export const storedMeal = (id, name, parts, extra) => ({
+  id, at: '2027-01-05T12:00:00+01:00', source: 'text', input: name.toLowerCase(), name, portion: 1,
+  items: parts.map(([item, grams, kcal100]) => ({
+    name: item, grams, kcal100, protein100: 10, carbs100: 10, fat100: 5, from: 'ai',
+  })),
+  assumption: '', state: 'estimated', byHand: false, favorite: false, photo: null, ...extra,
+});
+
+/** The answer of a check, from [ref, parts, reason]. */
+export const checkAnswer = (...checks) => ({
+  checks: checks.map(([ref, parts, reason = '']) => ({ ref, items: mealAnswer('', parts).items, reason })),
+});
+
+/** Stores the meals and switches the AI on, so that the app starts anew with both. */
+export async function seed(app, meals, stored = {}) {
+  for (const meal of meals) await app.db('putRecord', 'meals', meal);
+  for (const [key, value] of Object.entries(stored)) await app.db('putValue', key, value);
+  await app.enableAi();
+}
+
+export const visibility = (page, state) => page.evaluate((value) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, state);

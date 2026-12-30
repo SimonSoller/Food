@@ -94,8 +94,10 @@ function aiGroup(app) {
   ];
   const notes = on ? [
     'An Google gehen dein Text, deine Fotos von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts und für neue Ideen: was da ist, Vorräte, was du magst, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name und kein Gewicht. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
+    'Später prüft ein großes Modell die Schätzungen nach: Dafür gehen Text, Zutaten und Fotos der Mahlzeiten noch einmal an Google. Neue Ideen holt die App auch von selbst, mit deinem kurzen Profil. Solche Anfragen speichert Google bis zu einem Tag.',
     'Der Schlüssel bleibt auf diesem Gerät und kommt in keine Sicherung. Fotografiere keine Personen.',
     `Heute verbraucht: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen.`,
+    `Heute im Hintergrund: Helium ${used.helium} von ${LIMITS.helium}, Hydrogen ${used.hydrogen} von ${LIMITS.hydrogen}.`,
   ] : ['Eine KI von Google schätzt aus Text oder Foto, was du gegessen hast. Kostenlos mit eigenem Schlüssel. Ohne sie trägst du von Hand ein.'];
   return group('ai', 'KI', rows, ...notes);
 }

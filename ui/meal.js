@@ -10,6 +10,7 @@ import { manualSheet } from './manual.js';
 import { whole } from './number.js';
 import { backBar, group, growing, row, segmented } from './parts.js';
 import { picturesOf } from './photos.js';
+import { reviewHint } from './review.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -103,7 +104,8 @@ function totals(app, meal) {
     h('p', { class: 'total-kcal' }, h('strong', null, whole(sum.kcal)), ' kcal'),
     h('p', null, `${whole(sum.protein)} g Eiweiß`),
     unsure && h('p', { class: 'muted', 'data-key': 'unsure' }, 'Unsicher: Bei einer Zutat fehlen Werte. Tippe sie an.'),
-    meal.assumption && h('p', { class: 'muted', 'data-key': 'assumption' }, `Angenommen: ${meal.assumption}`),
+    // After a visible change it is the reason, which the card above already says.
+    meal.assumption && !meal.review && h('p', { class: 'muted', 'data-key': 'assumption' }, `Angenommen: ${meal.assumption}`),
     h('div', { class: 'portion', 'data-key': 'portion' },
       h('span', { 'aria-hidden': 'true' }, 'Portion'),
       segmented('portion', 'Portion', PORTIONS.map((p) => [p, PORTION_NAMES[p]]), meal.portion,
@@ -178,7 +180,13 @@ export function renderMeal(app, meal, up) {
       enterkeyhint: 'done',
       oninput: (e) => {
         const name = e.target.value.replace(/\s+/g, ' ').trim();
-        if (name) app.saveMeal({ ...now(app, meal.id), name, byHand: true });
+        if (!name) return;
+        const current = now(app, meal.id);
+        const { review } = current;
+        // A name given by hand stays, also when the check is taken back.
+        app.saveMeal({
+          ...current, name, byHand: true, ...(review && { review: { ...review, before: { ...review.before, name } } }),
+        });
       },
       onkeydown: (e) => {
         if (e.key !== 'Enter') return;
@@ -189,6 +197,7 @@ export function renderMeal(app, meal, up) {
     meal.input && meal.input !== meal.name && h('p', { class: 'muted input-line', 'data-key': 'input' }, `Eingegeben: ${meal.input}`),
     pictures(app, meal),
     status(app, meal),
+    reviewHint(app, meal),
     meal.items.length > 0 && totals(app, meal),
     ingredients(app, meal),
     when(app, meal),
