@@ -98,13 +98,37 @@ export function parseSimple(text, { foods, mine = new Map() }) {
       ? { name: food.name, grams, count: amount, unit: chosen } : null;
   }
 
-  // One part: [number] [klein|groß] [unit] [klein|groß] name. At every step the rest as a whole name comes first.
+  // „Skyr 200 g“, „Banane 1 Stück“: the amount behind the name, only with a unit, since a bare number there says too
+  // little. A comma or the like between them may part two things: then nothing is certain.
+  function behind(words) {
+    const last = words.at(-1);
+    const grams = Object.hasOwn(GRAMS, last.toLowerCase()) ? GRAMS[last.toLowerCase()] : null;
+    const unit = grams ? null : unitOf(last);
+    if (!grams && !unit) return null;
+    // Two words are „1 1/2“.
+    for (const length of [2, 1]) {
+      const at = words.length - 1 - length;
+      if (at < 1 || /[,;+&]$/.test(words[at - 1])) continue;
+      const { count, used } = leading(words.slice(at, -1));
+      const food = used === length && lookup(words.slice(0, at).join(' '));
+      if (!food) continue;
+      if (unit) return inUnits(food, count, unit, 1);
+      const weight = tenth(count * grams);
+      return weight > 0 && weight <= MAX_GRAMS ? { name: food.name, grams: weight } : null;
+    }
+    return null;
+  }
+
+  // One part: [number] [klein|groß] [unit] [klein|groß] name, or name number unit. At every step the rest as a whole
+  // name comes first.
   function part(source) {
     const words = shown(source).trim().replace(/(\d)\s*(?=(?:kg|g|gr|ml|l|el|tl|stk)(?![\p{L}]))/giu, '$1 ').split(/\s+/);
     if (!words[0]) return null;
     const known = (from) => (from < words.length ? lookup(words.slice(from).join(' ')) : null);
     const alone = known(0);
     if (alone) return inUnits(alone, null, null, 1);
+    const after = !source.includes('\n') && behind(words);
+    if (after) return after;
 
     const { count, used } = leading(words);
     let at = used;

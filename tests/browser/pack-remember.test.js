@@ -151,19 +151,21 @@ onBoth('the short name of the text is taken along, and finds the food next time'
     await app.button('Merken').click();
     await card(app).waitFor({ state: 'detached' });
 
-    // Amount first: a simple entry, without the AI.
-    await app.enter('200 g Skyr');
-    await until(async () => (await meals(app)).length === 2, 'entered');
-    const simple = (await meals(app)).find((meal) => meal.id !== 'm1');
-    assert.deepEqual([simple.items[0].name, simple.items[0].grams, simple.items[0].kcal100, simple.items[0].from, simple.exact],
-      ['Nordtal Skyr Natur', 200, 62, 'mine', true]);
+    // With the amount first or behind the name: a simple entry, without the AI.
+    for (const [text, grams] of [['200 g Skyr', 200], ['Skyr 180 g', 180]]) {
+      await app.enter(text);
+      await until(async () => (await meals(app)).some((meal) => meal.input === text), 'entered');
+      const made = (await meals(app)).find((meal) => meal.input === text);
+      assert.deepEqual([made.items[0].name, made.items[0].grams, made.items[0].kcal100, made.items[0].from, made.exact],
+        ['Nordtal Skyr Natur', grams, 62, 'mine', true]);
+    }
     assert.equal(app.google.requests.filter((request) => request.body).length + app.google.starts.length, 0);
 
-    // Name first is not a simple entry: the AI is asked for that word, and the own values count.
+    // What is no simple entry goes to the AI, which is asked for that word, and the own values count.
     app.google.answers = [mealAnswer('Skyr', [['Skyr', 200, 99, 5]])];
-    await app.enter('Skyr 200 g');
-    await until(async () => (await meals(app)).filter((meal) => meal.items.length).length === 3, 'estimated');
-    const asked = (await meals(app)).find((meal) => meal.input === 'Skyr 200 g');
+    await app.enter('etwas Skyr');
+    await until(async () => (await meals(app)).filter((meal) => meal.items.length).length === 4, 'estimated');
+    const asked = (await meals(app)).find((meal) => meal.input === 'etwas Skyr');
     assert.deepEqual([asked.items[0].name, asked.items[0].kcal100, asked.items[0].from], ['Nordtal Skyr Natur', 62, 'mine']);
     assert.match(app.google.requests.at(-1).body.contents[0].parts[0].text, /mit genau diesem Namen: „Skyr“/);
   });

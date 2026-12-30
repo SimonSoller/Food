@@ -109,7 +109,7 @@ test('simple entries: nothing is guessed', () => {
     'Testpulver', '2 Testpulver', '1 Scheibe Testpulver', // no weight
     '1 Dose Banane', '2 Scheiben Apfel', 'Zucker', '2 Zucker', '2 Salami', // no weight for the unit, or two of them
     'etwa 100 g Butter', '1.000 g Magerquark', '1.5 Bananen', '0 Bananen', '101 Bananen', '50 Becher Magerquark',
-    '0 g Banane', '6 kg Banane', 'Banane 2', 'Magerquark 250 g', 'Milch 200 ml', 'Cola 330 ml Banane', 'Banane 100 g Apfel',
+    '0 g Banane', '6 kg Banane', 'Banane 2', 'Cola 330 ml Banane', 'Banane 100 g Apfel',
     '2x Banane', 'eine Banane Apfel', 'Scheibe', '2', 'zwei Stück', 'Mischbrot, Scheibe', 'ich hatte eine Banane',
     'Käse, Gouda', '2 Scheiben Käse, Gouda', // one food or two
     'halbe Stunde', '3 große', 'gestern Banane',
@@ -117,6 +117,26 @@ test('simple entries: nothing is guessed', () => {
   for (const text of texts) assert.equal(read(text), null, JSON.stringify(text));
   assert.equal(read(Array(40).fill('Banane').join(', ')), null);
   assert.equal(read(`${'Banane, '.repeat(29)}Zauberkraut`), null, 'and soon given up');
+});
+
+test('simple entries: the amount behind the name, only with a unit and only where it is certain', () => {
+  const cases = {
+    'Magerquark 250 g': ['Magerquark 250'],
+    'Magerquark 250g, Banane 1 Stück': ['Magerquark 250', '1 Stück Banane 120'],
+    'Milch 3,5 % 200 ml': ['Milch 3,5 % 200'],
+    'Mischbrot 2 Scheiben und Eier 2 Stück': ['2 Scheibe Mischbrot 90', '2 Stück Ei 110'],
+    'Äpfel 1 1/2 Stück': ['1.5 Stück Apfel 225'],
+    'Reis, gekocht 200 g': ['Reis, gekocht 200'],
+    'Magerquark 250 g Haferflocken 30 g': null,
+    'Magerquark 250 g, Haferflocken 30 g': ['Magerquark 250', 'Haferflocken 30'],
+  };
+  for (const [text, parts] of Object.entries(cases)) assert.deepEqual(said(text), parts, text);
+  const unsure = [
+    'Eier 2', 'Milch 1,5', 'Käse 45 % 30 g', 'Banane Stück', 'Zauberkraut 50 g', 'Magerquark 250 g Banane', 'Banane 0 g',
+    '2 Becher Magerquark 200 g', '200 g Magerquark 1 Becher', 'Magerquark 250 g 30 g', 'Banane, 100 g', 'Banane\n100 g',
+    'Apfel 2 Scheiben', 'ich hatte Banane 100 g',
+  ];
+  for (const text of unsure) assert.equal(read(text), null, JSON.stringify(text));
 });
 
 test('simple entries: the own foods come first, with their weights, and the table fills in', () => {
