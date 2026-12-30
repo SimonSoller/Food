@@ -3,6 +3,7 @@
 // when something was eaten, in which meal, or what was typed about it. Also the product worth a photo of its pack.
 import { normalize } from './foods.js';
 import { findMine } from './mine.js';
+import { packsOf } from './packs.js';
 import { amountText, tenth } from './units.js';
 
 export const MAX_LOG = 200;
@@ -90,8 +91,10 @@ function unknown(meals, foods, mine) {
 export function frequentProduct(meals, { foods, mine, dismissed = [], pending = [] }) {
   const busy = meals.filter((meal) => meal.state === 'waiting' || pending.includes(meal.id))
     .map((meal) => ` ${[meal.input, ...meal.items.map((item) => item.name)].map(normalize).join(' , ')} `);
+  // What can be remembered from a photo already taken is offered by its own card.
+  const offered = new Set(meals.flatMap((meal) => packsOf(meal, { mine })).map(({ key }) => key));
   const often = unknown(meals, foods, mine).filter(({ key, meals: of }) => of.size >= OFTEN
-    && !dismissed.includes(key) && !busy.some((text) => text.includes(` ${key} `)));
+    && !offered.has(key) && !dismissed.includes(key) && !busy.some((text) => text.includes(` ${key} `)));
   // The most frequent, then the one seen last.
   often.reverse().sort((a, b) => b.meals.size - a.meals.size);
   return often[0]?.name ?? null;

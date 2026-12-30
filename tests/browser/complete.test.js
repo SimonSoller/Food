@@ -38,6 +38,16 @@ onBoth('„Heute“ asks about yesterday; „Ja, alles“ and „Rückgängig“
   await app.heading('Heute').waitFor();
 });
 
+onBoth('„Heute“ asks one question at a time', { clock: NOON, ai: true }, async (app) => {
+  const { page } = app;
+  await fill(app);
+  await card(page).waitFor();
+  const product = page.getByRole('region', { name: 'Packung fotografieren' });
+  assert.equal(await product.count(), 0);
+  await card(page).getByRole('button', { name: 'Ja, alles' }).click();
+  await product.waitFor();
+});
+
 onBoth('on a day: marked in the list, answered, changed; adding a meal drops a „no“', { clock: NOON, ai: true }, async (app) => {
   const { page } = app;
   await fill(app);

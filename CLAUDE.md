@@ -47,6 +47,7 @@ Pure modules (no DOM, no storage; tested):
 - `units.js` amounts in units and their grams; `mine.js` „Meine Lebensmittel“ (`profile.foods`),
   their other names and which of them a text names; `simple.js` reads simple entries without the AI
 - `tablereport.js` the log of corrections, the text of „Tabelle verbessern“, the product whose pack is worth a photo
+- `packs.js` the products of photographed packs that are offered to be remembered as own foods
 - `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile
 - `dishes.js` own dishes, starter dishes, new ideas and their use; `prepared.js` what was cooked ahead
 - `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
@@ -77,8 +78,8 @@ Rest:
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
-  `weight` (the weight on „Heute“), `sharing` („Teilen“ and what arrives), `usual` („Wie immer?“ there),
-  `update` (the offer of a new version),
+  `packs` (the offer to remember a photographed pack), `weight` (the weight on „Heute“), `sharing` („Teilen“ and what
+  arrives), `usual` („Wie immer?“ on „Heute“), `update` (the offer of a new version),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
   (shrinking, file picker), `foodform` (the form of an own food),
   `tablesheet` („Tabelle verbessern“), `draft` (what the composer has collected and not entered yet),

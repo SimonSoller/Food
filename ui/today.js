@@ -9,6 +9,7 @@ import { yesterdayCard } from './complete.js';
 import { h } from './dom.js';
 import { canAsk, quotaUsed, resetTime } from './estimate.js';
 import { foodSheet, redrawFoodForm } from './foodform.js';
+import { packCard } from './packs.js';
 import { group, mealRow } from './parts.js';
 import { reviewCard } from './review.js';
 import { stockCards } from './stock.js';
@@ -75,8 +76,8 @@ export function renderToday(app) {
     updateOffer(app),
     ...stockCards(app),
     reviewCard(app),
-    productCard(app),
-    yesterdayCard(app),
+    // One question at a time; the next comes once this one is answered.
+    packCard(app) || yesterdayCard(app) || productCard(app),
     eaten(app, meals, weightRow(app)),
     composer(app, null),
     // Below the field: it never pushes that down.
