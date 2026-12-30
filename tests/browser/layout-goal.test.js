@@ -8,7 +8,7 @@ const BODY = { sex: 'f', born: 1987, height: 170, weight: 65, work: 'mixed', spo
 onBoth('nothing of the goal and its data is cut at 320 and 390 px, dark and light', { clock: NOON }, async (app) => {
   const { page } = app;
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await app.db('putValue', 'profile', { body: { ...BODY, weight: 120, sport: 'much' }, goal: { protein: 100000 } });
+  await app.db('putValue', 'profile', { body: { ...BODY, weight: 120, sport: 'more' }, goal: { protein: 100000 } });
   await app.reload();
   await app.tab('Einstellungen');
   await page.getByText('So wird gerechnet').click();

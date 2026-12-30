@@ -5,9 +5,10 @@
 
 // Times the basal rate: what a day is like, plus sport (sessions of 30 to 60 minutes a week).
 export const WORK = { sit: 1.45, mixed: 1.65, stand: 1.85, heavy: 2.2 };
-export const SPORT = { none: 0, some: 0.15, much: 0.3 };
+// About 0.07 a session (the DGE gives 0.3 for 4 to 5); 'more' is three or more.
+export const SPORT = { none: 0, one: 0.07, two: 0.13, more: 0.25 };
 // Protein in g per kg by sport; without sport more from 65 years on.
-const PER_KG = { none: 0.8, some: 1.2, much: 1.6 };
+const PER_KG = { none: 0.8, one: 1, two: 1.2, more: 1.6 };
 const PER_KG_OLD = 1;
 const OLD = 65;
 const ADULT = 18;

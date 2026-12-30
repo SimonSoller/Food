@@ -104,11 +104,11 @@ onBoth('a backup carries the data and brings the goal back', { clock: NOON }, as
 onBoth('nothing about the body is in a request', { clock: NOON }, async (app) => {
   const { google } = app;
   google.answers = [mealAnswer('Zauberbrei', [['Zauberbrei', 200, 100, 5]])];
-  const body = { sex: 'm', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'some' };
+  const body = { sex: 'm', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'two' };
   // Leaving the app sends the check of the stored meal.
   await seed(app, [storedMeal('a', 'Zauberkuchen', [['Zauberkuchen', 100, 300]])], { profile: { body } });
   await app.enter('Zauberbrei');
   await until(() => google.requests.length === 1 && google.starts.length >= 1, 'a quick and a background request');
   const sent = JSON.stringify([google.requests.map((r) => r.body), google.starts.map((s) => s.body)]);
-  assert.doesNotMatch(sent, /1953|187|113[.,]7|4\.?550|Gewicht|Geschlecht|Geburt|heavy/);
+  assert.doesNotMatch(sent, /1953|187|113[.,]7|4\.?500|Gewicht|Geschlecht|Geburt|heavy/);
 });

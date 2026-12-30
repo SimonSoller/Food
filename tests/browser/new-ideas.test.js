@@ -61,8 +61,8 @@ onBoth('an AI answer that holds something not eaten never shows it, nor stores i
   async (app) => {
     const { google, page } = app;
     google.answers = [ANSWER];
-    // Striking invented body data, from which a goal of 4550 kcal and 105 g is calculated.
-    const body = { sex: 'm', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'some' };
+    // Striking invented body data, from which a goal of 4500 kcal and 105 g is calculated.
+    const body = { sex: 'm', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'two' };
     await app.db('putValue', 'profile', { intolerances: ['Nüsse'], dislikes: ['Pilze'], body });
     await openShort(app);
     await fetchButton(app).click();
@@ -73,8 +73,8 @@ onBoth('an AI answer that holds something not eaten never shows it, nor stores i
     assert.match(sent, /Nicht verwenden: Pilze; Nüsse/);
     assert.match(sent, /Da sind: Zaubergemüse/);
     // Only the size of a meal goes: nothing about the person, nor the goal of the day.
-    assert.match(sent, /etwa 2123 kcal/);
-    assert.doesNotMatch(sent, /1953|187|113[.,]7|4\.?550|105 g|Gewicht|Geschlecht|Geburt|Jahre|heavy/);
+    assert.match(sent, /etwa 2100 kcal/);
+    assert.doesNotMatch(sent, /1953|187|113[.,]7|4\.?500|105 g|Gewicht|Geschlecht|Geburt|Jahre|heavy/);
     assert.equal(google.requests.length, 1);
   });
 

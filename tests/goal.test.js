@@ -22,8 +22,8 @@ test('sex, work and sport', () => {
   assert.equal(goal({ sex: 'm' }).steps.basal, 1517.5);
   assert.equal(goal({ sex: 'x' }).steps.basal, 1434.5);
   assert.deepEqual(Object.keys(WORK).map((work) => goal({ work }).steps.factor), [1.45, 1.65, 1.85, 2.2]);
-  assert.deepEqual(Object.keys(SPORT).map((sport) => goal({ sport }).steps.factor), [1.65, 1.8, 1.95]);
-  assert.deepEqual(Object.keys(SPORT).map((sport) => goal({ sport }).protein), [50, 80, 105]);
+  assert.deepEqual(Object.keys(SPORT).map((sport) => goal({ sport }).steps.factor), [1.65, 1.72, 1.78, 1.9]);
+  assert.deepEqual(Object.keys(SPORT).map((sport) => goal({ sport }).protein), [50, 65, 80, 105]);
 });
 
 test('losing takes at most 500 kcal and never goes below the basal rate', () => {
@@ -40,13 +40,14 @@ test('losing takes at most 500 kcal and never goes below the basal rate', () => 
 });
 
 test('protein counts at most the weight at BMI 25, more from 65 years on, rounded to 5 g', () => {
-  const heavy = goal({ weight: 120, sport: 'much' });
+  const heavy = goal({ weight: 120, sport: 'more' });
   assert.equal(heavy.steps.capped, true);
   assert.equal(Math.round(heavy.steps.weight * 100) / 100, 72.25);
   assert.equal(heavy.protein, 115);
   assert.equal(goal({ born: 1962 }).protein, 65); // 65 years: 1.0 g
   assert.equal(goal({ born: 1963 }).protein, 50);
-  assert.equal(goal({ born: 1962, sport: 'some' }).protein, 80);
+  assert.equal(goal({ born: 1962, sport: 'one' }).protein, 65);
+  assert.equal(goal({ born: 1962, sport: 'two' }).protein, 80);
 });
 
 test('under 18 nothing is calculated; what was typed still counts', () => {
@@ -78,6 +79,16 @@ test('a profile and a backup from before are read, and calculate from then on', 
   assert.deepEqual(goalOf(old, now).kcal, 2000);
   const file = JSON.stringify({ app: 'food', version: 1, meals: [], dishes: [], prepared: [], profile: { goal: { kcal: 2000 } } });
   assert.deepEqual(readBackup(file).data.profile.body, old.body);
+});
+
+test('sport as version 2 stored it keeps a goal, in a profile and in a backup', () => {
+  for (const [before, after] of [['some', 'two'], ['much', 'more'], ['none', 'none']]) {
+    const stored = cleanProfile({ body: { ...BODY, sport: before } });
+    assert.equal(stored.body.sport, after);
+    assert.ok(goalOf(stored, now).kcal > 0);
+    const file = JSON.stringify({ app: 'food', version: 1, meals: [], dishes: [], prepared: [], profile: { body: { ...BODY, sport: before } } });
+    assert.equal(readBackup(file).data.profile.body.sport, after);
+  }
 });
 
 test('a backup carries the body data; implausible values are refused and repaired', () => {

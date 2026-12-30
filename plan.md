@@ -109,9 +109,9 @@ In den Einstellungen, beim Tagesziel, wählst du eins von drei nebeneinander. St
 Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr, Größe, Gewicht, Alltag, Sporteinheiten pro Woche. Fehlt etwas, gibt es kein Ziel statt eines erfundenen. Eine Zahl von Hand gilt immer. Die Automatik lässt sich ausschalten. Die App bewertet nichts.
 
 1. **Grundumsatz** nach Mifflin-St Jeor (1990): 10 × kg + 6,25 × cm − 5 × Alter, + 5 (Mann) oder − 161 (Frau). Ohne Angabe die Mitte (− 78).
-2. **× Aktivität** (PAL-Werte der DGE, jeweils die Mitte): fast nur sitzen 1,45; sitzen, etwas gehen und stehen 1,65; viel gehen und stehen 1,85; körperlich schwer 2,2. Dazu Sport: 1 bis 3 Einheiten + 0,15 (eigene Abstufung), ab 4 Einheiten + 0,3 (DGE: 4- bis 5-mal 30 bis 60 Minuten).
+2. **× Aktivität** (PAL-Werte der DGE, jeweils die Mitte): fast nur sitzen 1,45; sitzen, etwas gehen und stehen 1,65; viel gehen und stehen 1,85; körperlich schwer 2,2. Dazu Sport: 1 Einheit + 0,07, 2 Einheiten + 0,13, ab 3 Einheiten + 0,25 (eigene Abstufung; die DGE nennt + 0,3 für 4- bis 5-mal 30 bis 60 Minuten, also etwa 0,07 je Einheit).
 3. **„Mein Ziel“:** Halten unverändert. Abnehmen − 20 %, höchstens − 500 kcal, nie unter den Grundumsatz. Zunehmen + 10 % (eigene Wahl, der nötige Überschuss ist wissenschaftlich offen). Auf 50 kcal gerundet.
-4. **Eiweiß** nach Sporteinheiten: keine 0,8 g je kg (ab 65 Jahren 1,0), 1 bis 3 Einheiten 1,2, ab 4 Einheiten 1,6. Die DGE nennt für Breitensport 0,8 und erst ab etwa 5 Stunden pro Woche 1,2 bis 2,0. Wir liegen bewusst etwas höher. Es zählt höchstens das Gewicht bei BMI 25. Auf 5 g gerundet.
+4. **Eiweiß** nach Sporteinheiten: keine 0,8 g je kg (ab 65 Jahren 1,0), 1 Einheit 1,0, 2 Einheiten 1,2, ab 3 Einheiten 1,6. Die DGE nennt für Breitensport 0,8 und erst ab etwa 5 Stunden pro Woche 1,2 bis 2,0. Wir liegen bewusst etwas höher. Es zählt höchstens das Gewicht bei BMI 25. Auf 5 g gerundet.
 
 - Unter 18, in der Schwangerschaft und in der Stillzeit passt die Rechnung nicht. Unter 18 rechnet die App nicht, der Rest steht als Hinweis dabei.
 - Beispiel (erfunden): Frau, 40 Jahre, 170 cm, 65 kg, sitzt und geht etwas, kein Sport: Grundumsatz 1.350, Halten 2.250, Abnehmen 1.800, Zunehmen 2.450 kcal, Eiweiß 50 g.

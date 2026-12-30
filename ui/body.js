@@ -10,7 +10,7 @@ const CHOICES = {
   sex: [['f', 'Frau'], ['m', 'Mann'], ['x', 'Keine Angabe']],
   work: [['sit', 'Fast nur sitzen'], ['mixed', 'Sitzen, etwas gehen und stehen'], ['stand', 'Viel gehen und stehen'],
     ['heavy', 'Körperlich schwer']],
-  sport: [['none', 'Keinen'], ['some', '1 bis 3 Mal'], ['much', '4 Mal oder öfter']],
+  sport: [['none', 'Keinen'], ['one', '1 Mal'], ['two', '2 Mal'], ['more', '3 Mal oder öfter']],
 };
 
 // What was typed in the number fields, and which of them was left since.

@@ -68,6 +68,11 @@ const choice = (values) => (value, path, fail) => {
   return values.includes(value) ? value : bad(fail, path, null);
 };
 
+// Sport as version 2 stored it: 'some' was 1 to 3 sessions, 'much' 4 or more.
+const SPORT_BEFORE = { some: 'two', much: 'more' };
+const sportChoice = (value, path, fail) => choice(Object.keys(SPORT))(
+  Object.hasOwn(SPORT_BEFORE, value) ? SPORT_BEFORE[value] : value, path, fail);
+
 const isDay = (value) => /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value))
   && new Date(value).toISOString().startsWith(value);
 
@@ -196,7 +201,7 @@ const bodyFields = record({
   height: nullable(...BODY_LIMITS.height),
   weight: nullable(...BODY_LIMITS.weight),
   work: choice(Object.keys(WORK)),
-  sport: choice(Object.keys(SPORT)),
+  sport: sportChoice,
 });
 const shareFields = record({ breakfast: share('breakfast'), lunch: share('lunch'), dinner: share('dinner') });
 const dishUse = record({
