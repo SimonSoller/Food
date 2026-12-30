@@ -1,7 +1,7 @@
 // Runs the two background jobs, the later check of quick estimates and filling the stock of ideas: at most one of each,
 // stored in state.background so that they survive closing the app. When what is asked is decided in jobs.js, which
 // meals in check.js. Everything here is silent: nothing is said to the person but what the check found.
-import { applyChecks, checkDue, EVENING_HOUR, QUIET_MS, snapshot } from '../check.js';
+import { applyChecks, checkDue, EVENING_HOUR, fitting, QUIET_MS, snapshot } from '../check.js';
 import { getRecord } from '../db.js';
 import { namesForAi, newIdeas } from '../dishes.js';
 import { check, drop, GeminiError, start } from '../gemini.js';
@@ -73,10 +73,14 @@ async function checkRequest(job) {
   const same = job.snapshot.map((was, i) => ({ ref: i + 1, was, meal: meals.find((meal) => meal.id === was.id) }))
     .filter(({ was, meal }) => meal && meal.state === 'estimated' && !meal.byHand && !jobs[meal.id]
       && snapshot([meal])[0].print === was.print);
-  const asked = (await Promise.all(same.map(async ({ ref, meal: { name, input, items, photo } }) => ({
-    ref, name, input, items, images: photo ? (await getRecord('photos', photo))?.images ?? [] : [],
-  })))).filter((meal) => meal.items.length || meal.images.length);
+  let asked = fitting((await Promise.all(same.map(async ({ ref, was, meal: { name, input, items, photo } }) => ({
+    ref, was, name, input, items, images: photo ? (await getRecord('photos', photo))?.images ?? [] : [],
+  })))).filter((meal) => meal.items.length || meal.images.length));
   if (!asked.length) return null;
+  // Before the first request the job keeps only what is sent, so that the rest is checked another time. Later requests
+  // of the same job use the same numbers.
+  const first = !job.requests.length;
+  if (first) asked = asked.map((meal, i) => ({ ...meal, ref: i + 1 }));
   let task = checkTask(asked);
   // The oldest wait for the next check if they do not fit.
   while (document.visibilityState === 'hidden' && !task.images.length && asked.length > 1
@@ -84,7 +88,7 @@ async function checkRequest(job) {
     asked.pop();
     task = checkTask(asked);
   }
-  return task;
+  return { task, ...(first && { snapshot: asked.map(({ was }) => was) }) };
 }
 
 function ideasRequest() {
@@ -107,13 +111,26 @@ function refused(kind, key, error) {
   end(kind);
 }
 
+// The settings say which models Google does not have any more, until a request to one works again.
+function offered(model, there) {
+  const gone = app.state.background.gone ?? [];
+  if (gone.includes(model) === !there) return;
+  set({ gone: there ? gone.filter((name) => name !== model) : [...gone, model] });
+}
+
+// Ended here, or ended or replaced by another tab.
+const over = (kind, mine, at) => epoch[kind] !== mine || jobOf(kind)?.at !== at;
+
 async function ask(kind, model, mine) {
-  const task = kind === 'check' ? await checkRequest(jobOf(kind)) : ideasRequest();
-  if (epoch[kind] !== mine) return;
-  if (!task) {
+  const { at } = jobOf(kind);
+  const built = kind === 'check' ? await checkRequest(jobOf(kind)) : { task: ideasRequest() };
+  if (over(kind, mine, at)) return;
+  if (!built) {
     end(kind);
     return;
   }
+  const { task } = built;
+  if (built.snapshot) set({ [kind]: { ...jobOf(kind), snapshot: built.snapshot } });
   const now = Date.now();
   const before = app.state.background;
   const next = started(jobOf(kind), app.state.counter, model, now);
@@ -124,12 +141,12 @@ async function ask(kind, model, mine) {
   const notSent = () => {
     const back = unsent(next.job, app.state.counter, model, now);
     app.put('counter', back.counter);
-    if (epoch[kind] !== mine) return;
+    if (over(kind, mine, at)) return;
     paused[kind] = Date.now() + PAUSE_MS;
     set({ [kind]: back.job, ...(note && { checks: before.checks, lastIdeas: before.lastIdeas }) });
   };
   // Without the count on record nothing is sent.
-  if (stored.includes(false) || epoch[kind] !== mine) {
+  if (stored.includes(false) || over(kind, mine, at)) {
     notSent();
     return;
   }
@@ -141,18 +158,24 @@ async function ask(kind, model, mine) {
       { keepalive: document.visibilityState === 'hidden' && !task.images.length });
   } catch (error) {
     if (!(error instanceof GeminiError)) throw error;
+    await app.catchUp();
     if (!error.requests) notSent();
-    if (epoch[kind] !== mine) return;
+    if (over(kind, mine, at)) return;
+    if (error.kind === 'model' && app.state.ai.key === key) offered(model, false);
     if (FATAL.includes(error.kind)) refused(kind, key, error);
     else if (error.requests) await store(kind, failed(jobOf(kind), app.state.counter, model, error.kind, Date.now()));
     return;
   }
-  if (epoch[kind] !== mine) {
+  await app.catchUp();
+  if (over(kind, mine, at)) {
     // The job is gone meanwhile: what was just started is not wanted.
     if (result.id) drop(key, result.id, true).catch(() => {});
     return;
   }
-  if (result.id) await set({ [kind]: gotId(jobOf(kind), model, result.id, Date.now()) });
+  if (result.id) {
+    offered(model, true);
+    await set({ [kind]: gotId(jobOf(kind), model, result.id, Date.now()) });
+  }
   else await store(kind, failed(jobOf(kind), app.state.counter, model, result.failure.kind, Date.now()));
 }
 
@@ -187,7 +210,8 @@ async function look(kind, models, mine) {
       result = await check(key, request.id);
     } catch (error) {
       if (!(error instanceof GeminiError)) throw error;
-      if (epoch[kind] !== mine) return;
+      await app.catchUp();
+      if (over(kind, mine, job.at)) return;
       if (FATAL.includes(error.kind)) {
         refused(kind, key, error);
         return;
@@ -195,7 +219,8 @@ async function look(kind, models, mine) {
       // Without a network nothing is known: that is no failure of the request.
       result = error.kind === 'offline' ? { waiting: true } : { failure: { kind: 'busy' } };
     }
-    if (epoch[kind] !== mine) return;
+    await app.catchUp();
+    if (over(kind, mine, job.at)) return;
     const now = Date.now();
     const value = result.value && (kind === 'check'
       ? readChecks(result.value, job.snapshot.map((_, i) => i + 1)) : readDishes(result.value));
@@ -210,7 +235,7 @@ async function look(kind, models, mine) {
       end(kind);
       return;
     }
-    if (epoch[kind] !== mine) return;
+    if (over(kind, mine, job.at)) return;
   }
 }
 
@@ -218,14 +243,18 @@ const sleep = (kind, ms) => {
   timers[kind] = setTimeout(() => pump(kind), Math.min(Math.max(ms, 0) + 50, LONGEST_SLEEP));
 };
 
+// Only the tab that is looked at asks: two would send the same job. `leaving`: what goes out as the app is left.
+const visible = () => document.visibilityState !== 'hidden';
+
 /** Does what is due for the job of this kind. @param {Kind} kind */
-async function pump(kind) {
-  if (running[kind]) return;
+async function pump(kind, leaving = false) {
+  if (running[kind] || (!leaving && !visible())) return;
   clearTimeout(timers[kind]);
   const mine = epoch[kind];
   running[kind] = true;
   try {
-    while (epoch[kind] === mine && mayRun() && jobOf(kind)) {
+    await app.catchUp();
+    while (epoch[kind] === mine && (leaving || visible()) && mayRun() && jobOf(kind)) {
       const now = Date.now();
       if (now < paused[kind]) {
         sleep(kind, paused[kind] - now);
@@ -260,7 +289,7 @@ function considerCheck(leaving) {
   });
   if (!due) return;
   set({ check: newJob('check', now, snapshot(due)) });
-  pump('check');
+  pump('check', leaving);
 }
 
 function considerIdeas() {
@@ -300,9 +329,20 @@ function arm() {
 }
 
 function wake() {
-  consider();
+  if (app.behind()) {
+    app.catchUp().then(wake);
+    return;
+  }
+  if (visible()) consider();
   arm();
   pumpAll();
+}
+
+/** The app is looked at again, with what is stored taken over. */
+export function resumeBackground() {
+  if (!app) return;
+  for (const kind of KINDS) paused[kind] = 0;
+  wake();
 }
 
 /** After a change of the profile, the dishes or what Google allows. */
@@ -326,15 +366,10 @@ export function startBackground(given) {
   for (const kind of KINDS) {
     if (jobOf(kind)) set({ [kind]: reload(jobOf(kind), now) });
   }
-  const again = () => {
-    for (const kind of KINDS) paused[kind] = 0;
-    wake();
-  };
-  window.addEventListener('online', again);
+  window.addEventListener('online', resumeBackground);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') again();
     // Left: what has no picture still gets out.
-    else if (mayRun() && navigator.onLine) considerCheck(true);
+    if (!visible() && mayRun() && navigator.onLine) considerCheck(true);
   });
   wake();
 }

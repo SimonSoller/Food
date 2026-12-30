@@ -503,6 +503,7 @@ a { color: var(--accent); }
 .btn.thumb[aria-pressed="true"] { background: var(--raised); color: var(--accent); }
 .btn.thumb[aria-pressed="true"] .icon { fill: currentColor; }
 .btn.quiet.wide { margin: -14px 0 24px; }
+.btn.quiet.wide.alone { margin-top: 0; }
 
 /* The food profile */
 .btn.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }

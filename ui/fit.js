@@ -31,9 +31,10 @@ export function context(app, { slot, prep }, now = new Date()) {
   const slotKcal = prep
     ? prepTarget({ goalKcal: goal.kcal, slot, shares })
     : slotTarget({ goalKcal: goal.kcal, eatenKcal: eaten.kcal, slot, shares });
-  const all = shares.breakfast + shares.lunch + shares.dinner;
-  const restProtein = goal.protein
-    ? Math.max(0, prep ? goal.protein * shares[slot] / all : goal.protein - eaten.protein) : null;
+  // The protein of one portion: the slot's share, as for the kcal.
+  const restProtein = prep
+    ? prepTarget({ goalKcal: goal.protein, slot, shares })
+    : slotTarget({ goalKcal: goal.protein, eatenKcal: eaten.protein, slot, shares });
   return { ...sorted(fridgeItems(fridge, now)), pantry, profile, now, slotKcal, restProtein, direction: goal.direction };
 }
 

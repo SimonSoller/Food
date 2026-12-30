@@ -15,6 +15,7 @@ import { reviewHint } from './review.js';
 /** @typedef {import('../types.js').App} App */
 
 const MAX_NAME = 80;
+const CHANGED = 'Die Mahlzeit hat sich inzwischen geändert.';
 const PORTION_NAMES = { 0.5: '½', 1: '1', 1.5: '1½', 2: '2' };
 const STAR = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z';
 
@@ -30,7 +31,7 @@ function undoable(app, meal, next, message) {
     label: 'Rückgängig',
     run: () => {
       if (now(app, meal.id) === next) app.saveMeal(meal);
-      else toast('Die Mahlzeit hat sich inzwischen geändert.');
+      else toast(CHANGED);
     },
   });
 }
@@ -117,6 +118,8 @@ function ingredients(app, meal) {
   return group('items', 'Zutaten', [
     ...meal.items.map((item, i) => itemRow(item, i, {
       portion: meal.portion,
+      items: () => now(app, meal.id)?.items,
+      stale: CHANGED,
       change: (change) => app.saveMeal(setItem(now(app, meal.id), i, change)),
       remove: () => {
         const current = now(app, meal.id);
@@ -185,7 +188,7 @@ export function renderMeal(app, meal, up) {
         const { review } = current;
         // A name given by hand stays, also when the check is taken back.
         app.saveMeal({
-          ...current, name, byHand: true, ...(review && { review: { ...review, before: { ...review.before, name } } }),
+          ...current, name, named: true, byHand: true, ...(review && { review: { ...review, before: { ...review.before, name } } }),
         });
       },
       onkeydown: (e) => {

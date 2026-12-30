@@ -80,7 +80,7 @@ export function learnedShares(meals, now) {
   return Object.fromEntries(SLOTS.map((slot, i) => [slot, shares[i]]));
 }
 
-/** What is left of the daily goal for this slot, or null without a goal or a share. */
+/** What is left of the daily goal for this slot, or null without a goal or a share. Also for protein. */
 export function slotTarget({ goalKcal, eatenKcal, slot, shares = DEFAULT_SHARES }) {
   if (!(goalKcal > 0) || !(shares[slot] > 0)) return null;
   const coming = SLOTS.slice(SLOTS.indexOf(slot)).reduce((sum, name) => sum + shares[name], 0);

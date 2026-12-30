@@ -10,6 +10,8 @@ const CHECKS_PER_DAY = 2;
 const MAX_AGE_MS = 7 * 86_400_000; // the pictures are deleted by then
 const MAX_MEALS = 15; // per check, so that the answer stays manageable
 const VISIBLE_PERCENT = 15;
+// Google takes 20 MB with pictures; the text and the frame around them need room too.
+const MAX_IMAGE_CHARS = 14_000_000;
 const FLOAT_SLACK = 1e-6; // exactly 15 % must not slip below by the rounding of the sums
 const UNCHECKABLE = ['hand', 'prepared'];
 
@@ -52,6 +54,20 @@ function print({ name, input, items, portion }) {
   let hash = 0;
   for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
   return `${text.length}.${hash}`;
+}
+
+/**
+ * Those of the meals whose pictures fit into one request together, in their order; the others wait for the next check.
+ * @param {{ images: string[] }[]} meals pictures as base64
+ */
+export function fitting(meals) {
+  let size = 0;
+  return meals.filter(({ images }) => {
+    const own = images.reduce((sum, image) => sum + image.length, 0);
+    if (size + own > MAX_IMAGE_CHARS) return false;
+    size += own;
+    return true;
+  });
 }
 
 /** What the job remembers of the meals sent. The ref of a meal in the request is its index here plus 1. */

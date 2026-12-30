@@ -42,8 +42,8 @@ export function renderToday(app) {
   const open = (meal) => app.nav.open({ detail: meal.id });
   return [
     h('h1', { 'data-key': 'title' }, 'Heute'),
-    reviewCard(app),
     ...stockCards(app),
+    reviewCard(app),
     eaten(app, meals),
     composer(app, null),
     trouble(app, app.state.meals.filter((meal) => meal.state === 'waiting')),

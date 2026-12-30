@@ -8,11 +8,14 @@ import { createNav, detailOf, parentView } from './nav.js';
 import { ownValues } from './nutrition.js';
 import { current } from './quota.js';
 import { excluded } from './diet.js';
+import { changes } from './sync.js';
 import { stalePhotos } from './upkeep.js';
 import { dismissDialog, dropToastAction, hideError, patch, showError, toast } from './ui/dom.js';
 import { allowAsking, dropEstimates, dropJob, pump, startEstimates } from './ui/estimate.js';
 import { renderCook } from './ui/cook.js';
-import { dropBackground, forgetGone, mealChanged, reconsider, startBackground } from './ui/jobs.js';
+import {
+  dropBackground, forgetGone, mealChanged, reconsider, resumeBackground, startBackground,
+} from './ui/jobs.js';
 import { renderDish, renderDishes } from './ui/dishes.js';
 import { renderMeal } from './ui/meal.js';
 import { enterScreen } from './ui/motion.js';
@@ -43,7 +46,7 @@ const VALUES = {
   background: 'background',
 };
 // No job, and nothing asked in the background yet.
-const idle = () => ({ check: null, ideas: null, checks: [], lastIdeas: null, lastChange: null });
+const idle = () => ({ check: null, ideas: null, checks: [], lastIdeas: null, lastChange: null, gone: [] });
 const fresh = () => ({
   profile: cleanProfile(null), ai: { on: false, key: '' }, counter: current(null, Date.now()), jobs: {},
   aiError: null, lastBackup: null, snoozed: null, hinted: false, fridge: null, intro: null, background: idle(),
@@ -62,12 +65,76 @@ const state = {
   updateWaiting: null,
 };
 
-async function load() {
-  const [meals, dishes, prepared] = await Promise.all(['meals', 'dishes', 'prepared'].map(db.getAll));
+const LISTS = ['meals', 'dishes', 'prepared'];
+
+// Everything that is stored.
+async function read() {
+  const lists = await Promise.all(LISTS.map(async (name) => [name, await db.getAll(name)]));
   const stored = await Promise.all(Object.entries(VALUES).map(async ([name, key]) => [name, await db.getValue(key)]));
-  Object.assign(state, { meals, dishes, prepared });
-  for (const [name, value] of stored) if (value !== null) state[name] = value;
-  state.profile = cleanProfile(state.profile);
+  const data = { ...fresh(), ...Object.fromEntries([...lists, ...stored.filter(([, value]) => value !== null)]) };
+  return { ...data, profile: cleanProfile(data.profile) };
+}
+
+const load = async () => Object.assign(state, await read());
+
+/* Another open tab -------------------------------------------------------------------------------------------- */
+
+// The origin is shared with the sister app: the name must stay our own.
+const tabs = new BroadcastChannel('food-changes');
+let stale = false; // another tab has stored something that is not here yet
+let writes = 0; // of this tab
+let taking = null;
+let later;
+
+// Takes over what is stored, and reads again if something was written meanwhile, here or there.
+function takeStored() {
+  taking ??= (async () => {
+    try {
+      let stored;
+      let before;
+      do {
+        stale = false;
+        before = writes;
+        stored = await read();
+      } while (stale || writes !== before);
+      const changed = changes(state, stored, LISTS);
+      if (!Object.keys(changed).length) return;
+      Object.assign(state, changed);
+      dropToastAction(); // it would bring back what was there before
+      app.render();
+    } catch (error) {
+      showError('Die gespeicherten Daten konnten nicht neu geladen werden. Bitte die App neu öffnen.', error);
+    } finally {
+      taking = null;
+    }
+  })();
+  return taking;
+}
+
+const hidden = () => document.visibilityState === 'hidden';
+const inUse = () => !!document.querySelector('dialog[open]')
+  || !!document.activeElement?.matches('textarea, input:not([type="radio"]):not([type="checkbox"])');
+
+// At once while nobody looks, else as soon as no dialog and no field is in use. `goOn`: the other tab is not looked
+// at, so this one asks what is waiting.
+function whenQuiet(goOn) {
+  clearTimeout(later);
+  if (!stale) return;
+  if (!hidden() && inUse()) later = setTimeout(whenQuiet, 1000, goOn);
+  else takeStored().then(() => goOn && resume());
+}
+
+tabs.onmessage = ({ data }) => {
+  stale = true;
+  whenQuiet(data.hidden);
+};
+
+// What was stored is taken over first, then it is asked for what waits.
+function resume() {
+  if (hidden()) return;
+  app.render();
+  pump();
+  resumeBackground();
 }
 
 async function ownFile(path) {
@@ -176,8 +243,9 @@ const replaced = (list, record) => (list.some((entry) => entry.id === record.id)
 async function replace(records, values, next) {
   dropEstimates();
   dropBackground();
-  // When something was last asked stays, like the count of requests.
-  const background = { ...idle(), checks: state.background.checks, lastIdeas: state.background.lastIdeas };
+  // When something was last asked stays, like the count of requests, and what Google said of its models.
+  const { checks, lastIdeas, gone } = state.background;
+  const background = { ...idle(), checks, lastIdeas, gone };
   dropToastAction();
   if (!await app.write(db.replaceAll(records, { ...values, [VALUES.background]: background }))) {
     pump();
@@ -194,6 +262,11 @@ const app = {
   state,
   nav,
 
+  behind: () => stale || !!taking,
+
+  /** Takes over what another tab has stored, if it has. */
+  catchUp: () => (stale || taking ? takeStored() : Promise.resolve()),
+
   render() {
     if (state.tab !== 'ideas') leaveIdeas();
     const screen = screenOf(state);
@@ -209,10 +282,15 @@ const app = {
     showBarTitle(main);
   },
 
-  // Every write goes through here so that a failure is always visible.
+  // Every write goes through here so that a failure is always visible. The banner stays until it is closed: a later
+  // write that works says nothing about the data that was not saved. Other tabs are told.
   write(promise) {
+    writes += 1;
     return promise.then(
-      () => { hideError(); return true; },
+      () => {
+        tabs.postMessage({ hidden: hidden() });
+        return true;
+      },
       (error) => { showError('Speichern fehlgeschlagen. Die letzte Änderung ist nicht gesichert.', error); return false; },
     );
   },
@@ -341,7 +419,8 @@ const app = {
     if (!meal) return;
     const redo = meal.state !== 'waiting' && meal.items.length > 0;
     // A meal without values waits again; one with values keeps them until the new ones are there.
-    app.saveMeal({ ...meal, byHand: redo || meal.state !== 'waiting' ? false : meal.byHand, state: redo ? meal.state : 'waiting' });
+    // What was changed by hand stays so until new values are there (ui/estimate.js).
+    app.saveMeal({ ...meal, state: redo ? meal.state : 'waiting' });
     setJobs(id, { tries: 0, at: 0, error: null, ...(redo && { redo }) });
     app.put('aiError', null);
     app.render();
@@ -358,7 +437,10 @@ const app = {
     // With the key in use until now, while there is still one to take them off Google with.
     if (before.on && (!ai.on || ai.key !== before.key)) dropBackground(before.key);
     app.put('ai', ai);
-    if (ai.key !== before.key) allowAsking();
+    if (ai.key !== before.key) {
+      allowAsking();
+      app.put('background', { ...state.background, gone: [] });
+    }
     if (before.on && !ai.on) {
       dropJob(app, 'fridge');
       dropEstimates();
@@ -379,6 +461,7 @@ const app = {
   // Everything but the count of today's requests: Google keeps counting too.
   deleteAll() {
     const gone = Object.entries(VALUES).filter(([name]) => name !== 'counter' && name !== 'background').map(([, key]) => [key, null]);
+    state.background = { ...state.background, gone: [] }; // the key goes
     const { counter, background, ...empty } = fresh();
     return replace({ meals: [], dishes: [], prepared: [], photos: [] }, Object.fromEntries(gone),
       { meals: [], dishes: [], prepared: [], ...empty });
@@ -481,7 +564,8 @@ async function start() {
   startBackground(app);
   followTheDay();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') app.render();
+    if (hidden()) whenQuiet();
+    else takeStored().then(resume);
   });
   db.requestPersistence();
   registerServiceWorker();

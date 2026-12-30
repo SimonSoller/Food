@@ -1,9 +1,9 @@
 // The „Vorschläge“ tab: what is there, for which meal, and three dishes.
-import { deleteRecord, putRecord } from '../db.js';
+import { getRecord, putRecord } from '../db.js';
 import { newId } from '../days.js';
 import { setUse } from '../dishes.js';
 import { addItems, fridgeDay, fridgeItems, removeItem, splitTerms, toggleMustGo } from '../fridge.js';
-import { suggestionPart } from '../nav.js';
+import { preparedPart, suggestionPart } from '../nav.js';
 import { sums } from '../nutrition.js';
 import { slotOf, SLOTS } from '../portions.js';
 import { excluded, reasonFor, suggestions } from '../suggest.js';
@@ -11,8 +11,9 @@ import { h, svg, toast } from './dom.js';
 import { askFridge, askIdeas, canAsk, dropJob, resetTime, retryJob, jobStatus } from './estimate.js';
 import { context, fitted, SLOT_NAMES } from './fit.js';
 import { whole } from './number.js';
-import { growing, row, segmented, switchRow } from './parts.js';
+import { chevron, group, growing, row, segmented, switchRow } from './parts.js';
 import { MAX_PICTURES, pickPictures, shrink } from './photos.js';
+import { leftText } from './stock.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -55,20 +56,28 @@ function typed(app, field) {
 }
 
 async function pictures(app, files, field) {
-  if (files.length > MAX_PICTURES) toast(`Es zählen die ersten ${MAX_PICTURES} Bilder.`);
   const shrunk = await Promise.all(files.slice(0, MAX_PICTURES).map((file) => shrink(file).catch(() => null)));
-  const images = shrunk.filter(Boolean);
+  let images = shrunk.filter(Boolean);
   if (!images.length) {
     toast('Das Bild konnte nicht gelesen werden.');
     return;
   }
   if (field.isConnected && field.value.trim()) typed(app, field);
   if (!canAsk(app.state)) return;
+  // Pictures that still wait to be read go along with the new ones.
+  const waiting = app.state.jobs.fridge;
+  const earlier = waiting ? (await getRecord('photos', waiting.photo).catch(() => null))?.images ?? [] : [];
+  // Read meanwhile: nothing of them is left to send.
+  const job = app.state.jobs.fridge;
+  if (job && job.photo === waiting?.photo) images = [...earlier, ...images];
+  if (files.length > MAX_PICTURES || images.length > MAX_PICTURES) {
+    toast(`Es passen nur ${MAX_PICTURES} Bilder zusammen. Die letzten fehlen.`);
+  }
   dropJob(app, 'fridge');
   const photo = newId('f');
   // Kept until the answer is there, so that it survives closing the app.
-  await app.write(putRecord('photos', { id: photo, at: Date.now(), images }));
-  askFridge(photo);
+  await app.write(putRecord('photos', { id: photo, at: Date.now(), images: images.slice(0, MAX_PICTURES) }));
+  askFridge(photo, job?.removed);
 }
 
 const icon = (path, kind = '') => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', class: `icon ${kind}` },
@@ -182,12 +191,26 @@ function card(app, dish, ctx, mode) {
       thumb(1, 'mag ich', 'up'), thumb(-1, 'mag ich nicht', 'down')));
 }
 
-// The button that fetches new ideas, and what became of the last tap on it.
-function more(app, mode, short) {
+// What was cooked ahead is named first, the oldest on top.
+function stocked(app) {
+  const entries = [...app.state.prepared].sort((a, b) => a.cookedAt.localeCompare(b.cookedAt));
+  if (!entries.length) return null;
+  return group('stock', 'Vorgekocht', entries.map((entry) => h('button', {
+    type: 'button', class: 'nav-row meal-row', 'data-key': entry.id,
+    onclick: () => app.nav.open({ detail: preparedPart(entry.id) }),
+  }, h('span', { class: 'row-label' },
+    h('span', { class: 'meal-name' }, entry.name || 'Ohne Namen'),
+    h('small', { class: 'muted' }, leftText(entry))), chevron())));
+}
+
+// The button that fetches new ideas, and what became of the last tap on it. Main button while there is room,
+// else a quiet one; `under`: it stands below „Andere zeigen“.
+function more(app, mode, short, under) {
   const phase = jobStatus(app, 'ideas');
   if (!phase) {
-    return short && canAsk(app.state) && h('button', {
-      type: 'button', class: 'btn primary wide', 'data-key': 'ideas', onclick: () => askIdeas(mode),
+    const kind = short ? 'primary wide' : `quiet wide${under ? '' : ' alone'}`;
+    return canAsk(app.state) && h('button', {
+      type: 'button', class: `btn ${kind}`, 'data-key': 'ideas', onclick: () => askIdeas(mode),
     }, 'Neue Ideen holen');
   }
   const texts = {
@@ -209,7 +232,9 @@ export function renderIdeas(app) {
   const now = new Date();
   const mode = { slot: chosen ?? (prep ? 'lunch' : slotOf(now)), prep };
   const ctx = context(app, mode, now);
-  const dishes = app.allDishes().filter((dish) => !mode.prep || dish.reheats);
+  // What is in the stock is named above and not suggested again. For cooking ahead everything counts.
+  const cooked = new Set(mode.prep ? [] : app.state.prepared.map((entry) => entry.dishId));
+  const dishes = app.allDishes().filter((dish) => (!mode.prep || dish.reheats) && !cooked.has(dish.id));
   const { profile } = app.state;
   const key = JSON.stringify([mode, ctx.fridge, ctx.mustGo, Math.round(ctx.slotKcal ?? -1), ctx.direction, profile.intolerances,
     profile.dislikes, profile.pantry]);
@@ -252,11 +277,12 @@ export function renderIdeas(app) {
       chosen = null;
       app.render();
     })),
+    !mode.prep && stocked(app),
     ...cards.map((dish) => card(app, dish, ctx, mode)),
     !cards.length && h('p', { class: 'muted empty-note', 'data-key': 'none' }, 'Dazu passt gerade keins deiner Gerichte.'),
     further && cards.length > 0 && h('button', { type: 'button', class: 'btn wide', 'data-key': 'other', onclick: other },
       'Andere zeigen'),
-    more(app, mode, all.length < SHOWN),
+    more(app, mode, all.length < SHOWN, further && cards.length > 0),
     h('div', { class: 'rows mine', 'data-key': 'mine' },
       row('Meine Gerichte', () => app.nav.open({ detail: 'dishes' }), { leads: true })),
   ].filter(Boolean);

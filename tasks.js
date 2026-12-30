@@ -103,15 +103,18 @@ export function fridgeTask({ images = [], text = '' }) {
   ], object({ found: array(STRING) }), images);
 }
 
+const AVOID_RULE = 'Was unter „Nicht verwenden“ steht, kommt nirgends vor, auch nicht als Teil einer Soße, Paste oder Mischung.';
 const ingredientLine = (item) => `${quoted(item.name, MAX_TERM)} ${Math.round(item.grams)} g`;
 const STEP_RULES = '3 bis 7 kurze Schritte in der Du-Form, mit Hitze und Zeit, wo es darauf ankommt. Keine Mengenangaben (die App zeigt sie und rechnet sie um), keine Nummern.';
 
 /** Short cooking steps for one dish. */
-export function stepsTask(dish) {
+export function stepsTask(dish, avoid = []) {
+  const never = quotedTerms(avoid);
   return task('flashLite', [
     'Schreibe Kochschritte für dieses Gericht. Nutze nur diese Zutaten, dazu höchstens Wasser, Salz, Pfeffer und Gewürze.',
     DATA_RULE,
-    data(`Gericht: ${quoted(dish.name, MAX_NAME)}\nZutaten für eine Portion: ${list(dish.items).slice(0, MAX_ITEMS).map(ingredientLine).join('; ')}`),
+    data(`Gericht: ${quoted(dish.name, MAX_NAME)}\nZutaten für eine Portion: ${list(dish.items).slice(0, MAX_ITEMS).map(ingredientLine).join('; ')}${never ? `\nNicht verwenden: ${never}` : ''}`),
+    never && AVOID_RULE,
     `steps: ${STEP_RULES}`,
   ], object({ steps: array(STRING) }));
 }
@@ -141,7 +144,7 @@ export function dishesTask({ kind = 'flashLite', count, known = [], fridge = [],
       have ? '- Nutze nur, was da oder immer vorrätig ist, dazu Wasser, Salz, Pfeffer. Nicht alles muss verwendet werden.'
         : '- Zutaten, die es in jedem Supermarkt gibt.',
       quotedTerms(mustGo) && '- Verwende möglichst, was zuerst verbraucht werden muss.',
-      quotedTerms(avoid) && '- Was unter „Nicht verwenden“ steht, kommt nirgends vor, auch nicht als Teil einer Soße, Paste oder Mischung.',
+      quotedTerms(avoid) && `- ${AVOID_RULE}`,
       quotedTerms(known, MAX_KNOWN) && '- „Gern gegessen“ zeigt nur die Richtung: Schlage Neues vor, keine bloße Abwandlung davon.',
       kcal > 0 && `- Eine Portion hat etwa ${Math.round(kcal)} kcal. Wähle die Gramm danach; Anhalt je Portion: Fleisch oder Fisch 125 g, Nudeln oder Reis roh 70 g, Käse 40 g, Öl 5 bis 10 g.`,
       protein > 0 && `- Eine Portion hat möglichst ${Math.round(protein)} g Eiweiß oder mehr.`,

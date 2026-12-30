@@ -109,8 +109,9 @@ export function rank(dishes, ctx) {
     .map(({ dish }) => dish);
 }
 
-// Worth showing: not rejected, and most of it is there if the fridge is known.
-const fits = (dish, ctx) => record(dish, ctx).rating !== -1 && (availability(dish, ctx) ?? 1) >= MIN_AVAILABLE;
+// Worth showing: it has a name and ingredients, is not rejected, and most of it is there if the fridge is known.
+const fits = (dish, ctx) => !!dish.name.trim() && dish.items.length > 0 && record(dish, ctx).rating !== -1
+  && (availability(dish, ctx) ?? 1) >= MIN_AVAILABLE;
 
 const isKnown = (dish, ctx) => {
   const { count = 0, rating = 0 } = record(dish, ctx);

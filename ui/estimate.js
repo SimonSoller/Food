@@ -2,7 +2,7 @@
 // one at a time, counted before it is sent. What waits is stored first and asked about afterwards; what is remembered about asking is in state.jobs,
 // stored too, so that nothing is asked twice after the app was closed. The decisions are in estimate.js.
 import { deleteRecord, getRecord } from '../db.js';
-import { editDish, namesForAi, newIdeas } from '../dishes.js';
+import { editDish, foreignTerms, namesForAi, newIdeas, stepsAllowed } from '../dishes.js';
 import { accepts, acceptsSteps, failed, nextList, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
 import { addItems, fridgeDay, fridgeItems } from '../fridge.js';
 import { generate, GeminiError } from '../gemini.js';
@@ -86,8 +86,8 @@ function queue(key, fields) {
   pump();
 }
 
-/** Has the pictures stored under `photo` read. */
-export const askFridge = (photo) => queue('fridge', { photo, removed: [] });
+/** Has the pictures stored under `photo` read; `removed`: what was taken out of the list and stays out. */
+export const askFridge = (photo, removed = []) => queue('fridge', { photo, removed });
 
 /** New dishes for this slot, also „Nochmal versuchen“. @param {import('./fit.js').Mode} mode */
 export const askIdeas = ({ slot, prep }) => queue('ideas', { slot, prep });
@@ -117,6 +117,12 @@ export function dropJob(app, key) {
 export function pump() {
   clearTimeout(timer);
   const { state } = app;
+  // Only the tab that is looked at asks, with what is stored now: no job is sent by two.
+  if (document.visibilityState === 'hidden') return;
+  if (app.behind()) {
+    app.catchUp().then(pump);
+    return;
+  }
   if (running || !canAsk(state) || state.aiError || !navigator.onLine) return;
   const now = Date.now();
   const dishes = app.allDishes();
@@ -191,6 +197,7 @@ async function request(task, own) {
     result = await generate(key, { model: MODELS.flashLite, ...task }, { signal: own.controller.signal });
   } catch (error) {
     if (!(error instanceof GeminiError)) throw error;
+    await app.catchUp();
     if (!error.requests) giveBack();
     for (let i = 1; i < error.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
     if (running !== own || error.kind === 'aborted') return null;
@@ -205,6 +212,8 @@ async function request(task, own) {
     if (app.state.ai.key === key) app.put('aiError', { kind: error.kind, message: error.message });
     return null;
   }
+  // Before the answer is written into what another tab may have changed meanwhile.
+  await app.catchUp();
   for (let i = 1; i < result.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
   if (result.failure?.kind === 'quota') app.put('counter', exhaust(app.state.counter, KIND, Date.now()));
   return running === own ? result : null;
@@ -225,8 +234,10 @@ async function ask(sent, own) {
   if (result) apply(sent, result);
 }
 
+const notEaten = () => [...app.state.profile.dislikes, ...app.state.profile.intolerances];
+
 async function askForSteps(sent, own) {
-  const result = await request(stepsTask(sent), own);
+  const result = await request(stepsTask(sent, foreignTerms(sent, notEaten())), own);
   if (!result) return;
   const dish = app.allDishes().find((d) => d.id === sent.id);
   const job = app.state.jobs[own.id];
@@ -236,7 +247,8 @@ async function askForSteps(sent, own) {
     return;
   }
   const steps = result.value && readSteps(result.value);
-  if (!steps?.length) {
+  // A step with something that is not eaten makes the whole answer unusable: left out, the recipe would be wrong.
+  if (!steps?.length || !stepsAllowed(steps, dish, notEaten())) {
     setJob(own.id, failed(job, result.failure?.kind ?? 'busy'));
     return;
   }
@@ -255,7 +267,8 @@ async function askForFound(own) {
   }
   const result = await request(fridgeTask({ images }), own);
   const job = app.state.jobs.fridge;
-  if (!result || !job) return;
+  // Dropped or replaced by other pictures meanwhile.
+  if (!result || job?.photo !== photo) return;
   const found = result.value && readFridge(result.value);
   if (!found) {
     setJob('fridge', failed(job, result.failure?.kind ?? 'busy'));
@@ -277,7 +290,7 @@ async function askForFound(own) {
 function ideasTask(mode) {
   const { profile } = app.state;
   const dishes = app.allDishes();
-  const avoid = [...profile.dislikes, ...profile.intolerances];
+  const avoid = notEaten();
   const ctx = context(app, mode);
   const { fridge, mustGo, pantry, slotKcal, restProtein } = ctx;
   return dishesTask({
@@ -302,7 +315,7 @@ async function askForIdeas(own) {
   // Checked here, before anything is stored or shown.
   const found = newIdeas(answer, {
     dishes: app.allDishes(),
-    terms: [...profile.dislikes, ...profile.intolerances],
+    terms: notEaten(),
     sources: { foods, own: ownValues(meals) },
     now: Date.now(),
   });
@@ -332,10 +345,10 @@ function apply(sent, { value, failure }) {
   }
   const sources = { foods: app.state.foods, own: ownValues(app.state.meals) };
   const items = answer.items.map((item) => resolveItem(item, sources));
-  // A name given by hand stays.
-  const renamed = meal.name !== sent.name || sent.byHand;
+  // A name given by hand stays. Other changes by hand are gone with the old values.
+  const renamed = meal.name !== sent.name || !!sent.named;
   const { exact, review, ...rest } = meal;
-  const name = renamed ? meal.name : answer.name;
+  const name = renamed || sent.byHand ? meal.name : answer.name;
   app.saveMeal({ ...rest, name, items, assumption: answer.assumption, state: 'estimated', byHand: renamed });
   app.announce(`${name}: ${whole(sums(items, meal.portion).kcal)} kcal`);
 }
@@ -352,9 +365,6 @@ export function startEstimates(given) {
     wake();
   });
   window.addEventListener('offline', () => app.render());
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') wake();
-  });
   app.put('counter', current(app.state.counter, Date.now()));
   pump();
 }

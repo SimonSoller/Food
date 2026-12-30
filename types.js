@@ -10,7 +10,7 @@
 /**
  * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared', input: string,
  *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
- *   byHand: boolean, favorite: boolean, photo: string | null, exact?: true,
+ *   byHand: boolean, named?: true, favorite: boolean, photo: string | null, exact?: true,
  *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
  */
 
@@ -25,8 +25,8 @@
  *   looked?: number }[] }} BackgroundJob see jobs.js; `snapshot`: the meals to check, see check.js */
 
 /** @typedef {{ check: BackgroundJob | null, ideas: BackgroundJob | null, checks: number[], lastIdeas: number | null,
- *   lastChange: number | null }} Background `checks`: when the last two were started; `lastIdeas` likewise;
- *   `lastChange`: when a meal was last added or changed */
+ *   lastChange: number | null, gone: string[] }} Background `checks`: when the last two were started; `lastIdeas`
+ *   likewise; `lastChange`: when a meal was last added or changed; `gone`: models Google answered 404 for */
 
 /** @typedef {{ day: string, items: { name: string, mustGo?: boolean }[] }} Fridge what is there on `day` */
 
@@ -77,6 +77,8 @@
  * @property {State} state
  * @property {ReturnType<typeof import('./nav.js').createNav>} nav
  * @property {() => void} render
+ * @property {() => boolean} behind whether another tab has stored something that is not here yet
+ * @property {() => Promise<void>} catchUp takes that over
  * @property {(promise: Promise<unknown>) => Promise<boolean>} write shows a failure; false if it failed
  * @property {(name: string, value: unknown) => Promise<boolean>} put replaces and stores a value of the state
  * @property {(meal: Meal) => void} saveMeal new or changed

@@ -132,6 +132,7 @@ const mealRecord = record({
   assumption: text(MAX_TEXT),
   state: oneOf(['waiting', 'estimated', 'checked'], 'estimated'),
   byHand: boolean,
+  named: mark,
   favorite: boolean,
   photo: () => null,
   exact: mark,

@@ -89,6 +89,11 @@ function edited(item, change) {
   return next;
 }
 
+const ITEM_FIELDS = ['name', 'grams', 'kcal100', 'protein100', 'carbs100', 'fat100'];
+
+/** Whether `current` is still the ingredient that `opened` was: what is known by its index may have been replaced. */
+export const sameItem = (current, opened) => !!current && ITEM_FIELDS.every((field) => current[field] === opened[field]);
+
 /** Changes ingredient `index`; a changed value per 100 g makes it the user's own. */
 export function setItem(meal, index, change) {
   return changed(meal, { items: meal.items.map((item, i) => (i === index ? edited(item, change) : { ...item })) });

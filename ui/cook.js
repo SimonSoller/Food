@@ -1,13 +1,13 @@
 // „Koche ich“: the ingredients for as many portions as are cooked, and the steps, in a size to read from the stove.
 import { countUse, setUse } from '../dishes.js';
 import { isSpent, stepsKey } from '../estimate.js';
-import { scaleItems } from '../portions.js';
+import { scaleItems, slotOf, SLOTS } from '../portions.js';
 import { cook, eat, portionsText } from '../prepared.js';
 import { h, toast } from './dom.js';
 import { askSteps, canAsk, resetTime, stepsStatus } from './estimate.js';
-import { context, fitted } from './fit.js';
+import { context, fitted, SLOT_NAMES } from './fit.js';
 import { plain } from './number.js';
-import { backBar, group, row } from './parts.js';
+import { backBar, group, row, segmented, switchRow } from './parts.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -17,6 +17,15 @@ const MAX_COUNT = 12;
 // How many portions are cooked of each dish, kept over renders. A suggestion starts with one, unless it is to be
 // cooked ahead.
 const counts = new Map();
+// Likewise: the meal chosen for several portions, and where the fitting was switched off.
+const slots = new Map();
+const unfitted = new Set();
+
+function forget(key) {
+  counts.delete(key);
+  slots.delete(key);
+  unfitted.delete(key);
+}
 
 /** Counts the dish and returns how to take that back. */
 function counted(app, id) {
@@ -44,7 +53,7 @@ function toStock(app, dish, items, portions, key) {
   const uncount = counted(app, dish.id);
   const entry = cook(dish, { items, portions, now: new Date() });
   app.savePrepared(entry);
-  counts.delete(key);
+  forget(key);
   app.nav.back();
   toast(`${portionsText(portions)} im Vorrat`, {
     label: 'Rückgängig',
@@ -89,15 +98,18 @@ function suggestion(app, dish) {
 }
 
 /**
- * One portion of a suggestion is fitted to what is left for its meal today, several to the size of a meal as such.
+ * One portion is fitted to what is left for its meal today, several to the size of a meal as such: lunch, unless
+ * chosen otherwise (plan.md, chapter 5).
  * @param {App} app @param {object} dish @param {string} up @param {import('./fit.js').Mode} [mode] of a suggestion
  */
 export function renderCook(app, dish, up, mode) {
   const key = mode ? `${mode.prep}:${dish.id}` : dish.id;
   const count = counts.get(key) ?? (mode && !mode.prep ? 1 : DEFAULT_COUNT);
-  const items = mode
-    ? fitted(app, dish, context(app, { slot: mode.slot, prep: mode.prep || count > 1 })).dish.items
-    : dish.items;
+  const prep = !!mode?.prep || count > 1;
+  // A suggestion for cooking ahead was made for a meal already; one for tonight says nothing about other days.
+  const slot = prep ? slots.get(key) ?? (mode?.prep ? mode.slot : 'lunch') : mode?.slot ?? slotOf(new Date());
+  const { dish: portion, changed } = fitted(app, dish, context(app, { slot, prep }));
+  const items = unfitted.has(key) ? dish.items : portion.items;
   const steps = dish.steps.filter((step) => step.trim());
   const empty = !dish.items.length;
   return [
@@ -105,6 +117,16 @@ export function renderCook(app, dish, up, mode) {
     h('h1', { 'data-key': 'title' }, dish.name || 'Gericht'),
     dish.minutes > 0 && h('p', { class: 'muted input-line', 'data-key': 'minutes' }, `${dish.minutes} Minuten`),
     stepper(app, key, count, mode && !mode.prep ? 'Menge' : 'Vorkochen'),
+    count > 1 && app.state.profile.goal.kcal > 0 && h('div', { class: 'slot', 'data-key': 'slot' },
+      segmented('cook-slot', 'Mahlzeit', SLOTS.map((name) => [name, SLOT_NAMES[name]]), slot, (name) => {
+        slots.set(key, name);
+        app.render();
+      })),
+    changed && h('div', { class: 'rows prep', 'data-key': 'fit' }, switchRow('An mein Ziel anpassen', !unfitted.has(key), (on) => {
+      if (on) unfitted.delete(key);
+      else unfitted.add(key);
+      app.render();
+    })),
     h('section', { class: 'group', 'data-key': 'items' },
       h('h2', { class: 'group-title' }, `Zutaten für ${portionsText(count)}`),
       empty

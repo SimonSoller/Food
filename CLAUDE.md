@@ -52,10 +52,11 @@ Pure modules (no DOM, no storage; tested):
 - `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
 - `upkeep.js` reminder of a backup, old pictures
+- `sync.js` what another open tab has stored, taken over into the state
 
 Rest:
 
-- `app.js` state, persistence, rendering the tab, service worker
+- `app.js` state, persistence, rendering the tab, other open tabs, service worker
 - `theme.js` look and colour of this device; a classic script run before the stylesheet
 - `db.js` IndexedDB
 - `types.js` JSDoc typedefs (nothing imports it at runtime)
@@ -97,7 +98,14 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
   again on every render, so that a changed intolerance counts at once.
 - There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second.
 - Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
-- What the user changed by hand always wins over the AI.
+- What the user changed by hand always wins over the AI. `byHand` stays while a new estimate is pending; `named` marks
+  a name typed by hand.
+- What is open may be replaced behind the person's back (the AI, another tab): act on an ingredient or step by its
+  index only after checking that it is still the one that was opened.
+- Several tabs: `write()` tells the others (BroadcastChannel `food-changes`), which reload at once if hidden, else at a
+  quiet moment. After waiting for Google, `await app.catchUp()` before reading or writing state. Only the visible tab
+  asks (but for the check sent while leaving).
+- The error banner is closed by the person only: a later write that works does not hide it.
 - Background requests are stored and counted before they are sent, and never show an error. A job that ends in any way
   is taken off Google; whatever still comes back for it leads nowhere.
 - Starter dishes (`state.starters`) are never stored or backed up until changed; the copy keeps the id and stands in for

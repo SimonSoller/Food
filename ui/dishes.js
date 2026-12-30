@@ -3,7 +3,7 @@ import { editDish, myDishes, newDish } from '../dishes.js';
 import { dishPart } from '../nav.js';
 import { addItem, removeItem, setItem, sums } from '../nutrition.js';
 import { h, toast } from './dom.js';
-import { itemRow } from './items.js';
+import { heldBy, hold, itemRow } from './items.js';
 import { manualSheet } from './manual.js';
 import { parseNumber } from './number.js';
 import { amounts, backBar, chevron, fieldRow, group, growing, row, switchRow } from './parts.js';
@@ -13,6 +13,7 @@ import { amounts, backBar, chevron, fieldRow, group, growing, row, switchRow } f
 const MAX_NAME = 80;
 const MAX_STEP = 400;
 const MAX_MINUTES = 600;
+const CHANGED = 'Das Gericht hat sich inzwischen geändert.';
 
 // Always the dish as it is now.
 const now = (app, id) => app.allDishes().find((dish) => dish.id === id);
@@ -33,7 +34,7 @@ function undoable(app, id, change, message) {
     run: () => {
       const current = now(app, id);
       if (JSON.stringify(current) === JSON.stringify(after)) app.saveDish(before);
-      else toast('Das Gericht hat sich inzwischen geändert.');
+      else toast(CHANGED);
     },
   });
 }
@@ -73,6 +74,8 @@ function ingredients(app, dish) {
   const items = (change) => edit(app, dish.id, (current) => ({ items: change({ items: current.items }).items }));
   return group('items', 'Zutaten für 1 Portion', [
     ...dish.items.map((item, i) => itemRow(item, i, {
+      items: () => now(app, dish.id)?.items,
+      stale: CHANGED,
       change: (change) => items((current) => setItem(current, i, change)),
       remove: () => undoable(app, dish.id, (current) => ({ items: removeItem({ items: current.items }, i).items }),
         `${item.name} gelöscht`),
@@ -107,9 +110,20 @@ function steps(app, dish) {
       h('span', { class: 'muted', 'aria-hidden': 'true' }, `${i + 1}.`),
       growing({
         value: step, 'aria-label': `Schritt ${i + 1}`, maxlength: String(MAX_STEP),
-        oninput: (e) => edit(app, dish.id, (current) => ({
-          steps: current.steps.map((old, j) => (j === i ? e.target.value : old)),
-        })),
+        onfocus: (e) => hold(e.target, step),
+        oninput: (e) => {
+          const field = e.target;
+          const stored = now(app, dish.id)?.steps[i];
+          // The steps may have been replaced while the field was in use.
+          if (stored !== heldBy(field, step)) {
+            toast(CHANGED);
+            field.value = stored ?? '';
+            hold(field, stored);
+            return;
+          }
+          hold(field, field.value);
+          edit(app, dish.id, (current) => ({ steps: current.steps.map((old, j) => (j === i ? field.value : old)) }));
+        },
       }),
       h('button', {
         type: 'button', class: 'btn remove', 'aria-label': `Schritt ${i + 1} entfernen`,

@@ -1,7 +1,7 @@
 // The dishes: the own ones, the starter dishes that come with the app, and how often they were cooked (plan.md,
 // chapters 6 and 7). A starter is not stored until it is changed; the stored copy keeps its id and stands in for it.
 import { dayKey, newId } from './days.js';
-import { excluded } from './diet.js';
+import { excluded, words } from './diet.js';
 import { normalize } from './foods.js';
 import { resolveItem } from './nutrition.js';
 
@@ -84,6 +84,25 @@ export function staleIdeas(dishes, usage, keep) {
     .map((dish) => dish.id);
 }
 
+const asDish = (text) => ({ name: text, items: [] });
+
+/** The terms that the dish does not hold itself: what is in the person's own dish is no reason to refuse anything. */
+export const foreignTerms = (dish, terms) => terms.filter((term) => !excluded(dish, [term]));
+
+// Shorter words are too often the end of another food.
+const MIN_REFERENCE = 5;
+
+/**
+ * Whether suggested steps name nothing of `terms` that the dish does not hold. A word that is the end of an
+ * ingredient („Hackfleisch“ for „Rinderhackfleisch“) means that ingredient.
+ */
+export function stepsAllowed(steps, dish, terms) {
+  const own = dish.items.flatMap((item) => words(item.name));
+  const foreign = foreignTerms(dish, terms);
+  return steps.every((step) => !excluded(asDish(words(step)
+    .filter((word) => word.length < MIN_REFERENCE || !own.some((other) => other.endsWith(word))).join(' ')), foreign));
+}
+
 /**
  * The dishes of an answer (readDishes) that may go into the stock of ideas: with their values, nothing of `terms`
  * in them, their steps included, and no name that is there already.
@@ -94,10 +113,13 @@ export function newIdeas(answer, { dishes, terms, sources, now }) {
   for (const raw of answer) {
     const name = normalize(raw.name);
     const items = raw.items.map((item) => resolveItem(item, sources));
-    const texts = [raw.name, ...raw.steps].map((text) => ({ name: text, items: [] }));
-    if (names.has(name) || [{ name: '', items }, ...texts].some((part) => excluded(part, terms))) continue;
+    if (names.has(name) || [{ name: '', items }, ...[raw.name, ...raw.steps].map(asDish)].some((part) => excluded(part, terms))) {
+      continue;
+    }
     names.add(name);
-    found.push(newDish({ ...raw, items, origin: 'idea', createdAt: now }));
+    // A sentence about the dish may name what is not eaten although the dish is free of it: only the sentence goes.
+    const why = raw.why && excluded(asDish(raw.why), terms) ? '' : raw.why;
+    found.push(newDish({ ...raw, why, items, origin: 'idea', createdAt: now }));
   }
   return found;
 }
