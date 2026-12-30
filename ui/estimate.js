@@ -2,6 +2,7 @@
 // one at a time, counted before it is sent. What waits is stored first and asked about afterwards; what is remembered about asking is in state.jobs,
 // stored too, so that nothing is asked twice after the app was closed. The decisions are in estimate.js.
 import { deleteRecord, getRecord } from '../db.js';
+import { notEaten } from '../diet.js';
 import { editDish, foreignTerms, namesForAi, newIdeas, stepsAllowed } from '../dishes.js';
 import { accepts, acceptsSteps, failed, nextList, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
 import { addItems, fridgeDay, fridgeItems } from '../fridge.js';
@@ -255,10 +256,10 @@ async function ask(sent, own) {
   if (result) apply(sent, result, !!audio);
 }
 
-const notEaten = () => [...app.state.profile.dislikes, ...app.state.profile.intolerances];
+const avoided = () => notEaten(app.state.profile);
 
 async function askForSteps(sent, own) {
-  const result = await request(stepsTask(sent, foreignTerms(sent, notEaten())), own);
+  const result = await request(stepsTask(sent, foreignTerms(sent, avoided())), own);
   if (!result) return;
   const dish = app.allDishes().find((d) => d.id === sent.id);
   const job = app.state.jobs[own.id];
@@ -269,7 +270,7 @@ async function askForSteps(sent, own) {
   }
   const steps = result.value && readSteps(result.value);
   // A step with something that is not eaten makes the whole answer unusable: left out, the recipe would be wrong.
-  if (!steps?.length || !stepsAllowed(steps, dish, notEaten())) {
+  if (!steps?.length || !stepsAllowed(steps, dish, avoided())) {
     setJob(own.id, failed(job, result.failure?.kind ?? 'busy'));
     return;
   }
@@ -311,7 +312,7 @@ async function askForFound(own) {
 function ideasTask(mode) {
   const { profile } = app.state;
   const dishes = app.allDishes();
-  const avoid = notEaten();
+  const avoid = avoided();
   const ctx = context(app, mode);
   const { fridge, mustGo, pantry, slotKcal, restProtein } = ctx;
   return dishesTask({
@@ -336,7 +337,7 @@ async function askForIdeas(own) {
   // Checked here, before anything is stored or shown.
   const found = newIdeas(answer, {
     dishes: app.allDishes(),
-    terms: notEaten(),
+    terms: avoided(),
     sources: { foods, own: ownValues(meals) },
     now: Date.now(),
   });

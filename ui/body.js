@@ -1,17 +1,11 @@
 // „Meine Angaben“: what the daily goal is calculated from (goal.js). It stays on this device and in the backup.
-import { BODY_LIMITS, BODY_NAMES, goalOf, UNDER_HINT } from '../goal.js';
+import { dayKey } from '../days.js';
+import { BODY_CHOICES, BODY_LIMITS, BODY_NAMES, goalOf, UNDER_HINT, withWeight } from '../goal.js';
 import { h } from './dom.js';
 import { parseNumber, plain, whole } from './number.js';
-import { backBar, fieldRow, group } from './parts.js';
+import { backBar, choiceGroup, fieldRow, group } from './parts.js';
 
 /** @typedef {import('../types.js').App} App */
-
-const CHOICES = {
-  sex: [['f', 'Frau'], ['m', 'Mann'], ['x', 'Keine Angabe']],
-  work: [['sit', 'Fast nur sitzen'], ['mixed', 'Sitzen, etwas gehen und stehen'], ['stand', 'Viel gehen und stehen'],
-    ['heavy', 'Körperlich schwer']],
-  sport: [['none', 'Keinen'], ['one', '1 Mal'], ['two', '2 Mal'], ['more', '3 Mal oder öfter']],
-};
 
 // What was typed in the number fields, and which of them was left since.
 const typed = new Map();
@@ -22,17 +16,10 @@ function save(app, name, value) {
   app.render();
 }
 
-function choices(app, name, title, note) {
-  const current = app.state.profile.body[name];
-  return h('section', { class: 'group', 'data-key': name },
-    h('h2', { class: 'group-title' }, title),
-    h('div', { class: 'rows', role: 'radiogroup', 'aria-label': title }, CHOICES[name].map(([value, text]) =>
-      h('label', { class: 'nav-row choice-row', 'data-key': value },
-        h('input', { type: 'radio', name: `body-${name}`, checked: current === value, onchange: () => save(app, name, value) }),
-        h('span', { class: 'row-label' }, text),
-        h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓')))),
-    note && h('div', { class: 'group-note muted' }, h('p', null, note)));
-}
+const choices = (app, name, title, note) => choiceGroup({
+  key: name, name: `body-${name}`, title, note, options: BODY_CHOICES[name], current: app.state.profile.body[name],
+  change: (value) => save(app, name, value),
+});
 
 // Saved as typed; what is no plausible value counts as not said.
 function number(app, name, unit, { decimal = false, max = BODY_LIMITS[name][1] } = {}) {
@@ -56,6 +43,9 @@ function number(app, name, unit, { decimal = false, max = BODY_LIMITS[name][1] }
       },
       onchange: () => {
         left.add(name);
+        // Into the history only once the field is left: a half typed number is no entry.
+        const kg = app.state.profile.body.weight;
+        if (name === 'weight' && kg !== null) app.put('profile', withWeight(app.state.profile, kg, dayKey(new Date())));
         app.render();
       },
     }),
@@ -90,7 +80,7 @@ export function renderBody(app, up) {
     h('div', { class: 'group-note muted', 'data-key': 'outcome' },
       h('p', { role: 'status' }, outcome(app)),
       !underAge && h('p', null, UNDER_HINT),
-      h('p', null, 'Deine Angaben bleiben auf diesem Gerät und in deiner Sicherung. An Google geht davon nur, '
-        + 'wie groß eine Portion sein soll.')),
+      h('p', null, 'Deine Angaben bleiben auf diesem Gerät und in deiner Sicherung, außer du teilst sie selbst. '
+        + 'An Google geht davon nur, wie groß eine Portion sein soll.')),
   ];
 }

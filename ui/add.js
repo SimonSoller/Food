@@ -18,6 +18,12 @@ const NO_AI = 'Sprechen geht mit KI. Einschalten kannst du sie in den Einstellun
 // What is typed and not sent yet survives renders and changing tabs.
 const drafts = new Map();
 
+/** For a reload of the app: what is typed by day, and back again. */
+export const keptDrafts = () => [...drafts];
+export function restoreDrafts(list) {
+  for (const [day, text] of list) drafts.set(day, text);
+}
+
 /** The time of a new meal: now, or noon on an earlier day. */
 const moment = (day) => isoLocal(day && day !== dayKey(new Date()) ? new Date(`${day}T12:00`) : new Date());
 

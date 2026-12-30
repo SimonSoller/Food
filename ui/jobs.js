@@ -1,6 +1,7 @@
 // Runs the two background jobs, the later check of quick estimates and filling the stock of ideas: at most one of each,
 // stored in state.background so that they survive closing the app. When what is asked is decided in jobs.js, which
 // meals in check.js. Everything here is silent: nothing is said to the person but what the check found.
+import { notEaten } from '../diet.js';
 import { applyChecks, checkDue, fitting, QUIET_MS, RETRY_MS, snapshot } from '../check.js';
 import { getRecord } from '../db.js';
 import { namesForAi, newIdeas } from '../dishes.js';
@@ -98,7 +99,7 @@ async function checkRequest(job) {
 
 function ideasRequest() {
   const { profile } = app.state;
-  const avoid = [...profile.dislikes, ...profile.intolerances];
+  const avoid = notEaten(profile);
   // For any day to come: the share of the whole goal, not what is left of today.
   const { pantry, slotKcal, restProtein } = context(app, { slot: 'dinner', prep: true });
   return dishesTask({
@@ -209,7 +210,7 @@ function takeIdeas(answer) {
   const { profile, foods, meals } = app.state;
   const found = newIdeas(answer, {
     dishes: app.allDishes(),
-    terms: [...profile.dislikes, ...profile.intolerances],
+    terms: notEaten(profile),
     sources: { foods, own: ownValues(meals) },
     now: Date.now(),
   });

@@ -118,3 +118,20 @@ export const emptyScreen = (title, text, hint) => [
   h('h1', { 'data-key': 'title' }, title),
   h('div', { class: 'card', 'data-key': 'empty' }, h('p', null, text), h('p', { class: 'muted' }, hint)),
 ];
+
+/** One of `options` [value, text], as rows with a tick. */
+export function choiceGroup({ key, name, title, options, current, change, note }) {
+  return h('section', { class: 'group', 'data-key': key },
+    h('h2', { class: 'group-title' }, title),
+    h('div', { class: 'rows', role: 'radiogroup', 'aria-label': title }, options.map(([value, text]) =>
+      h('label', { class: 'nav-row choice-row', 'data-key': value },
+        h('input', { type: 'radio', name, checked: current === value, onchange: () => change(value) }),
+        h('span', { class: 'row-label' }, text),
+        h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓')))),
+    note && h('div', { class: 'group-note muted' }, h('p', null, note)));
+}
+
+/** The row that folds something away, and back. `attrs` are further attributes of the button. */
+export const foldRow = ({ open, toggle, label, small = null, ...attrs }) => h('button', {
+  type: 'button', class: 'nav-row fold', 'data-key': 'fold', 'aria-expanded': String(open), onclick: toggle, ...attrs,
+}, h('span', { class: 'row-label' }, h('span', null, label), small && h('small', { class: 'muted' }, small)), chevron());

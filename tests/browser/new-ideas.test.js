@@ -28,6 +28,7 @@ async function openShort(app) {
 onBoth('the first visit asks two things, can be left, and can be repeated', { clock: NOON }, async (app) => {
   const { page } = app;
   await app.tab('Vorschläge');
+  await app.unfold('Was verträgst du nicht\\?');
   await page.getByText('Bei einer echten Allergie schau selbst auf die Packung.').waitFor();
   await app.button('Fisch').click();
   await page.getByRole('textbox', { name: 'Was verträgst du nicht? ergänzen' }).fill('Rosinen');
@@ -49,6 +50,7 @@ onBoth('the first visit asks two things, can be left, and can be repeated', { cl
   await app.tab('Einstellungen');
   await app.button('Essensprofil').click();
   await app.settle();
+  await app.unfold('Unverträglichkeiten');
   await app.button('Rosinen entfernen').click();
   await app.button('Einrichtung wiederholen').click();
   await app.settle();
@@ -63,7 +65,8 @@ onBoth('an AI answer that holds something not eaten never shows it, nor stores i
     google.answers = [ANSWER];
     // Striking invented body data, from which a goal of 4500 kcal and 105 g is calculated.
     const body = { sex: 'm', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'two' };
-    await app.db('putValue', 'profile', { intolerances: ['Nüsse'], dislikes: ['Pilze'], body });
+    await app.db('putValue', 'profile', { intolerances: ['Nüsse'], dislikes: ['Pilze'], body,
+      weights: [{ day: '2026-12-02', kg: 119.3 }] });
     await openShort(app);
     await fetchButton(app).click();
     await card(app, 'Zauberpfanne').waitFor();
@@ -74,7 +77,7 @@ onBoth('an AI answer that holds something not eaten never shows it, nor stores i
     assert.match(sent, /Da sind: Zaubergemüse/);
     // Only the size of a meal goes: nothing about the person, nor the goal of the day.
     assert.match(sent, /etwa 2100 kcal/);
-    assert.doesNotMatch(sent, /1953|187|113[.,]7|4\.?500|105 g|Gewicht|Geschlecht|Geburt|Jahre|heavy/);
+    assert.doesNotMatch(sent, /1953|187|113[.,]7|119[.,]3|2026-12-02|4\.?500|105 g|Gewicht|Geschlecht|Geburt|Jahre|heavy/);
     assert.equal(google.requests.length, 1);
   });
 
@@ -89,6 +92,7 @@ onBoth('an intolerance takes effect at once, also on an open and liked dish and 
     await app.tab('Einstellungen');
     await app.button('Essensprofil').click();
     await app.settle();
+    await app.unfold('Unverträglichkeiten');
     await app.button('Nüsse').click();
     gate.open();
     await app.tab('Vorschläge');
@@ -100,6 +104,7 @@ onBoth('an intolerance takes effect at once, also on an open and liked dish and 
     await app.settle();
     // The settings come back as they were left: on the profile.
     await app.tabButton('Einstellungen').click();
+    await app.unfold('Unverträglichkeiten');
     await page.getByRole('textbox', { name: 'Unverträglichkeiten ergänzen' }).fill('Zaubergemüse');
     await page.getByRole('region', { name: 'Unverträglichkeiten' }).getByRole('button', { name: 'Dazu' }).click();
     await app.tabButton('Vorschläge').click();
@@ -187,6 +192,7 @@ onBoth('the profile and pantry go into the backup and come back, the list of the
     await app.tabButton('Einstellungen').click();
     await app.button('Essensprofil').click();
     await app.settle();
+    await app.unfold('Mag ich nicht');
     await page.getByRole('textbox', { name: 'Mag ich nicht ergänzen' }).fill('Pilze und Oliven');
     await page.getByRole('region', { name: 'Mag ich nicht' }).getByRole('button', { name: 'Dazu' }).click();
     await app.tabButton('Einstellungen').click();

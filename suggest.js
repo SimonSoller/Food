@@ -1,6 +1,6 @@
 // Which dishes to suggest, without AI (plan.md, chapters 5 and 6).
 import { addDays, dayKey } from './days.js';
-import { excluded, stem, stems } from './diet.js';
+import { excluded, notEaten, stem, stems } from './diet.js';
 import { sums } from './nutrition.js';
 
 // Points per criterion.
@@ -99,7 +99,7 @@ export function score(dish, ctx) {
     + (recent ? RECENT : 0);
 }
 
-const allowed = (dish, ctx) => !excluded(dish, [...ctx.profile.dislikes, ...ctx.profile.intolerances]);
+const allowed = (dish, ctx) => !excluded(dish, notEaten(ctx.profile));
 
 /** The dishes without the excluded ones, best first. */
 export function rank(dishes, ctx) {

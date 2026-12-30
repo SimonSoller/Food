@@ -17,6 +17,8 @@ let take = null;
 let redraw = () => {};
 
 export const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+/** Whether a recording is under way or held: it would be lost by a reload. */
+export const voicePending = () => take !== null;
 /** Whether the microphone is on or asked for: the screen stays on then. */
 export const listening = () => take?.phase === 'asking' || take?.phase === 'recording';
 

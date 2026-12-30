@@ -1,9 +1,11 @@
 // The dishes: the own ones, the starter dishes that come with the app, and how often they were cooked (plan.md,
 // chapters 6 and 7). A starter is not stored until it is changed; the stored copy keeps its id and stands in for it.
 import { dayKey, newId } from './days.js';
-import { excluded, words } from './diet.js';
+import { excluded, foreignTerms, words } from './diet.js';
 import { normalize } from './foods.js';
 import { resolveItem } from './nutrition.js';
+
+export { foreignTerms };
 
 /** The starter dishes of data/dishes.json, which name only ingredient and grams, with their values. */
 export function starterDishes(list, sources) {
@@ -85,9 +87,6 @@ export function staleIdeas(dishes, usage, keep) {
 }
 
 const asDish = (text) => ({ name: text, items: [] });
-
-/** The terms that the dish does not hold itself: what is in the person's own dish is no reason to refuse anything. */
-export const foreignTerms = (dish, terms) => terms.filter((term) => !excluded(dish, [term]));
 
 // Shorter words are too often the end of another food.
 const MIN_REFERENCE = 5;

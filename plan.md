@@ -40,10 +40,10 @@ Eine Web-App arbeitet nur, solange sie offen ist. Google rechnet die Prüfung we
 ## 3. Bildschirme
 | Tab | Was dort steht |
 |---|---|
-| **Heute** | Oben das Vorgekochte. Darunter gegessen / Ziel für kcal und Eiweiß. Die Mahlzeiten des Tages. Eingabe: Textfeld, Kamera, Favoriten, „nochmal wie …“, von Hand. |
+| **Heute** | Ganz oben „Update verfügbar“, wenn eine neue Version bereitliegt, dann das Vorgekochte. Darunter gegessen / Ziel für kcal und Eiweiß und dein Gewicht, antippen zum Ändern. Die Mahlzeiten des Tages. Eingabe: Textfeld, Kamera, Favoriten, „nochmal wie …“, von Hand. |
 | **Vorschläge** | Kühlschrankfoto oder Textfeld. Zutaten als Knöpfe. Drei Gerichte. Suche „zum Vorkochen“. |
 | **Verlauf** | Tage mit ihren Mahlzeiten, Wochendurchschnitt groß, der einzelne Tag klein. |
-| **Einstellungen** | KI an/aus und Schlüssel (klappt zu, sobald der Schlüssel geprüft ist; dann nur noch die Anfragen von heute), Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, heute verbrauchte Anfragen. |
+| **Einstellungen** | KI an/aus und Schlüssel (klappt zu, sobald der Schlüssel geprüft ist; dann nur noch die Anfragen von heute), Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, „Für KI teilen“, heute verbrauchte Anfragen. |
 
 Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale Sprache. Ein Hinweis sagt, dass alle Werte Schätzungen sind.
 
@@ -90,7 +90,7 @@ Welcher Wert pro 100 g gilt:
 **Reihenfolge** (einfache Punkte, in einem eigenen getesteten Modul):
 - Plus: Beliebtheit (gekocht, 👍/👎), viele Zutaten da, „muss weg“, passt zum kcal-Anteil dieser Mahlzeit und zum restlichen Eiweiß von heute, Zeit. Bei „Abnehmen“ wiegt „über dem Anteil“ stärker als Abzug, bei „Zunehmen“ „unter dem Anteil“, bei „Halten“ beides gleich.
 - Abzug: war in den letzten 4 Tagen dran.
-- Ausgeschlossen: Unverträglichkeiten und „mag ich nicht“. Die App prüft jede Idee der KI selbst dagegen, bevor sie in den Vorrat oder auf den Bildschirm kommt.
+- Ausgeschlossen: was nicht zur Ernährung (vegetarisch, vegan) passt, Unverträglichkeiten und „mag ich nicht“. Die App prüft jede Idee der KI selbst dagegen, bevor sie in den Vorrat oder auf den Bildschirm kommt.
 
 ### Portionsgröße: „Mein Ziel“
 In den Einstellungen, beim Tagesziel, wählst du eins von drei nebeneinander. Standard ist „Halten“.
@@ -115,8 +115,15 @@ Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr
 
 - Unter 18, in der Schwangerschaft und in der Stillzeit passt die Rechnung nicht. Unter 18 rechnet die App nicht, der Rest steht als Hinweis dabei.
 - Beispiel (erfunden): Frau, 40 Jahre, 170 cm, 65 kg, sitzt und geht etwas, kein Sport: Grundumsatz 1.350, Halten 2.250, Abnehmen 1.800, Zunehmen 2.450 kcal, Eiweiß 50 g.
-- Es ist ein Startwert und kann ein paar hundert kcal danebenliegen. Später möglich: aus dem Gewichtsverlauf nachstellen.
-- Die Angaben bleiben auf dem Gerät und in der Sicherung. Google bekommt sie nie.
+- **Gewicht:** Es steht immer auf „Heute“ und lässt sich dort ändern. Das berechnete Ziel passt sich mit jeder Änderung an. Die App merkt sich je Tag einen Wert.
+- Es ist ein Startwert und kann ein paar hundert kcal danebenliegen. Ob er stimmt, zeigen Einträge und Gewichtsverlauf nach ein paar Wochen, geprüft mit „Für KI teilen“.
+
+### Für KI teilen
+Eine Textdatei über das Teilen-Menü, mit einer fertigen Frage an eine KI deiner Wahl, wie in der Schwester-App. Verschickt wird erst, wenn du eine App auswählst.
+- Drin: Angaben (Alter statt Geburtsjahr), Rechenweg des Ziels, Gewichtsverlauf, Wochen und Tage der letzten 3 Monate, Mahlzeiten der letzten 4 Wochen mit Zutaten, Essensprofil.
+- Nie drin: Schlüssel, Fotos, Aufnahmen, Geburtsjahr.
+- Eine grobe Bilanz rechnet die App selbst: durchschnittlich Gegessenes minus Gewichtsänderung je Tag × 7.700 kcal je kg. Nur mit genug Daten: mindestens 28 Tage zwischen erstem und letztem Gewicht (ein ganzer Zyklus, damit sich Wasserschwankungen ausgleichen), 4 Gewichte, 10 Tage mit Einträgen und 60 % der Tage. Wurde etwas nicht eingetragen, fällt sie zu niedrig aus.
+- Die Angaben bleiben auf dem Gerät und in der Sicherung, außer du teilst sie selbst („Für KI teilen“). An Google schickt die App sie nie.
 
 ### Anteil je Mahlzeit
 Was heute übrig ist, wird auf die Mahlzeiten verteilt, die noch kommen: Rest × Anteil dieser Mahlzeit / Summe der Anteile der noch kommenden (diese mitgezählt).
@@ -142,10 +149,12 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 - Liegt nur auf dem Gerät. Du kannst alles ansehen und ändern.
 - Inhalt: Gerichte mit Anzahl und Datum, Bewertungen, mag / mag nicht / Unverträglichkeiten, übliche Portionen, Verteilung auf die Mahlzeiten, Vorräte.
 - „Lernen“ heißt: Diese Liste wächst. Es wird kein Modell trainiert.
-- **Start:** Du tippst aus etwa 24 verbreiteten Gerichten an, was du magst. Diese Gerichte bringt die App mit Zutaten, Gramm und Schritten mit.
+- **Start:** Du tippst aus 32 verbreiteten Gerichten an (12 davon vegan), was du magst. Diese Gerichte bringt die App mit Zutaten, Gramm und Schritten mit.
 - Aus jeder eingetragenen Mahlzeit wird mit „Als Gericht merken“ ein eigenes Gericht. Schritte sind freiwillig.
+- **Ernährung:** alles, vegetarisch oder vegan. Steht ganz oben im Essensprofil und beim ersten Besuch der Vorschläge und gilt sofort für alle Vorschläge.
+- Unverträglichkeiten und „Mag ich nicht“ sind eingeklappt; die Zeile zeigt, was ausgewählt ist. „Mag ich nicht“ bietet oft Unbeliebtes zum Antippen an.
 - **Unverträglichkeiten:** Trag sie vor den ersten Vorschlägen ein. Die App filtert nur nach Zutatennamen. Bei einer echten Allergie schau selbst auf die Packung.
-- An die KI geht nur eine Kurzfassung: höchstens 20 Gerichte, was du magst, und eine Liste „nicht verwenden“ („mag ich nicht“ und Unverträglichkeiten zusammen, ohne Unterschied). Keine Datumsangaben, kein Körpergewicht.
+- An die KI geht nur eine Kurzfassung: höchstens 20 Gerichte, was du magst, „vegetarisch“ oder „vegan“ und eine Liste „nicht verwenden“ („mag ich nicht“ und Unverträglichkeiten zusammen, ohne Unterschied). Keine Datumsangaben, kein Körpergewicht.
 
 ## 7. Vorkochen
 - „Koche ich“ zeigt ohne Schritte nur die Zutaten. Der Knopf „Schritte vorschlagen“ fragt das schnelle Modell (eine Anfrage).
@@ -226,7 +235,7 @@ Mahlzeit    {"id":"m1","at":"2027-01-05T07:40:00+01:00","source":"text","input":
              "assumption":"1 mittlere Banane","state":"estimated","byHand":false,"favorite":false,"photo":null}
 Gericht     {"id":"d1","name":"Chili","minutes":40,"reheats":true,"items":[],"steps":["…"],"origin":"starter"}
 Vorgekocht  {"id":"p1","dishId":"d1","cookedAt":"2027-01-05","portions":3,"left":2,"items":[],"potGrams":null}
-Profil      {"goal":{"kcal":null,"protein":null,"direction":"keep","auto":true},"body":{"sex":"f","born":1986,"height":170,"weight":65,"work":"…","sport":"…"},"likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
+Profil      {"goal":{"kcal":null,"protein":null,"direction":"keep","auto":true},"body":{"sex":"f","born":1986,"height":170,"weight":65,"work":"…","sport":"…"},"weights":[{"day":"2027-01-05","kg":65}],"diet":"all","likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
              "dishes":{"d1":{"count":4,"last":"2027-01-05","rating":1}},"portions":{"Haferflocken":30},
              "shares":{"breakfast":25,"lunch":35,"dinner":40}}
 Auftrag     {"kind":"check","at":1800000000000,"refs":["m1"],"requests":[{"model":"gemini-helium","at":1800000000000,"id":"…","result":null}]}

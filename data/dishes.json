@@ -52,6 +52,33 @@
       "origin": "starter"
     },
     {
+      "id": "starter-chili-sin-carne",
+      "name": "Chili sin Carne",
+      "minutes": 40,
+      "reheats": true,
+      "items": [
+        { "name": "Sojaschnetzel, trocken", "grams": 25 },
+        { "name": "Kidneybohnen, Dose", "grams": 120 },
+        { "name": "Mais, Dose", "grams": 50 },
+        { "name": "Tomaten, Dose", "grams": 200 },
+        { "name": "Paprika, rot", "grams": 80 },
+        { "name": "Zwiebel", "grams": 60 },
+        { "name": "Knoblauch", "grams": 5 },
+        { "name": "Tomatenmark", "grams": 15 },
+        { "name": "Rapsöl", "grams": 10 },
+        { "name": "Reis, roh", "grams": 60 }
+      ],
+      "steps": [
+        "Weiche das Sojagranulat in heißem, gut gewürztem Wasser ein und drücke es aus.",
+        "Schneide Zwiebel, Knoblauch und Paprika klein und spüle die Bohnen ab.",
+        "Brate das Sojagranulat im heißen Öl an und brate dann Gemüse und Tomatenmark kurz mit.",
+        "Gib Tomaten, Bohnen und Mais dazu und würze mit Salz, Kreuzkümmel und Chili.",
+        "Lass alles 20 Minuten bei kleiner Hitze köcheln und koche währenddessen den Reis.",
+        "Zum Aufheben rasch abkühlen, sofort in den Kühlschrank und später richtig heiß machen."
+      ],
+      "origin": "starter"
+    },
+    {
       "id": "starter-kichererbsen-curry",
       "name": "Kichererbsen-Curry mit Spinat",
       "minutes": 35,
@@ -125,6 +152,30 @@
       "origin": "starter"
     },
     {
+      "id": "starter-linsen-bolognese",
+      "name": "Nudeln mit Linsen-Bolognese",
+      "minutes": 35,
+      "reheats": true,
+      "items": [
+        { "name": "Nudeln, roh", "grams": 80 },
+        { "name": "Rote Linsen, trocken", "grams": 50 },
+        { "name": "Tomaten, Dose", "grams": 200 },
+        { "name": "Karotte", "grams": 60 },
+        { "name": "Zwiebel", "grams": 50 },
+        { "name": "Knoblauch", "grams": 5 },
+        { "name": "Tomatenmark", "grams": 15 },
+        { "name": "Olivenöl", "grams": 10 }
+      ],
+      "steps": [
+        "Schneide Zwiebel, Knoblauch und Karotte sehr fein.",
+        "Dünste alles im Öl 5 Minuten bei mittlerer Hitze und röste das Tomatenmark kurz mit.",
+        "Gib Linsen, Tomaten und etwas Wasser dazu und lass alles 15 Minuten köcheln.",
+        "Koche die Nudeln in Salzwasser nach Packung.",
+        "Würze die Soße mit Salz, Pfeffer und Oregano und gib sie über die Nudeln."
+      ],
+      "origin": "starter"
+    },
+    {
       "id": "starter-rindergulasch",
       "name": "Rindergulasch mit Kartoffeln",
       "minutes": 150,
@@ -188,6 +239,31 @@
         "Gieße Gemüsebrühe an und gib die Kartoffeln dazu.",
         "Koche alles 25 Minuten bei mittlerer Hitze, bis das Fleisch ganz durchgegart ist.",
         "Schmecke mit Salz, Pfeffer und Petersilie ab."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-kartoffel-blumenkohl-curry",
+      "name": "Kartoffel-Blumenkohl-Curry",
+      "minutes": 40,
+      "reheats": true,
+      "items": [
+        { "name": "Kartoffeln, roh", "grams": 150 },
+        { "name": "Blumenkohl", "grams": 200 },
+        { "name": "Kichererbsen, Dose", "grams": 190 },
+        { "name": "Kokosmilch", "grams": 60 },
+        { "name": "Tomaten, Dose", "grams": 100 },
+        { "name": "Zwiebel", "grams": 50 },
+        { "name": "Knoblauch", "grams": 5 },
+        { "name": "Rapsöl", "grams": 8 }
+      ],
+      "steps": [
+        "Schneide Kartoffeln, Blumenkohl, Zwiebel und Knoblauch in Stücke.",
+        "Dünste Zwiebel und Knoblauch im Öl glasig und röste das Currypulver kurz mit.",
+        "Gib Kartoffeln, Tomaten, Kokosmilch und etwas Wasser dazu und koche 10 Minuten.",
+        "Gib Blumenkohl und Kichererbsen dazu und koche 12 Minuten, bis alles weich ist.",
+        "Schmecke mit Salz und etwas Zitronensaft ab.",
+        "Zum Aufheben rasch abkühlen, sofort in den Kühlschrank und später richtig heiß machen."
       ],
       "origin": "starter"
     },
@@ -262,6 +338,31 @@
       "origin": "starter"
     },
     {
+      "id": "starter-erdnuss-nudeln",
+      "name": "Nudeln mit Erdnusssoße und Gemüse",
+      "minutes": 25,
+      "reheats": true,
+      "items": [
+        { "name": "Nudeln, roh", "grams": 70 },
+        { "name": "Erdnussbutter", "grams": 25 },
+        { "name": "Tofu", "grams": 80 },
+        { "name": "Sojasoße", "grams": 15 },
+        { "name": "Paprika, rot", "grams": 80 },
+        { "name": "Karotte", "grams": 80 },
+        { "name": "Sojasprossen", "grams": 60 },
+        { "name": "Frühlingszwiebel", "grams": 30 },
+        { "name": "Rapsöl", "grams": 5 }
+      ],
+      "steps": [
+        "Koche die Nudeln in Salzwasser nach Packung und hebe etwas Kochwasser auf.",
+        "Schneide Paprika, Karotte und Frühlingszwiebel in feine Streifen.",
+        "Brate den gewürfelten Tofu im heißen Öl rundum an und brate das Gemüse 5 Minuten mit.",
+        "Rühre Erdnussbutter, Sojasoße und Kochwasser zu einer glatten Soße.",
+        "Mische Nudeln, Gemüse, Sprossen und Soße und erwärme alles kurz."
+      ],
+      "origin": "starter"
+    },
+    {
       "id": "starter-bauernfruehstueck",
       "name": "Bauernfrühstück",
       "minutes": 25,
@@ -321,6 +422,29 @@
         "Gare den Brokkoli in wenig Salzwasser zugedeckt 8 Minuten.",
         "Brate den Lachs im Öl bei mittlerer Hitze je Seite 3 bis 4 Minuten, bis er innen nicht mehr glasig ist.",
         "Würze mit Salz, Pfeffer und etwas Zitronensaft."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-ofengemuese-kichererbsen",
+      "name": "Ofengemüse mit Kichererbsen und Tahin",
+      "minutes": 45,
+      "reheats": true,
+      "items": [
+        { "name": "Kichererbsen, Dose", "grams": 180 },
+        { "name": "Süßkartoffel, roh", "grams": 140 },
+        { "name": "Brokkoli", "grams": 150 },
+        { "name": "Zwiebel", "grams": 50 },
+        { "name": "Rapsöl", "grams": 8 },
+        { "name": "Tahin", "grams": 20 },
+        { "name": "Zitrone", "grams": 20 }
+      ],
+      "steps": [
+        "Heize den Ofen auf 200 Grad vor und spüle die Kichererbsen ab.",
+        "Schneide Süßkartoffel, Brokkoli und Zwiebel in Stücke.",
+        "Mische alles mit Öl, Salz und Paprikapulver auf dem Blech.",
+        "Backe das Gemüse 25 bis 30 Minuten und wende es einmal.",
+        "Rühre Tahin mit Zitronensaft und Wasser glatt und gib die Soße darüber."
       ],
       "origin": "starter"
     },
@@ -391,6 +515,29 @@
       "origin": "starter"
     },
     {
+      "id": "starter-bohnen-tortillas",
+      "name": "Tortillas mit Bohnen und Avocado",
+      "minutes": 20,
+      "reheats": false,
+      "items": [
+        { "name": "Weizentortilla", "grams": 120 },
+        { "name": "Kidneybohnen, Dose", "grams": 140 },
+        { "name": "Avocado", "grams": 60 },
+        { "name": "Tomate", "grams": 80 },
+        { "name": "Paprika, gelb", "grams": 60 },
+        { "name": "Mais, Dose", "grams": 40 },
+        { "name": "Zwiebel", "grams": 20 }
+      ],
+      "steps": [
+        "Spüle Bohnen und Mais ab und erwärme sie 5 Minuten mit Kreuzkümmel in der Pfanne.",
+        "Zerdrücke die Bohnen leicht mit einer Gabel.",
+        "Schneide Tomate, Paprika, Zwiebel und Avocado klein.",
+        "Wärme die Tortillas kurz in einer trockenen Pfanne.",
+        "Fülle sie mit allem, würze mit Salz und Chili und rolle sie ein."
+      ],
+      "origin": "starter"
+    },
+    {
       "id": "starter-couscous-salat",
       "name": "Couscous-Salat mit Kichererbsen und Feta",
       "minutes": 15,
@@ -454,6 +601,30 @@
       "origin": "starter"
     },
     {
+      "id": "starter-couscous-bohnen",
+      "name": "Couscous-Pfanne mit Gemüse und weißen Bohnen",
+      "minutes": 25,
+      "reheats": true,
+      "items": [
+        { "name": "Couscous, roh", "grams": 70 },
+        { "name": "Weiße Bohnen, Dose", "grams": 150 },
+        { "name": "Zucchini", "grams": 120 },
+        { "name": "Paprika, rot", "grams": 100 },
+        { "name": "Tomate", "grams": 80 },
+        { "name": "Zwiebel", "grams": 40 },
+        { "name": "Knoblauch", "grams": 5 },
+        { "name": "Olivenöl", "grams": 10 }
+      ],
+      "steps": [
+        "Übergieße den Couscous mit heißem Salzwasser und lass ihn 5 Minuten quellen.",
+        "Schneide Gemüse, Zwiebel und Knoblauch klein und spüle die Bohnen ab.",
+        "Brate Zwiebel, Zucchini und Paprika im Öl 7 Minuten bei mittlerer Hitze.",
+        "Gib Tomate, Knoblauch und Bohnen dazu und brate alles 3 Minuten mit.",
+        "Hebe den Couscous unter und würze mit Salz, Pfeffer und Kreuzkümmel."
+      ],
+      "origin": "starter"
+    },
+    {
       "id": "starter-ruehrei-brot",
       "name": "Rührei mit Vollkornbrot und Tomate",
       "minutes": 10,
@@ -508,6 +679,27 @@
         "Verrühre Haferflocken, Skyr, Milch und Chiasamen in einem Glas.",
         "Stelle es zugedeckt über Nacht in den Kühlschrank.",
         "Gib am Morgen die Heidelbeeren darauf."
+      ],
+      "origin": "starter"
+    },
+    {
+      "id": "starter-apfel-porridge",
+      "name": "Porridge mit Sojadrink, Apfel und Nüssen",
+      "minutes": 10,
+      "reheats": false,
+      "items": [
+        { "name": "Haferflocken", "grams": 60 },
+        { "name": "Sojadrink", "grams": 300 },
+        { "name": "Apfel", "grams": 150 },
+        { "name": "Walnüsse", "grams": 20 },
+        { "name": "Leinsamen", "grams": 10 },
+        { "name": "Kürbiskerne", "grams": 15 }
+      ],
+      "steps": [
+        "Koche die Haferflocken mit Sojadrink und einer Prise Salz auf.",
+        "Lass alles unter Rühren 3 Minuten bei kleiner Hitze quellen.",
+        "Schneide den Apfel klein und brich die Nüsse grob.",
+        "Gib Apfel, Nüsse und Kerne darüber und würze mit Zimt."
       ],
       "origin": "starter"
     },

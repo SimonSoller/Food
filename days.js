@@ -72,7 +72,7 @@ export function dayList(meals) {
   }));
 }
 
-const monday = (key) => addDays(key, -((new Date(`${key}T00:00:00Z`).getUTCDay() + 6) % 7));
+export const monday = (key) => addDays(key, -((new Date(`${key}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 // A meal without ingredients (a photo that got lost) says nothing about what was eaten.
 const isLogged = (meal) => meal.state !== 'waiting' && meal.items.length > 0;

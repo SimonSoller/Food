@@ -1,14 +1,16 @@
 // The food profile (plan.md, chapter 6): what somebody does not eat, likes and always has. Its pages in the
 // settings, and the short start on the first visit of „Vorschläge“.
 import { setUse } from '../dishes.js';
-import { excluded } from '../diet.js';
-import { termGroup, toggleChip } from './chips.js';
+import { DIETS, excluded, notEaten } from '../diet.js';
+import { foldAll, termGroup, toggleChip } from './chips.js';
 import { h } from './dom.js';
-import { backBar, row } from './parts.js';
+import { backBar, choiceGroup, row } from './parts.js';
 
 /** @typedef {import('../types.js').App} App */
 
 const COMMON = ['Laktose', 'Gluten', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Meeresfrüchte', 'Sesam', 'Sellerie', 'Senf'];
+const DISLIKED = ['Pilze', 'Rosenkohl', 'Oliven', 'Spinat', 'Brokkoli', 'Blumenkohl', 'Aubergine', 'Zucchini', 'Rote Bete',
+  'Sellerie', 'Fenchel', 'Spargel', 'Kohlrabi', 'Koriander', 'Leber', 'Tofu', 'Fisch'];
 const STORE = ['Öl', 'Salz', 'Pfeffer', 'Gewürze', 'Zwiebeln', 'Knoblauch', 'Nudeln', 'Reis', 'Mehl', 'Dosentomaten'];
 export const ALLERGY = 'Die App filtert nur nach Zutatennamen. Bei einer echten Allergie schau selbst auf die Packung.';
 
@@ -21,8 +23,18 @@ const list = (app, field, options) => termGroup({
   id: field, terms: app.state.profile[field], change: (terms) => save(app, { [field]: terms }), ...options,
 });
 
+const diet = (app) => choiceGroup({
+  key: 'diet', name: 'diet', title: 'Ernährung', options: DIETS, current: app.state.profile.diet,
+  change: (value) => save(app, { diet: value }),
+});
+
 const intolerances = (app, title) => list(app, 'intolerances', {
-  title, quick: COMMON, placeholder: 'z. B. Rosinen', note: ALLERGY,
+  title, quick: COMMON, placeholder: 'z. B. Rosinen', note: ALLERGY, warn: true, fold: app.render,
+});
+
+const dislikes = (app) => list(app, 'dislikes', {
+  title: 'Mag ich nicht', quick: DISLIKED, placeholder: 'z. B. Paprika', note: 'Kommt in keinem Vorschlag vor.',
+  fold: app.render,
 });
 
 /** @param {App} app @param {'profile' | 'pantry'} page @param {string} up */
@@ -34,8 +46,9 @@ export function renderProfile(app, page, up) {
       note: 'Was immer im Haus ist, zählt bei Vorschlägen mit.',
     })]
     : [
+      diet(app),
       intolerances(app, 'Unverträglichkeiten'),
-      list(app, 'dislikes', { title: 'Mag ich nicht', placeholder: 'z. B. Pilze', note: 'Kommt in keinem Vorschlag vor.' }),
+      dislikes(app),
       list(app, 'likes', { title: 'Mag ich', placeholder: 'z. B. würzig', note: 'Geht bei neuen Ideen an die KI mit.' }),
     ];
   return [
@@ -51,6 +64,7 @@ export function renderProfile(app, page, up) {
 }
 
 function step(app, next) {
+  foldAll();
   app.put('intro', next);
   app.render();
   document.getElementById('main').scrollTop = 0;
@@ -73,13 +87,15 @@ export function renderIntro(app) {
   if (intro !== 'likes') {
     return [
       title,
-      h('p', { class: 'muted input-line', 'data-key': 'lead' }, 'Zwei kurze Fragen, damit die Vorschläge passen.'),
+      h('p', { class: 'muted input-line', 'data-key': 'lead' }, 'Zwei kurze Schritte, damit die Vorschläge passen.'),
+      diet(app),
       intolerances(app, 'Was verträgst du nicht?'),
+      dislikes(app),
       button('Weiter', () => step(app, 'likes')),
       button('Überspringen', () => step(app, 'done'), 'quiet wide'),
     ];
   }
-  const terms = [...profile.dislikes, ...profile.intolerances];
+  const terms = notEaten(profile);
   const starters = app.allDishes().filter((dish) => dish.id.startsWith('starter-') && !excluded(dish, terms));
   return [
     title,

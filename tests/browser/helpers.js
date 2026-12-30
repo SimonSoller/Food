@@ -240,6 +240,8 @@ async function openApp({ device, serviceWorker = false, clock, ai = false }) {
   app.summary = () => page.locator('.summary').innerText();
   /** Opens what the settings fold away once the key works. */
   app.unfoldKey = () => page.getByRole('button', { name: /^Schlüssel und Hinweise/ }).click();
+  /** Opens one of the folded lists of the food profile, by its title. */
+  app.unfold = (title) => page.getByRole('button', { name: new RegExp(`^${title}: `) }).click();
   app.enter = async (text) => {
     await page.getByRole('textbox', { name: 'Was hast du gegessen?' }).fill(text);
     await app.button('Eintragen').click();
