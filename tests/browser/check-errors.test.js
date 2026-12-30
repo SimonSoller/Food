@@ -1,6 +1,6 @@
 // What the later check does when Google does not answer as hoped, and that dropped work brings nothing back.
 import assert from 'node:assert/strict';
-import { checkAnswer, EVENING, onBoth, seed, storedMeal, until, visibility } from './helpers.js';
+import { checkAnswer, EVENING, mealAnswer, onBoth, seed, storedMeal, until, visibility } from './helpers.js';
 
 const BREI = [['Zauberbrei', 200, 100, 5]];
 const MORE = checkAnswer([1, [['Zauberbrei', 400, 100, 5]], 'mehr']);
@@ -75,13 +75,13 @@ onBoth('after 3 minutes the other model is asked too; the first usable answer wi
   assert.deepEqual(google.drops.map((d) => `${d.id} ${d.how}`).sort(), ['i1 cancel', 'i1 delete', 'i2 delete']);
 });
 
-onBoth('without a network nothing is sent, and a look that fails is no failure', {
-  clock: '2027-01-05T18:00:00+01:00',
-}, async (app) => {
+onBoth('without a network nothing is sent, and a look that fails is no failure', { ai: true, clock: EVENING }, async (app) => {
   const { google, page } = app;
-  await seedOne(app); // today's meal waits for the evening
+  google.answers = [mealAnswer('Zauberbrei', BREI)];
+  await app.enter('Zauberbrei');
+  await app.meal('Zauberbrei').getByText('200 kcal').waitFor();
   await app.context.setOffline(true);
-  await page.clock.fastForward('01:05:00');
+  await page.clock.fastForward('05:00');
   assert.equal(google.starts.length, 0);
   await app.context.setOffline(false);
   await started(app, 1);

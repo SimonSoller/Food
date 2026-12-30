@@ -23,13 +23,21 @@ test('needsCheck: only rough estimates of the last 7 days', () => {
   assert.equal(needsCheck(old, NOW + 1), false);
 });
 
-test('evening: from 19:00, after 10 quiet minutes or when leaving', () => {
+test('at once, but a change has to settle for 5 seconds', () => {
   assert.deepEqual(due(), ['a']);
-  assert.equal(due({ now: NOW - 1 }), null);
-  assert.equal(due({ lastChange: NOW - 599_999 }), null);
-  assert.deepEqual(due({ lastChange: NOW - 600_000 }), ['a']);
+  assert.equal(due({ lastChange: NOW - 4_999 }), null);
+  assert.deepEqual(due({ lastChange: NOW - 5000 }), ['a']);
+  assert.deepEqual(due({ lastChange: NOW, opened: true }), ['a']);
   assert.deepEqual(due({ lastChange: NOW, leaving: true }), ['a']);
   assert.equal(due({ meals: [] }), null);
+  assert.equal(due({ job: { kind: 'check' } }), null);
+});
+
+test('any hour, today and earlier days alike', () => {
+  const meals = [meal('a'), meal('b', { at: '2027-01-06T07:00:00+01:00' })];
+  for (const time of ['07:30', '12:00', '23:59']) {
+    assert.deepEqual(due({ meals, now: at(`2027-01-06T${time}:00`) }), ['b', 'a']);
+  }
 });
 
 test('leaving: only meals without picture', () => {
@@ -39,21 +47,59 @@ test('leaving: only meals without picture', () => {
   assert.equal(due({ meals }).length, 2);
 });
 
-test('morning: only earlier days, once a day', () => {
-  const now = at('2027-01-06T07:30:00');
-  const meals = [meal('a'), meal('b', { at: '2027-01-06T07:00:00+01:00' })];
-  assert.deepEqual(due({ meals, now, lastChange: now }), ['a']);
-  assert.equal(due({ meals, now, checks: [at('2027-01-06T00:10:00')] }), null);
-  assert.deepEqual(due({ meals, now, checks: [at('2027-01-05T19:30:00')] }), ['a']);
-  assert.equal(due({ meals: [meals[1]], now }), null);
+// The reset is at 9:00 in Germany, at 8:00 in the weeks in which only America has changed its clocks.
+const started = (times) => times.map((text) => Date.parse(text));
+const six = (day) => started(Array.from({ length: 6 }, (_, i) => `${day}T1${i}:00:00+01:00`));
+
+test('at most six checks per quota day', () => {
+  const checks = six('2027-01-05');
+  assert.deepEqual(due({ checks: checks.slice(1) }), ['a']);
+  assert.equal(due({ checks }), null);
+  assert.equal(due({ checks, leaving: true }), null);
+  // Those of the day before do not count: it ended at 9:00.
+  assert.deepEqual(due({ checks: started(Array(6).fill('2027-01-05T08:59:00+01:00')) }), ['a']);
+  assert.equal(due({ checks, now: at('2027-01-06T06:59:00') }), null);
 });
 
-test('at most two checks per quota day, none while one runs', () => {
-  // The quota day of the evening began at 9:00 local time.
-  assert.deepEqual(due({ checks: [at('2027-01-05T09:00:00')] }), ['a']);
-  assert.equal(due({ checks: [at('2027-01-05T09:00:00'), at('2027-01-05T10:00:00')] }), null);
-  assert.deepEqual(due({ checks: [at('2027-01-05T08:59:00'), at('2027-01-05T10:00:00')] }), ['a']);
-  assert.equal(due({ job: { kind: 'check' } }), null);
+test('in the last 2 hours before the reset the six do not matter; after it they start again', () => {
+  const meals = [meal('a', { at: '2027-01-05T23:00:00+01:00' })];
+  const checks = six('2027-01-05');
+  assert.equal(due({ meals, checks, now: at('2027-01-06T06:59:59') }), null);
+  assert.deepEqual(due({ meals, checks, now: at('2027-01-06T07:00:00') }), ['a']);
+  assert.deepEqual(due({ meals, checks, now: at('2027-01-06T09:00:00') }), ['a']);
+});
+
+test('the reset follows summer and winter time', () => {
+  for (const [day, offset, first] of [['2027-07-05', '+02:00', '07'], ['2027-03-20', '+01:00', '06'],
+    ['2027-11-03', '+01:00', '06']]) {
+    const reset = Number(first) + 2;
+    const checks = started(Array(6).fill(`${day}T${first}:00:00${offset}`)).map((ms) => ms + 12 * 3_600_000);
+    const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const meals = [meal('a', { at: `${day}T12:00:00${offset}` })];
+    const when = (clock) => due({ meals, checks, now: Date.parse(`${next}T${clock}${offset}`) });
+    assert.equal(when(`0${reset - 3}:59:00`), null, `${day} before`);
+    assert.deepEqual(when(`0${reset - 2}:00:00`), ['a'], `${day} within`);
+  }
+});
+
+test('no job while neither model may be asked', () => {
+  const counter = { day: '2027-01-05', flashLite: 0, helium: 12, hydrogen: 11, empty: [] };
+  assert.deepEqual(due({ counter }), ['a']);
+  assert.equal(due({ counter: { ...counter, hydrogen: 12 } }), null);
+  assert.equal(due({ counter: { ...counter, hydrogen: 0, empty: ['hydrogen'] } }), null);
+  // Also in the last hours: the limits of the models stay.
+  const full = { ...counter, hydrogen: 12 };
+  assert.equal(due({ counter: full, now: at('2027-01-06T08:00:00') }), null);
+  assert.deepEqual(due({ counter: full, now: at('2027-01-06T09:00:00') }), ['a']);
+});
+
+test('what was sent without a result waits an hour, unless the meal changed', () => {
+  const tried = snapshot([meal('a')]).map((was) => ({ ...was, at: NOW }));
+  assert.equal(due({ tried }), null);
+  assert.equal(due({ tried, now: NOW + 3_599_999, opened: true }), null);
+  assert.deepEqual(due({ tried, now: NOW + 3_600_000 }), ['a']);
+  assert.deepEqual(due({ tried, meals: [meal('a', { portion: 2 })] }), ['a']);
+  assert.deepEqual(due({ tried, meals: [meal('a'), meal('b')] }), ['b']);
 });
 
 test('at most 15 meals, newest first', () => {

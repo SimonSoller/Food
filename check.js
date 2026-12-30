@@ -1,12 +1,12 @@
 // The later check of quick estimates by a large model (plan.md, chapter 4, "Nachprüfen"): which meals, when, and how
 // the answer is taken over. `now` is in ms. The job itself is in jobs.js.
-import { dayKey } from './days.js';
 import { sums } from './nutrition.js';
-import { pacificDay } from './quota.js';
+import { allowed, nextReset, pacificDay } from './quota.js';
 
-export const EVENING_HOUR = 19;
-export const QUIET_MS = 10 * 60_000; // nothing changed this long: the evening's entries are complete
-const CHECKS_PER_DAY = 2;
+export const QUIET_MS = 5000; // nothing changed this long: quick corrections and entries in a row go together
+export const RETRY_MS = 3_600_000; // a meal sent without a result is not sent again as it was for this long
+const CHECKS_PER_DAY = 6; // of the quota day, so that single entries do not use everything up
+const EXPIRING_MS = 2 * 3_600_000; // this close to the reset, what is left may be used
 const MAX_AGE_MS = 7 * 86_400_000; // the pictures are deleted by then
 const MAX_MEALS = 15; // per check, so that the answer stays manageable
 const VISIBLE_PERCENT = 15;
@@ -22,27 +22,30 @@ export function needsCheck(meal, now) {
 }
 
 /**
- * The meals to check now, newest first, or null. From 19:00 everything unchecked, once nothing changed for 10 minutes
- * or the app is left; before that, once a day, what is left of earlier days.
+ * The meals to check now, newest first, or null: everything unchecked, as soon as possible, so that the answer is
+ * there when the app is opened the next time.
  * @param {object} state
  * @param {object[]} state.meals
  * @param {number} state.now
- * @param {number[]} state.checks when earlier checks were started (their first request); the last two are enough
+ * @param {number[]} state.checks when the earlier checks of this quota day were started (their first request)
+ * @param {{ id: string, print: string, at: number }[]} [state.tried] what was sent, from snapshot(), and when
  * @param {object | null} state.job the check job under way
+ * @param {object | null} [state.counter] of quota.js
  * @param {number | null} state.lastChange when a meal was last added or changed
- * @param {boolean} [state.leaving] the app is being left: only meals without picture fit into a keepalive request
+ * @param {boolean} [state.opened] the app was just opened or is back online: what is there does not wait
+ * @param {boolean} [state.leaving] the app is being left: at once, and only meals without picture, which fit into a
+ *   keepalive request
  */
-export function checkDue({ meals, now, checks, job, lastChange, leaving = false }) {
-  if (job || checks.filter((at) => pacificDay(at) === pacificDay(now)).length >= CHECKS_PER_DAY) return null;
-  const today = dayKey(new Date(now));
-  let due = meals.filter((meal) => needsCheck(meal, now));
-  if (new Date(now).getHours() >= EVENING_HOUR) {
-    if (!leaving && lastChange && now - lastChange < QUIET_MS) return null;
-  } else {
-    if (checks.some((at) => dayKey(new Date(at)) === today)) return null;
-    due = due.filter((meal) => dayKey(meal.at) < today);
-  }
-  if (leaving) due = due.filter((meal) => !meal.photo);
+export function checkDue({
+  meals, now, checks, tried = [], job, counter = null, lastChange, opened = false, leaving = false,
+}) {
+  if (job || !(allowed(counter, 'helium', now) || allowed(counter, 'hydrogen', now))) return null;
+  if (!opened && !leaving && lastChange && now - lastChange < QUIET_MS) return null;
+  if (nextReset(now) - now > EXPIRING_MS
+    && checks.filter((at) => pacificDay(at) === pacificDay(now)).length >= CHECKS_PER_DAY) return null;
+  const recent = tried.filter(({ at }) => now - at < RETRY_MS);
+  const sent = (meal) => recent.some((was) => was.id === meal.id && was.print === print(meal));
+  const due = meals.filter((meal) => needsCheck(meal, now) && !(leaving && meal.photo) && !sent(meal));
   due.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return due.length ? due.slice(0, MAX_MEALS) : null;
 }

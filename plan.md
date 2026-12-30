@@ -26,7 +26,7 @@ Wie das technisch abgesichert wird, steht in Kapitel 11.
 - **Nicht dabei:** eigener Server, Konto, Weitergabe an andere, Einfrieren, Apple Health, Push-Erinnerungen, Einkaufsliste (später denkbar).
 
 ## 2. Ein Tag mit der App
-1. 7:30 Du öffnest die App. Sofort oder nach ein paar Minuten steht das Ergebnis der Prüfung von gestern da: „Abendessen: 640 → 790 kcal, mehr Öl angenommen. Rückgängig“.
+1. 7:30 Du öffnest die App. Das Ergebnis der Prüfung von gestern steht da: „Abendessen: 640 → 790 kcal, mehr Öl angenommen. Rückgängig“.
 2. Frühstück: Du tippst oder diktierst „Quark, Banane, Haferflocken“. Es steht sofort in der Liste, kurz danach mit kcal und Eiweiß.
 3. Mittag: Oben steht „Chili, noch 2 Portionen“. Ein Tipp auf „Gegessen“, fertig.
 4. Nachmittag: Ein Keks. Du nimmst „nochmal wie …“.
@@ -34,7 +34,7 @@ Wie das technisch abgesichert wird, steht in Kapitel 11.
 6. Sofort kommen drei Vorschläge: zwei bekannte, ein neues.
 7. „Koche ich“ zeigt Zutaten mit Gramm und kurze Schritte. „Vorkochen“ mit 3 Portionen rechnet die Mengen hoch.
 8. „Gegessen“ trägt deine Portion ein. Die anderen zwei liegen im Vorrat.
-9. Nach 19 Uhr lässt die App die Fotos und groben Angaben des Tages im Hintergrund genauer prüfen.
+9. Kurz nach jedem Eintrag lässt die App Fotos und grobe Angaben im Hintergrund genauer prüfen. Das Ergebnis liegt beim nächsten Öffnen bereit.
 Eine Web-App arbeitet nur, solange sie offen ist. Google rechnet die Prüfung weiter, abholen kann die App sie erst beim nächsten Öffnen.
 
 ## 3. Bildschirme
@@ -70,8 +70,8 @@ Welcher Wert pro 100 g gilt:
 - **Du:** Bleibt die Adresse für den Coding-Agenten gesperrt, lädst du die Excel-Datei einmal selbst herunter und gibst sie ihm.
 
 ### Nachprüfen
-- Ein großes Modell prüft Schätzungen aus Fotos und ungenauen Angaben gebündelt, höchstens zweimal am Tag (Wiederholungen nicht gezählt).
-- **Abends:** nach 19 Uhr, sobald eine Mahlzeit fertig geschätzt ist und entweder 10 Minuten nichts dazukam oder du die App verlässt. **Morgens:** beim ersten Öffnen, nur was noch ungeprüft ist.
+- Ein großes Modell prüft Schätzungen aus Fotos und ungenauen Angaben gebündelt, höchstens sechsmal am Tag (Wiederholungen nicht gezählt). In den letzten 2 Stunden vor dem Neustart des Kontingents auch öfter: Was übrig ist, verfällt sonst.
+- **Wann:** so früh wie möglich, damit du dafür nicht noch einmal öffnen musst. Etwa 5 Sekunden nach der letzten Änderung, beim Verlassen der App, sonst beim nächsten Öffnen. Brachte eine Prüfung nichts, wird dieselbe Mahlzeit frühestens nach einer Stunde noch einmal geschickt.
 - **Grenze beim Verlassen:** Die Schwester-App schickt dann nur kurzen Text, mit `keepalive`. Mit Fotos geht das nicht (Browser erlauben so nur etwa 64 KB). Dann sendet die App beim nächsten Öffnen.
 - Weicht die Mahlzeit um weniger als 15 % bei den kcal ab, übernimmt die App leise. Sonst zeigt sie es mit Grund und „Rückgängig“.
 - Was du von Hand geändert hast, bleibt immer. Auch wenn du es änderst, während die Prüfung läuft.
@@ -149,7 +149,7 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 | Kühlschrankfoto lesen | Flash-Lite | beim Fotografieren | kurz |
 | Vorschlag, wenn der Ideenvorrat nicht reicht | Flash-Lite | nur dann | kurz |
 | Schritte zu einem eigenen Gericht | Flash-Lite | Knopf „Schritte vorschlagen“ | kurz |
-| Schätzungen nachprüfen | Helium, sonst Hydrogen | nach 19 Uhr, morgens | nein |
+| Schätzungen nachprüfen | Helium, sonst Hydrogen | kurz nach dem Eintragen, sonst beim nächsten Öffnen | nein |
 | Ideen auffüllen | Helium, sonst Hydrogen | höchstens 1× am Tag | nein |
 
 - Modellnamen fest: `gemini-3.5-flash-lite`, `gemini-helium`, `gemini-4-hydrogen`. Nie bezahlte Modelle. Laut Googles Preisseite haben alle drei eine kostenlose Stufe.
@@ -167,12 +167,12 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 
 | Helium/Hydrogen pro Tag | normal | schlecht |
 |---|---|---|
-| Nachprüfen | 2 | 6 |
+| Nachprüfen | 4 | 9 |
 | Ideen | 1 | 3 |
 | Andere eigene Programme mit demselben Google-Projekt | 2 | 4 |
-| **Zusammen (von 20)** | **5** | **13** |
+| **Zusammen (von 20)** | **7** | **16** |
 
-Selbst wenn alles auf ein Modell fällt, bleibt Luft. Flash-Lite braucht an einem normalen Tag 4 bis 6. Die App sieht die Anfragen der anderen Programme nicht. Sie zählt nur ihre eigenen.
+Nachprüfen und Ideen kommen zusammen nie über die Grenze von 12 je Modell. Selbst wenn alles auf ein Modell fällt, bleibt Luft. Flash-Lite braucht an einem normalen Tag 4 bis 6. Die App sieht die Anfragen der anderen Programme nicht. Sie zählt nur ihre eigenen.
 
 ### Fehlerfälle
 | Was passiert | Was die App tut |

@@ -1,13 +1,14 @@
 // Runs the two background jobs, the later check of quick estimates and filling the stock of ideas: at most one of each,
 // stored in state.background so that they survive closing the app. When what is asked is decided in jobs.js, which
 // meals in check.js. Everything here is silent: nothing is said to the person but what the check found.
-import { applyChecks, checkDue, EVENING_HOUR, fitting, QUIET_MS, snapshot } from '../check.js';
+import { applyChecks, checkDue, fitting, QUIET_MS, RETRY_MS, snapshot } from '../check.js';
 import { getRecord } from '../db.js';
 import { namesForAi, newIdeas } from '../dishes.js';
 import { check, drop, GeminiError, start } from '../gemini.js';
 import { answered, drops, failed, gotId, ideasDue, looked, newJob, nextStep, reload, started, unsent } from '../jobs.js';
 import { ownValues, resolveItem } from '../nutrition.js';
 import { slotOf, SLOTS } from '../portions.js';
+import { pacificDay } from '../quota.js';
 import { needIdeas } from '../suggest.js';
 import { checkTask, dishesTask, readChecks, readDishes } from '../tasks.js';
 import { canAsk } from './estimate.js';
@@ -31,7 +32,7 @@ const epoch = { check: 0, ideas: 0 };
 const running = { check: false, ideas: false };
 const paused = { check: 0, ideas: 0 };
 const timers = {};
-let daily;
+let quiet;
 let settle;
 
 const jobOf = (kind) => app.state.background[kind];
@@ -54,13 +55,17 @@ function end(kind, key = app.state.ai.key) {
 export function dropBackground(key) {
   if (!app) return;
   clearTimeout(settle);
+  clearTimeout(quiet);
   for (const kind of KINDS) end(kind, key);
 }
 
 /** After a meal was removed: a check without any of its meals left has nothing to bring. */
 export function forgetGone() {
   const job = app && jobOf('check');
-  if (job && !job.snapshot.some(({ id }) => app.state.meals.some((meal) => meal.id === id))) end('check');
+  if (job && !job.snapshot.some(({ id }) => app.state.meals.some((meal) => meal.id === id))) {
+    end('check');
+    whenSettled();
+  }
 }
 
 /* What is asked ---------------------------------------------------------------------------------------------- */
@@ -102,6 +107,12 @@ function ideasRequest() {
   });
 }
 
+// What was sent lately, with these added: checkDue() leaves it alone for a while.
+function triedWith(entries, now) {
+  const kept = (app.state.background.tried ?? []).filter(({ at }) => now - at < RETRY_MS);
+  return [...kept, ...entries.map((was) => ({ ...was, at: now }))];
+}
+
 /* Asking and looking ----------------------------------------------------------------------------------------- */
 
 // Google refused the key or the country: nothing more is asked, and the settings say why.
@@ -126,6 +137,8 @@ async function ask(kind, model, mine) {
   const built = kind === 'check' ? await checkRequest(jobOf(kind)) : { task: ideasRequest() };
   if (over(kind, mine, at)) return;
   if (!built) {
+    // Nothing of it can be sent: not to be taken up again right away.
+    if (kind === 'check') set({ tried: triedWith(jobOf(kind).snapshot, Date.now()) });
     end(kind);
     return;
   }
@@ -136,14 +149,18 @@ async function ask(kind, model, mine) {
   const next = started(jobOf(kind), app.state.counter, model, now);
   // When the job's first request goes out.
   const note = !before[kind].requests.length
-    && (kind === 'check' ? { checks: [...before.checks, now].slice(-2) } : { lastIdeas: now });
+    && (kind === 'check' ? {
+      checks: [...before.checks.filter((at) => pacificDay(at) === pacificDay(now)), now],
+      tried: triedWith(next.job.snapshot, now),
+    } : { lastIdeas: now });
   const stored = await Promise.all([app.put('counter', next.counter), set({ [kind]: next.job, ...note })]);
   const notSent = () => {
     const back = unsent(next.job, app.state.counter, model, now);
     app.put('counter', back.counter);
     if (over(kind, mine, at)) return;
     paused[kind] = Date.now() + PAUSE_MS;
-    set({ [kind]: back.job, ...(note && { checks: before.checks, lastIdeas: before.lastIdeas }) });
+    const { checks, tried, lastIdeas } = before;
+    set({ [kind]: back.job, ...(note && { checks, tried, lastIdeas }) });
   };
   // Without the count on record nothing is sent.
   if (stored.includes(false) || over(kind, mine, at)) {
@@ -251,6 +268,7 @@ async function pump(kind, leaving = false) {
   if (running[kind] || (!leaving && !visible())) return;
   clearTimeout(timers[kind]);
   const mine = epoch[kind];
+  const had = !!jobOf(kind);
   running[kind] = true;
   try {
     await app.catchUp();
@@ -274,18 +292,20 @@ async function pump(kind, leaving = false) {
   } finally {
     if (epoch[kind] === mine) running[kind] = false;
   }
+  // The next check follows by the same rule.
+  if (kind === 'check' && had && !jobOf(kind)) whenSettled();
 }
 
 const pumpAll = () => KINDS.forEach(pump);
 
 /* When a job begins ------------------------------------------------------------------------------------------ */
 
-function considerCheck(leaving) {
+function considerCheck({ opened = false, leaving = false }) {
   const { meals, jobs, background } = app.state;
   const now = Date.now();
   const due = checkDue({
-    meals: meals.filter((meal) => !jobs[meal.id]), now, checks: background.checks, job: background.check,
-    lastChange: background.lastChange, leaving,
+    meals: meals.filter((meal) => !jobs[meal.id]), now, checks: background.checks, tried: background.tried,
+    job: background.check, counter: app.state.counter, lastChange: background.lastChange, opened, leaving,
   });
   if (!due) return;
   set({ check: newJob('check', now, snapshot(due)) });
@@ -307,42 +327,34 @@ function considerIdeas() {
   pump('ideas');
 }
 
-function consider() {
+function consider(opened) {
   if (!mayRun() || !navigator.onLine) return;
-  considerCheck(false);
+  considerCheck({ opened });
   considerIdeas();
 }
 
-// Wakes up at 19:00 and once the evening's entries have been quiet long enough.
-function arm() {
-  clearTimeout(daily);
-  const now = Date.now();
-  const evening = new Date(now).setHours(EVENING_HOUR, 0, 0, 0);
-  const quiet = (app.state.background.lastChange ?? 0) + QUIET_MS;
-  let next = evening + 86_400_000;
-  if (now < evening) next = evening;
-  else if (quiet > now) next = quiet;
-  daily = setTimeout(() => {
-    consider();
-    arm();
-  }, next - now + 50);
-}
-
-function wake() {
+// `opened`: see checkDue().
+function wake(opened = false) {
   if (app.behind()) {
-    app.catchUp().then(wake);
+    app.catchUp().then(() => wake(opened));
     return;
   }
-  if (visible()) consider();
-  arm();
+  if (visible()) consider(opened);
   pumpAll();
+}
+
+// Looks again once nothing has changed for a while.
+function whenSettled() {
+  clearTimeout(quiet);
+  const left = (app.state.background.lastChange ?? 0) + QUIET_MS - Date.now();
+  quiet = setTimeout(wake, Math.max(left, 0) + 50);
 }
 
 /** The app is looked at again, with what is stored taken over. */
 export function resumeBackground() {
   if (!app) return;
   for (const kind of KINDS) paused[kind] = 0;
-  wake();
+  wake(true);
 }
 
 /** After a change of the profile, the dishes or what Google allows. */
@@ -352,11 +364,12 @@ export function reconsider() {
   settle = setTimeout(wake, SETTLE_MS);
 }
 
-/** After a meal was added or changed: the evening check waits until nothing does. */
+/** After a meal was added or changed: the check waits until nothing does. */
 export function mealChanged() {
   if (!app) return;
   set({ lastChange: Date.now() });
   reconsider();
+  whenSettled();
 }
 
 /** Once, after loading: what was stored goes on. */
@@ -369,7 +382,7 @@ export function startBackground(given) {
   window.addEventListener('online', resumeBackground);
   document.addEventListener('visibilitychange', () => {
     // Left: what has no picture still gets out.
-    if (!visible() && mayRun() && navigator.onLine) considerCheck(true);
+    if (!visible() && mayRun() && navigator.onLine) considerCheck({ leaving: true });
   });
-  wake();
+  wake(true);
 }

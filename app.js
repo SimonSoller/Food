@@ -46,7 +46,7 @@ const VALUES = {
   background: 'background',
 };
 // No job, and nothing asked in the background yet.
-const idle = () => ({ check: null, ideas: null, checks: [], lastIdeas: null, lastChange: null, gone: [] });
+const idle = () => ({ check: null, ideas: null, checks: [], tried: [], lastIdeas: null, lastChange: null, gone: [] });
 const fresh = () => ({
   profile: cleanProfile(null), ai: { on: false, key: '' }, counter: current(null, Date.now()), jobs: {},
   aiError: null, lastBackup: null, snoozed: null, hinted: false, fridge: null, intro: null, background: idle(),
@@ -439,7 +439,7 @@ const app = {
     app.put('ai', ai);
     if (ai.key !== before.key) {
       allowAsking();
-      app.put('background', { ...state.background, gone: [] });
+      app.put('background', { ...state.background, gone: [], tried: [] });
     }
     if (before.on && !ai.on) {
       dropJob(app, 'fridge');

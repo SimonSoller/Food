@@ -25,8 +25,9 @@
  *   looked?: number }[] }} BackgroundJob see jobs.js; `snapshot`: the meals to check, see check.js */
 
 /** @typedef {{ check: BackgroundJob | null, ideas: BackgroundJob | null, checks: number[], lastIdeas: number | null,
- *   lastChange: number | null, gone: string[] }} Background `checks`: when the last two were started; `lastIdeas`
- *   likewise; `lastChange`: when a meal was last added or changed; `gone`: models Google answered 404 for */
+ *   lastChange: number | null, gone: string[], tried?: { id: string, print: string, at: number }[] }} Background
+ *   `checks`: when the checks of this quota day were started; `tried`: the meals sent in the last hour, not to be
+ *   sent again as they were; `lastIdeas`: when the last ideas job was started; `lastChange`: when a meal was last added or changed; `gone`: models Google answered 404 for */
 
 /** @typedef {{ day: string, items: { name: string, mustGo?: boolean }[] }} Fridge what is there on `day` */
 

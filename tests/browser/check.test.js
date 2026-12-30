@@ -1,8 +1,7 @@
-// The later check with the faked Google: in the evening, over closing the app, and what it changes or leaves alone.
+// The later check with the faked Google: over closing the app, and what it changes or leaves alone. When it is asked is
+// in check-when.test.js.
 import assert from 'node:assert/strict';
-import {
-  checkAnswer, cutOff, EVENING, KEY, mealAnswer, onBoth, seed, storedMeal, until, visibility,
-} from './helpers.js';
+import { checkAnswer, cutOff, EVENING, onBoth, seed, storedMeal, until } from './helpers.js';
 
 const BREI = [['Zauberbrei', 200, 100, 5]];
 const meals = (app) => app.db('getAll', 'meals');
@@ -18,36 +17,6 @@ const taken = async (app) => {
   await started(app);
   await until(async () => (await jobOf(app))?.requests.at(-1)?.id, 'the number');
 };
-
-onBoth('after 19:00 the day is checked once nothing changed for 10 minutes; a small change is silent', {
-  ai: true, clock: EVENING,
-}, async (app) => {
-  const { google, page } = app;
-  google.answers = [mealAnswer('Zauberbrei', BREI)];
-  google.background = [{ value: checkAnswer([1, [['Zauberbrei', 210, 100, 5]], 'etwas mehr']) }];
-  await app.enter('Zauberbrei');
-  await app.meal('Zauberbrei').getByText('200 kcal').waitFor();
-  await page.clock.fastForward('09:00');
-  assert.equal(google.starts.length, 0);
-  await page.clock.fastForward('01:05');
-  await taken(app);
-  await look(app);
-  await app.meal('Zauberbrei').getByText('210 kcal').waitFor();
-  assert.equal((await meals(app))[0].state, 'checked');
-  assert.equal(await review(app).count(), 0);
-
-  const [made] = google.starts;
-  assert.equal(made.model, 'gemini-helium');
-  assert.equal(made.key, KEY);
-  assert.ok(!made.url.includes(KEY) && !JSON.stringify(made.body).includes(KEY));
-  assert.equal(made.headers['api-revision'], undefined);
-  assert.equal(made.body.background, true);
-  assert.match(made.body.input, /ref 1: Zauberbrei/);
-  await until(() => google.drops.some((entry) => entry.id === made.id && entry.how === 'delete'), 'the drop');
-  assert.equal((await app.db('getValue', 'counter')).helium, 1);
-  await app.tab('Einstellungen');
-  await page.getByText('Heute im Hintergrund: Helium 1 von 12, Hydrogen 0 von 12.').waitFor();
-});
 
 onBoth('visible changes are shown with the reason, can be taken back or kept, and the pictures go', {
   clock: EVENING,
@@ -169,53 +138,4 @@ onBoth('a meal changed or deleted while it is checked stays as it is', { clock: 
   await until(async () => !(await jobOf(app)), 'the end of the job');
   assert.deepEqual((await meals(app)).map((meal) => [meal.id, meal.portion, meal.items[0].grams]), [['m1', 2, 200]]);
   assert.equal(await review(app).count(), 0);
-});
-
-onBoth('leaving in the evening sends once, with keepalive and without the pictures', { clock: EVENING },
-  async (app) => {
-    const { google, page } = app;
-    google.answers = [mealAnswer('Zauberbrei', BREI)];
-    await app.db('putRecord', 'photos', { id: 'f1', at: Date.parse(EVENING), images: ['aW1hZ2U='] });
-    const late = google.gate();
-    google.background = [{ startAfter: late.after }];
-    await seed(app, [storedMeal('m2', 'Fotosuppe', BREI, { photo: 'f1' })],
-      { background: { check: null, ideas: null, checks: [], lastIdeas: null, lastChange: Date.parse(EVENING) } });
-    await app.enter('Zauberbrei');
-    await app.meal('Zauberbrei').getByText('200 kcal').waitFor();
-    assert.equal(google.starts.length, 0);
-    await page.evaluate(() => {
-      const fetch = window.fetch.bind(window);
-      window.__keepalive = [];
-      window.fetch = (url, init) => {
-        if (String(url).endsWith('/interactions')) window.__keepalive.push(!!init.keepalive);
-        return fetch(url, init);
-      };
-    });
-    await visibility(page, 'hidden');
-    await started(app);
-    await visibility(page, 'visible');
-    await visibility(page, 'hidden');
-    late.open();
-    await taken(app);
-    await visibility(page, 'visible');
-    await visibility(page, 'hidden');
-    await page.clock.fastForward('11:00');
-    assert.equal(google.starts.length, 1);
-    assert.deepEqual(await page.evaluate(() => window.__keepalive), [true]);
-    assert.equal(typeof google.starts[0].body.input, 'string');
-    assert.ok(!google.starts[0].body.input.includes('Fotosuppe'));
-  });
-
-onBoth('no third check of a day, and in the morning one of earlier days only', { clock: EVENING }, async (app) => {
-  const { google, page } = app;
-  const at = Date.parse(EVENING);
-  await seed(app, [storedMeal('m1', 'Brei', BREI)],
-    { background: { check: null, ideas: null, checks: [at - 3600000, at - 60000], lastIdeas: null, lastChange: null } });
-  await page.clock.fastForward('30:00');
-  assert.equal(google.starts.length, 0);
-  // 7:00 is still the same day at Google, after 9:00 a new one begins.
-  await page.clock.fastForward('14:00:00');
-  await visibility(page, 'visible');
-  await started(app);
-  assert.match(google.starts[0].body.input, /ref 1: Brei/);
 });
