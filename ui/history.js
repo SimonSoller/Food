@@ -116,7 +116,7 @@ export function renderDay(app, day) {
     // Opened from another tab, back leads there again.
     backBar(app, { today: 'Heute', stats: 'Auswertung' }[app.nav.from()] ?? 'Verlauf', title),
     h('h1', { 'data-key': 'title' }, title),
-    meals.length > 0 && eaten(app, meals, null, day),
+    meals.length > 0 && eaten(app, meals, { day }),
     ...dayQuestion(app, day),
     meals.length > 0
       ? group('meals', null, meals.map((meal) => mealRow(app, meal, open)))

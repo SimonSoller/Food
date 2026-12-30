@@ -85,7 +85,7 @@ export function readEntry(data) {
 /**
  * get() returns the current view, set(view) shows it in the state, scroll() is the position of the page, which
  * each tab gets back on returning to it, render(scroll, kind) draws it (scroll null keeps the position; kind is
- * 'tab', 'open' or 'back' for another screen reached within the app, and unset otherwise, as after the system's
+ * 'tab', 'open' or 'back' for another screen reached within the app, 'top' for the open tab tapped again, and unset otherwise, as after the system's
  * back gesture, which the system animates itself), known(view) drops ids that no longer exist, dismiss() answers
  * the back gesture for an open dialog and returns whether there was one, now() is the clock of event times.
  */
@@ -115,7 +115,8 @@ export function createNav({ history, get, set, known, scroll, render, dismiss = 
     const from = get();
     if (sameView(target, from)) {
       show(target);
-      render(0);
+      // The open tab was tapped: the way to the top can be seen.
+      render(0, byTab ? 'top' : undefined);
       return;
     }
     const before = prev();

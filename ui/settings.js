@@ -6,6 +6,7 @@ import { current, LIMITS, MODELS } from '../quota.js';
 import { createBackup, restoreBackup, shareForAi } from './backup.js';
 import { updateOffer } from './update.js';
 import { dialog, h, toast } from './dom.js';
+import { highlight } from './motion.js';
 import { tableSheet } from './tablesheet.js';
 import { fitRows, signedKcal } from './goalfit.js';
 import { allowAsking, proven, pump } from './estimate.js';
@@ -54,9 +55,15 @@ async function testKey(app) {
     return;
   }
   unfoldedKey = false;
+  // Said on the folded row for a moment.
+  const outcomeShown = test;
+  test.fresh = true;
+  setTimeout(() => { outcomeShown.fresh = false; app.render(); }, 6000);
   allowAsking();
   proven(key);
   app.render();
+  const fold = document.querySelector('.fold');
+  if (fold) highlight(fold);
   // The button that was tapped is folded away: the focus goes to the row that brings it back.
   const at = document.activeElement;
   if (!at || at === document.body || !at.isConnected || at.disabled) {
@@ -92,8 +99,9 @@ function keyRow(app) {
 }
 
 // „Schlüssel und Hinweise“: the row that folds a key that works away, and back.
-const keyFold = (app, open, tested) => foldRow({
-  open, label: 'Schlüssel und Hinweise', small: tested && 'Schlüssel funktioniert', disabled: !tested,
+const keyFold = (app, open, tested, fresh) => foldRow({
+  open, label: 'Schlüssel und Hinweise', small: tested && (fresh ? '✓ Gerade geprüft, der Schlüssel geht' : 'Schlüssel funktioniert'),
+  disabled: !tested,
   toggle: () => { unfoldedKey = !open; app.render(); },
 });
 
@@ -119,7 +127,7 @@ function aiGroup(app) {
       app.saveAi({ ...app.state.ai, on: value });
     }),
     // Once opened it stays, so that nothing moves while the key is changed.
-    on && (unfoldedKey || (works && !typing)) && keyFold(app, open, works),
+    on && (unfoldedKey || (works && !typing)) && keyFold(app, open, works, folded && result?.fresh),
     open && keyRow(app),
     open && row(result?.busy ? 'Wird geprüft …' : 'Schlüssel prüfen', () => testKey(app),
       { action: true, disabled: !key || !!result?.busy, key: 'check' }),

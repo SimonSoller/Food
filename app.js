@@ -25,7 +25,7 @@ import { renderDish, renderDishes } from './ui/dishes.js';
 import { renderBody } from './ui/body.js';
 import { renderMyFoods } from './ui/myfoods.js';
 import { renderMeal } from './ui/meal.js';
-import { enterScreen } from './ui/motion.js';
+import { arrive, enterScreen, follow, reducedMotion } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
 import { renderToday } from './ui/today.js';
 import { keptDraft, leaveIdeas, renderIdeas, restoreDraft, shownIds } from './ui/ideas.js';
@@ -200,8 +200,11 @@ const nav = createNav({
     const field = document.activeElement;
     if (field?.matches('input, textarea') && main.contains(field)) field.blur();
     app.render();
-    if (scroll !== null) main.scrollTop = scroll;
+    if (kind === 'top') main.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    else if (scroll !== null) main.scrollTop = scroll;
     showBarTitle(main);
+    // The title of a screen that was entered is there at once; it only fades while scrolling.
+    if (kind !== 'top') arrive(document.getElementById('top-bar'), main.querySelector('.back-title'));
     enterScreen(main, kind);
   },
 });
@@ -311,6 +314,8 @@ const app = {
     const screen = screenOf(state);
     const scope = `${state.tab}:${state.detail ?? ''}`;
     for (const node of screen) node.dataset.key = `${scope}:${node.dataset.key}`;
+    // The same screen as drawn before: what moves or comes is seen to.
+    if (main.firstElementChild?.dataset.key.startsWith(`${scope}:`)) follow(main);
     patch(main, screen);
     keepAwake(!!shown(state)?.cook || listening());
     document.getElementById('tabs').dataset.tab = state.tab; // where style.css puts the marker
