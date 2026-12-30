@@ -57,6 +57,7 @@ Pure modules (no DOM, no storage; tested):
 - `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
 - `upkeep.js` reminder of a backup, old pictures and recordings
+- `usual.js` what is often eaten at this time of day („Wie immer?“)
 - `aireport.js` the text „Für KI teilen“
 - `wav.js` a recording as 16 kHz WAV, silence and length
 - `sync.js` what another open tab has stored, taken over into the state
@@ -75,7 +76,8 @@ Rest:
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
-  `weight` (the weight on „Heute“), `sharing` („Teilen“ and what arrives), `update` (the offer of a new version),
+  `weight` (the weight on „Heute“), `sharing` („Teilen“ and what arrives), `usual` („Wie immer?“ there),
+  `update` (the offer of a new version),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
   (shrinking, file picker), `foodform` (the form of an own food),
   `tablesheet` („Tabelle verbessern“), `draft` (what the composer has collected and not entered yet),

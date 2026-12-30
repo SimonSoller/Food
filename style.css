@@ -486,6 +486,13 @@ a { color: var(--accent); }
 .card.product .notice-actions { flex-wrap: wrap; gap: 4px; margin: 8px -6px -4px; }
 .card.product .btn { flex: 1 1 auto; padding-inline: 8px; font-size: .9375rem; }
 
+/* „Wie immer?“: the whole row enters, the cross at its end hides it for today. */
+.rows > .usual-row { display: flex; align-items: center; min-height: 52px; padding: 0 8px 0 0; }
+.usual-add { display: flex; flex: 1; align-items: center; gap: 12px; align-self: stretch; min-width: 0; padding: 8px 4px 8px 16px; border: 0; background: none; text-align: left; }
+.usual-add:active { background: var(--faint); }
+.usual-add:focus-visible { outline-offset: -2px; }
+.usual-plus { flex: none; color: var(--accent); font-size: 1.5rem; line-height: 1; }
+
 /* Cooked ahead: the cards on „Heute“ */
 .card.stock p { margin: 0; }
 .stock-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }
