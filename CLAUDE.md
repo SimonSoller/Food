@@ -53,6 +53,7 @@ Pure modules (no DOM, no storage; tested):
   the diet and everything somebody does not eat; `portions.js` how large a portion
 - `goal.js` the daily goal, calculated or typed by hand, and its history
 - `stats.js` what „Auswertung“ shows and the report for an AI says: averages, the estimated need, patterns
+- `complete.js` which days look incomplete and count in nothing until answered; whole days only through `countedMeals()`
 - `quota.js` requests per day; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
 - `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
@@ -81,7 +82,8 @@ Rest:
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
   (shrinking, file picker), `foodform` (the form of an own food),
   `tablesheet` („Tabelle verbessern“), `draft` (what the composer has collected and not entered yet),
-  `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`,
+  `voice` (recording for „Sprechen“), `goalfit` (the offer to adjust the goal after the entries, and the way back),
+  `complete` (asking about days that look incomplete), `wake` (screen stays on), `backup`, `share`, `number`,
   `stepper` (how many portions), `chart` (values over days as SVG), `chips` (lists of words), `fit` (how much of a dish
   is cooked and how that is said)
 

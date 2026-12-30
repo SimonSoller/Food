@@ -5,6 +5,7 @@ import { frequentProduct } from '../tablereport.js';
 import { backupDue } from '../upkeep.js';
 import { composer } from './add.js';
 import { createBackup } from './backup.js';
+import { yesterdayCard } from './complete.js';
 import { h } from './dom.js';
 import { canAsk, quotaUsed, resetTime } from './estimate.js';
 import { foodSheet, redrawFoodForm } from './foodform.js';
@@ -75,6 +76,7 @@ export function renderToday(app) {
     ...stockCards(app),
     reviewCard(app),
     productCard(app),
+    yesterdayCard(app),
     eaten(app, meals, weightRow(app)),
     composer(app, null),
     // Below the field: it never pushes that down.

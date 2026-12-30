@@ -1,9 +1,10 @@
 // The backup file (plan.md, chapter 9) and the profile. Everything read is checked and rebuilt from the known fields,
 // so that nothing else (a key, photos, jobs) gets in or out.
+import { ANSWERS_KEPT, tidyAnswers } from './complete.js';
 import { DIETS } from './diet.js';
 import { dayKey, isoLocal } from './days.js';
 import { normalize } from './foods.js';
-import { BODY_LIMITS, GOALS_KEPT, isWeight, SEX, SPORT, tidyGoalLog, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
+import { BODY_LIMITS, FIT_MOST, GOALS_KEPT, isWeight, SEX, SPORT, tidyGoalLog, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
 import { MAX_ALIASES } from './mine.js';
 import { MAX_COUNT as MAX_UNITS, MAX_GRAMS as MAX_EACH, UNITS } from './units.js';
 
@@ -256,6 +257,20 @@ const goalLog = (value, path, fail) => {
     .filter((entry) => entry.day !== '1970-01-01'));
 };
 
+// The adjustment of the goal after the entries. A wrong one is dropped, never a reason to refuse the file.
+const goalFit = (value) => (isRecord(value) && Number.isInteger(value.kcal) && Math.abs(value.kcal) <= FIT_MOST
+  && typeof value.day === 'string' && isDay(value.day) ? { kcal: value.kcal, day: value.day } : undefined);
+
+// What was said of days that look incomplete (complete.js).
+const dayAnswers = (value, path, fail) => {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) return bad(fail, path, undefined);
+  const entries = Object.entries(value);
+  const good = entries.filter(([key, said]) => isDay(key) && typeof said === 'boolean');
+  if (good.length < entries.length || entries.length > ANSWERS_KEPT) fail(path);
+  return good.length ? tidyAnswers(Object.fromEntries(good)) : undefined;
+};
+
 const weightFields = record(Object.fromEntries(UNITS.map((unit) => [unit, maybe(above(MAX_EACH))])));
 const ownFood = record({
   id,
@@ -276,6 +291,10 @@ const profileRecord = record({
   body: optional(bodyFields, () => ({ ...DEFAULT_PROFILE.body })),
   weights: optional(weights, emptyList),
   goalLog: optional(goalLog, emptyList),
+  // Left out unless the goal was adjusted.
+  goalFit,
+  // Left out until a day was answered.
+  days: dayAnswers,
   likes: optional(words, emptyList),
   diet: optional(oneOf(DIETS.map(([key]) => key), 'all'), () => 'all'),
   dislikes: optional(words, emptyList),

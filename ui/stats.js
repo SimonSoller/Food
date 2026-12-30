@@ -1,13 +1,16 @@
 // The „Auswertung“ tab: weight, calories, the estimated need, the nutrients and when somebody eats. Everything is
 // computed by stats.js, which „Für KI teilen“ uses as well.
+import { countedMeals, judgeDays } from '../complete.js';
 import { addDays, dayKey } from '../days.js';
 import { goalAt, goalOf } from '../goal.js';
 import {
   balance, between, comparison, daysFrom, daytimeShares, dayTotals, energyShares, firstDay, formulaOf, headline,
-  MINIMUM, NEEDS, PATTERN_DAYS, rolling, valuesOf, weekdayMeans, weightChange, weightMap, WINDOW,
+  fitOffer, MINIMUM, NEEDS, PATTERN_DAYS, rolling, valuesOf, weekdayMeans, weightChange, weightMap, WINDOW,
 } from '../stats.js';
 import { dayChart, dayMonth, MARKS } from './chart.js';
+import { leftRow } from './complete.js';
 import { h, svg } from './dom.js';
+import { fitBlock } from './goalfit.js';
 import { whole } from './number.js';
 import { chevron, dayName, emptyScreen, segmented } from './parts.js';
 
@@ -40,8 +43,9 @@ const percent = (share) => `${whole(share * 100)} %`;
 const card = (key, ...children) => h('section', { class: 'card stat', 'data-key': key }, children);
 const head = (title, side) => h('div', { class: 'head', 'data-key': 'head' },
   h('h2', null, title), side && h('small', { class: 'muted' }, side));
-const legend = (one, average, goal) => h('ul', { class: 'legend', 'data-key': 'legend' },
+const legend = (one, average, goal, faint) => h('ul', { class: 'legend', 'data-key': 'legend' },
   h('li', null, MARKS.value(), one),
+  faint && h('li', null, MARKS.faint(), 'Zählt nicht mit'),
   average && h('li', null, MARKS.avg(), AVERAGE),
   goal && h('li', null, MARKS.goal(), 'Ziel'));
 const note = (key, text, muted = true) => h('p', { class: `note${muted ? ' muted' : ''}`, 'data-key': key }, text);
@@ -118,22 +122,24 @@ const periodName = (young) => (young ? YOUNG : PERIODS.find(([key]) => key === p
 const spoken = (young) => (young ? YOUNG : SPOKEN[period]);
 
 // The card of one value of the days: calories or a nutrient.
-function eatenChart(app, { key, values, days, unit, format, goal, title, young }) {
+function eatenChart(app, { key, values, faint, days, unit, format, goal, title, young }) {
   const average = rolling(values, days, 'food');
   const now = headline(values, days.at(-1), 'food');
   const name = now?.rolling ? AVERAGE : SINCE;
-  const shown = days.filter((day) => values.has(day)).length;
+  const shown = days.filter((day) => values.has(day) || faint.has(day)).length;
   const goals = goal && days.map(goal);
   const at = picked === null ? -1 : days.indexOf(picked);
+  const apart = faint.has(picked);
   const chosen = picked === null ? null : {
-    value: values.has(picked) ? whole(values.get(picked)) : null,
+    value: values.has(picked) || apart ? whole(values.get(picked) ?? faint.get(picked)) : null,
     average: average[at] ?? null,
     goal: goal && at >= 0 ? goals[at] : null,
   };
   const top = chosen
     ? figure(chosen.value ?? (picked < dayKey(new Date()) ? 'keine Angabe' : 'zählt noch nicht'), chosen.value && unit, dayName(picked),
       [chosen.average === null ? 'Kein Schnitt' : `${AVERAGE}: ${format(chosen.average)}`,
-        chosen.goal !== null && `Ziel an dem Tag: ${whole(chosen.goal)}`].filter(Boolean).join(' · '))
+        chosen.goal !== null && `Ziel an dem Tag: ${whole(chosen.goal)}`].filter(Boolean).join(' · '),
+      apart && 'Zählt nicht mit: Der Tag ist unvollständig.')
     : now && figure(format(now.value), `${unit} am Tag`, name);
   if (!shown) return [top, note('none', 'Für diesen Zeitraum gibt es dazu keine Angaben.')];
   return [
@@ -141,27 +147,28 @@ function eatenChart(app, { key, values, days, unit, format, goal, title, young }
     dayChart({
       name: key, days, values, average, goal: goals, picked, format: (tick) => whole(tick),
       height: key === 'kcal' ? 160 : 140,
-      label: `${title}, ${periodName(young)}: ${name} ${format(now.value)} ${unit} am Tag.`,
-      onPick: picker(app, key),
+      label: `${title}, ${periodName(young)}: ${now ? `${name} ${format(now.value)} ${unit} am Tag` : 'Kein Tag zählt'}.`,
+      onPick: picker(app, key), faint,
     }),
-    legend('Einzelne Tage', average.some((value) => value !== null), goals?.some((value) => value !== null)),
-    !now.rolling && note('wait', `Die Linie erscheint ab ${MINIMUM.food} eingetragenen Tagen.`),
+    legend('Einzelne Tage', average.some((value) => value !== null), goals?.some((value) => value !== null),
+      days.some((day) => faint.has(day))),
+    now && !now.rolling && note('wait', `Die Linie erscheint ab ${MINIMUM.food} eingetragenen Tagen.`),
   ];
 }
 
 const goalHead = (value, unit) => (value ? `Ziel jetzt ${whole(value)}${unit}` : null);
 
-function kcalCard(app, { totals, days, log, goal, young }) {
+function kcalCard(app, { totals, faint, days, log, goal, young }) {
   return card('kcal',
     head('Kalorien', goalHead(goal.kcal, '')),
     eatenChart(app, {
-      key: 'kcal', title: 'Kalorien', young, values: valuesOf(totals, 'kcal'), days, unit: 'kcal', format: tens,
+      key: 'kcal', title: 'Kalorien', young, values: valuesOf(totals, 'kcal'), faint: valuesOf(faint, 'kcal'), days, unit: 'kcal', format: tens,
       goal: (day) => goalAt(log, day)?.kcal ?? null,
     }),
     dayRows(app, 'kcal'));
 }
 
-function nutrientCard(app, { totals, days, from, log, goal, young }) {
+function nutrientCard(app, { totals, faint, days, from, log, goal, young }) {
   const [, title] = NUTRIENTS.find(([key]) => key === nutrient);
   const shares = energyShares(totals, from);
   return card('nutrients',
@@ -171,7 +178,7 @@ function nutrientCard(app, { totals, days, from, log, goal, young }) {
       app.render();
     })),
     eatenChart(app, {
-      key: nutrient, title, young, values: valuesOf(totals, nutrient), days, unit: 'g', format: whole,
+      key: nutrient, title, young, values: valuesOf(totals, nutrient), faint: valuesOf(faint, nutrient), days, unit: 'g', format: whole,
       goal: nutrient === 'protein' ? (day) => goalAt(log, day)?.protein ?? null : null,
     }),
     dayRows(app, nutrient),
@@ -220,7 +227,7 @@ function needCard(app, { meals, profileWeights, totals, profile, now }) {
         h('span', null, name), h('span', { class: 'muted' }, `${Math.min(have, want)} von ${want}`)))));
   }
   const source = `Aus ${found.weights} Gewichten und ${found.days} von ${found.total} Tagen mit Einträgen. `
-    + 'Fehlt Gegessenes, ist die Zahl zu niedrig. Dein Ziel ändert sich dadurch nicht.';
+    + 'Fehlt Gegessenes, ist die Zahl zu niedrig. Von selbst ändert sich dein Ziel nicht.';
   if (!found.usable) {
     return card('need', head(title, 'letzte 3 Monate'),
       note('unusable', 'Aus diesen Daten lässt sich nichts Sinnvolles schätzen. Vermutlich fehlt Gegessenes.', false),
@@ -237,6 +244,7 @@ function needCard(app, { meals, profileWeights, totals, profile, now }) {
         h('strong', null, whole(formula.value)), h('small', { class: 'muted' }, 'kcal am Tag'))),
     scale(found, formula.value),
     note('compare', comparison(found, formula), false),
+    fitBlock(app, fitOffer(found, profile, now)),
     note('source', source));
 }
 
@@ -285,10 +293,14 @@ function nothing(app, text, hint) {
 export function renderStats(app) {
   const now = new Date();
   const today = dayKey(now);
-  const { meals, profile } = app.state;
+  const { profile } = app.state;
+  // Only what counts is computed with; the days left out are still shown, as such.
+  const meals = countedMeals(app.state.meals, profile, now);
   const totals = dayTotals(meals, today);
+  const all = dayTotals(app.state.meals, today);
+  const faint = new Map([...all].filter(([day]) => !totals.has(day)));
   const weights = weightMap(profile.weights, today);
-  const first = firstDay(totals, weights);
+  const first = firstDay(all, weights);
   if (first === null) {
     return nothing(app, 'Noch nichts zum Auswerten.',
       'Trag auf „Heute“ dein Gewicht und deine Mahlzeiten ein. Hier siehst du dann den Verlauf. Gegessenes zählt ab morgen.');
@@ -300,15 +312,15 @@ export function renderStats(app) {
   const days = daysFrom(start, addDays(today, -1));
   // Only today's weight so far.
   if (!days.length) days.push(addDays(today, -1));
-  const logged = days.filter((day) => totals.has(day)).length;
+  const logged = days.filter((day) => all.has(day)).length;
   const weighed = [...days, today].filter((day) => weights.has(day)).length;
   // A day that is no longer shown, or has lost its values, is not chosen any more.
-  if (picked !== null && !(picked >= days[0] && picked <= today && (totals.has(picked) || weights.has(picked)))) {
+  if (picked !== null && !(picked >= days[0] && picked <= today && (all.has(picked) || weights.has(picked)))) {
     picked = null;
     pickedIn = null;
   }
   const data = {
-    meals, profile, now, today, totals, weights, days, young, from: start, profileWeights: profile.weights,
+    meals, profile, now, today, totals, faint, weights, days, young, from: start, profileWeights: profile.weights,
     log: profile.goalLog, goal: goalOf(profile, now),
   };
   const counted = `${logged} von ${days.length} ${days.length === 1 ? 'Tag' : 'Tagen'} eingetragen`;
@@ -321,12 +333,13 @@ export function renderStats(app) {
     h('p', { class: 'muted coverage', 'data-key': 'coverage' }, young
       ? `${counted} · ${weighed === 1 ? '1 Gewicht' : `${weighed} Gewichte`} · heute zählt beim Essen nicht`
       : `${counted} · heute zählt nicht`),
+    leftRow(app, judgeDays(app.state, now), days),
     weights.size > 0 && weightCard(app, data),
-    totals.size > 0 && kcalCard(app, data),
-    totals.size > 0 && weights.size > 0 && needCard(app, data),
-    totals.size > 0 && nutrientCard(app, data),
-    totals.size > 0 && whenCard(data),
-    !totals.size && h('div', { class: 'card', 'data-key': 'no-meals' },
+    all.size > 0 && kcalCard(app, data),
+    all.size > 0 && weights.size > 0 && needCard(app, data),
+    all.size > 0 && nutrientCard(app, data),
+    all.size > 0 && whenCard(data),
+    !all.size && h('div', { class: 'card', 'data-key': 'no-meals' },
       h('p', { class: 'muted' }, 'Kalorien und Nährwerte erscheinen, sobald du Mahlzeiten eingetragen hast. Sie zählen ab dem Tag danach.')),
     !weights.size && h('div', { class: 'card', 'data-key': 'no-weight' },
       h('p', { class: 'muted' }, 'Trag auf „Heute“ dein Gewicht ein, dann siehst du hier auch seinen Verlauf und deinen Bedarf.')),

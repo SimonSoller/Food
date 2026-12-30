@@ -6,6 +6,7 @@ import { createBackup, restoreBackup, shareForAi } from './backup.js';
 import { updateOffer } from './update.js';
 import { dialog, h, toast } from './dom.js';
 import { tableSheet } from './tablesheet.js';
+import { fitRows, signedKcal } from './goalfit.js';
 import { allowAsking, proven, pump } from './estimate.js';
 import { parseNumber, plain, whole } from './number.js';
 import { chevron, fieldRow, group, row, segmented, switchRow, foldRow } from './parts.js';
@@ -162,6 +163,7 @@ function calculation(app, goal) {
         step('Grundumsatz', `${whole(steps.basal)} kcal`, `10 × ${plain(body.weight)} kg + 6,25 × ${plain(body.height)} cm `
           + `− 5 × ${steps.age} Jahre ${signed(SEX[body.sex])}`),
         step('Mal Alltag und Sport', `${whole(steps.daily)} kcal`, `× ${String(steps.factor).replace('.', ',')}`),
+        steps.fit !== 0 && step('Nach deinen Einträgen', `${whole(steps.need)} kcal`, signedKcal(steps.fit)),
         step(`Mein Ziel: ${change}`, `${whole(steps.target)} kcal`, {
           lose: '20 % weniger, höchstens 500 kcal, nie unter dem Grundumsatz',
           keep: 'bleibt gleich',
@@ -213,6 +215,7 @@ function goalGroup(app) {
   const rows = [
     switchRow('Automatisch berechnen', goal.auto, (auto) => save({ auto })),
     goal.auto && row('Meine Angaben', () => app.nav.open({ detail: 'body' }), { leads: true, key: 'body' }),
+    ...fitRows(app),
     field('Kalorien', 'kcal', 'kcal'),
     field('Eiweiß', 'g', 'protein'),
     choice,
