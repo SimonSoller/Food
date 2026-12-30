@@ -48,6 +48,14 @@ Eine Web-App arbeitet nur, solange sie offen ist. Google rechnet die Prüfung we
 
 Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale Sprache. Ein Hinweis sagt, dass alle Werte Schätzungen sind.
 
+### Bewegung
+- Höchstens eine Viertelsekunde, ruhig, ohne Federn. Nur das kurze Leuchten eines neuen Eintrags dauert knapp eine Sekunde. Mit „Bewegung reduzieren“ bewegt sich nichts.
+- Ein Tipp zählt sofort. Die Bewegung zeigt nur, was schon passiert ist, und hält nichts auf.
+- Kommt oder geht etwas auf der Seite, gleitet der Rest an seinen neuen Platz. Beim Tippen bleibt alles stehen.
+- Ein neuer Eintrag kommt ins Bild und leuchtet kurz auf. Die Tastatur geht dafür zu.
+- Fenster schließen dort, wo sie stehen. Die Knöpfe bleiben beim Tippen am selben Platz, und ein Fehler steht direkt über ihnen.
+- Hinweise wie „Rückgängig“ liegen immer obenauf, auch über einem offenen Fenster. In den ersten 0,35 s zählt ein Tipp darauf nicht: Er galt dem, was vorher dort war.
+
 ## 4. Eintragen und Rechnen
 - **Nur „Eintragen“ schickt ab.** Fotos (höchstens 6), eine Aufnahme und Text sammeln sich im Eingabefeld, in beliebiger Reihenfolge, und werden zusammen eine Mahlzeit. Jedes Teil hat ein ✕. Die Eingabetaste schließt nur die Tastatur. Fotos und Aufnahme bleiben mit ihrem Text auch dann, wenn das Telefon die App schließt, höchstens 7 Tage.
 - **Sofort sichtbar:** Die Mahlzeit steht gleich in der Liste („wird geschätzt …“). Bei Text kommt der Wert nach etwa 2 s. Fotos sind noch nicht gemessen.
