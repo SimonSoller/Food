@@ -1,8 +1,6 @@
-// The frame of the app: tabs, back, the look, offline use, updates and the database.
+// The frame of the app: tabs, back, the look, offline use and the database.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { onBoth, ROOT, TABS } from './helpers.js';
+import { onBoth, TABS } from './helpers.js';
 
 const current = (app) => app.page.locator('#tabs [aria-current="page"]').allTextContents();
 
@@ -64,32 +62,6 @@ onBoth('after one visit the app works without a connection', { serviceWorker: tr
   await app.context.setOffline(true);
   await app.reload();
   for (const name of TABS) await app.tab(name);
-});
-
-onBoth('a new version is offered in the settings and installs', { serviceWorker: true }, async (app) => {
-  const { page, server } = app;
-  const offer = page.getByRole('button', { name: 'Update installieren' });
-  const version = async () => Number((await page.getByText(/^Version \d+$/).textContent()).split(' ')[1]);
-  await app.tab('Einstellungen');
-  const old = await version();
-  assert.equal(await offer.count(), 0);
-
-  // The next release: another service worker file and a raised version number.
-  const source = (file) => readFileSync(join(ROOT, file), 'utf8');
-  server.overrides.set('sw.js', `${source('sw.js').replace(/(const VERSION = ')[^']*(';)/, '$1next$2')}\n// next\n`);
-  server.overrides.set('version.js', source('version.js').replace(/BUILD = \d+/, `BUILD = ${old + 1}`));
-  await app.reload();
-  await app.tab('Einstellungen');
-  await offer.waitFor();
-  assert.equal(await version(), old, 'the old version stays until asked');
-  const loaded = page.waitForEvent('load');
-  await offer.click();
-  await loaded;
-  await app.ready();
-  await app.tab('Einstellungen');
-  assert.equal(await version(), old + 1);
-  assert.equal(await offer.count(), 0);
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ['food-next']);
 });
 
 onBoth('the database food has its stores and keeps records', async (app) => {

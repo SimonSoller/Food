@@ -6,8 +6,23 @@ const MAX_EDGE = 1024;
 const QUALITY = 0.8;
 export const MAX_PICTURES = 4;
 
+const shrinking = new Set();
+/** Resolves once no picture is being made small any more, and what waits for it has run. */
+export async function picturesDone() {
+  await Promise.allSettled([...shrinking]);
+  await new Promise((done) => setTimeout(done, 0));
+}
+
 /** The picture as base64 JPEG, at most 1024 px on its long edge. */
-export async function shrink(file) {
+export function shrink(file) {
+  const made = small(file);
+  shrinking.add(made);
+  const gone = () => shrinking.delete(made);
+  made.then(gone, gone);
+  return made;
+}
+
+async function small(file) {
   const url = URL.createObjectURL(file);
   try {
     // An <img> turns the picture the way its orientation says, also where createImageBitmap does not.

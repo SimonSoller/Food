@@ -15,10 +15,10 @@ const filled = (dish) => dish.items.map((item) => ({ ...foods.find(item.name), .
 // Breakfasts and snacks may be smaller than a main dish.
 const LIGHT = ['starter-ruehrei-brot', 'starter-porridge', 'starter-overnight-oats', 'starter-quark-obst'];
 
-test('24 starter dishes with unique ids and names and the fields of a dish', () => {
-  assert.equal(dishes.length, 24);
-  assert.equal(new Set(dishes.map((dish) => dish.id)).size, 24);
-  assert.equal(new Set(dishes.map((dish) => dish.name)).size, 24);
+test('32 starter dishes with unique ids and names and the fields of a dish', () => {
+  assert.equal(dishes.length, 32);
+  assert.equal(new Set(dishes.map((dish) => dish.id)).size, 32);
+  assert.equal(new Set(dishes.map((dish) => dish.name)).size, 32);
   for (const dish of dishes) {
     assert.deepEqual(Object.keys(dish), ['id', 'name', 'minutes', 'reheats', 'items', 'steps', 'origin']);
     assert.match(dish.id, /^starter-[a-z-]+$/);

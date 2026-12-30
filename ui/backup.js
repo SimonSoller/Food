@@ -1,4 +1,5 @@
-// Making and restoring the backup file.
+// The files that leave the app: the backup, which can be restored, and what is shared for an AI.
+import { aiReport, aiReportFilename } from '../aireport.js';
 import { backupName, makeBackup, readBackup } from '../backup.js';
 import { dialog, showError, toast } from './dom.js';
 import { pick } from './photos.js';
@@ -17,6 +18,15 @@ export function createBackup(app) {
     app.render();
     if (result === 'downloaded') toast('Sicherung heruntergeladen');
   }, (error) => showError('Die Sicherung ist fehlgeschlagen.', error));
+}
+
+/** Like the backup, shared without awaiting anything first. It does not count as one. */
+export function shareForAi(app) {
+  const now = new Date();
+  const { meals, profile } = app.state;
+  shareFile(aiReportFilename(now), aiReport({ meals, profile }, now), 'text/plain').then((result) => {
+    if (result === 'downloaded') toast('Datei heruntergeladen');
+  }, (error) => showError('Teilen fehlgeschlagen.', error));
 }
 
 export function restoreBackup(app) {

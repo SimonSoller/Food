@@ -9,6 +9,8 @@ import { group, mealRow } from './parts.js';
 import { reviewCard } from './review.js';
 import { stockCards } from './stock.js';
 import { eaten } from './summary.js';
+import { updateOffer } from './update.js';
+import { weightRow } from './weight.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -42,9 +44,10 @@ export function renderToday(app) {
   const open = (meal) => app.nav.open({ detail: meal.id });
   return [
     h('h1', { 'data-key': 'title' }, 'Heute'),
+    updateOffer(app),
     ...stockCards(app),
     reviewCard(app),
-    eaten(app, meals),
+    eaten(app, meals, weightRow(app)),
     composer(app, null),
     trouble(app, app.state.meals.filter((meal) => meal.state === 'waiting')),
     meals.length > 0 && group('meals', null, meals.map((meal) => mealRow(app, meal, open))),

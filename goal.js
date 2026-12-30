@@ -16,6 +16,15 @@ const BMI = 25; // the protein values are meant for normal weight
 // The constant of Mifflin-St Jeor; 'x' („keine Angabe“) is the middle.
 export const SEX = { f: -161, m: 5, x: -78 };
 export const BODY_LIMITS = { born: [1900, 2100], height: [100, 250], weight: [30, 300] };
+export const WEIGHTS_KEPT = 2000;
+// How the choices are called on the screen and in what is shared.
+export const BODY_CHOICES = {
+  sex: [['f', 'Frau'], ['m', 'Mann'], ['x', 'Keine Angabe']],
+  work: [['sit', 'Fast nur sitzen'], ['mixed', 'Sitzen, etwas gehen und stehen'], ['stand', 'Viel gehen und stehen'],
+    ['heavy', 'Körperlich schwer']],
+  sport: [['none', 'Keinen'], ['one', '1 Mal'], ['two', '2 Mal'], ['more', '3 Mal oder öfter']],
+};
+export const DIRECTION_NAMES = { lose: 'Abnehmen', keep: 'Halten', gain: 'Zunehmen' };
 
 export const UNDER_HINT = 'Unter 18, in der Schwangerschaft und in der Stillzeit passt diese Rechnung nicht. '
   + 'Trag dein Ziel dann selbst ein.';
@@ -36,6 +45,24 @@ const there = (body, name) => {
   const [min, max] = BODY_LIMITS[name];
   return Number.isFinite(value) && value >= min && value <= max;
 };
+
+export const isWeight = (kg) => Number.isFinite(kg) && kg >= BODY_LIMITS.weight[0] && kg <= BODY_LIMITS.weight[1];
+
+/** The history of the weight: one entry a day, the last one of a day counts, by day, the newest kept. */
+export const tidyWeights = (entries) => [...new Map(entries.map(({ day, kg }) => [day, kg]))]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .slice(-WEIGHTS_KEPT)
+  .map(([day, kg]) => ({ day, kg }));
+
+/**
+ * The profile with this weight: what the goal is calculated from and the entry of `day`, always both. An
+ * implausible number changes nothing.
+ * @param {Profile} profile
+ */
+export function withWeight(profile, kg, day) {
+  if (!isWeight(kg)) return profile;
+  return { ...profile, body: { ...profile.body, weight: kg }, weights: tidyWeights([...profile.weights, { day, kg }]) };
+}
 
 /** Every step of the calculation; a value for which something is missing is null, never guessed. */
 function calculate(body, direction, now) {

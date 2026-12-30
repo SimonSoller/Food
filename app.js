@@ -7,7 +7,7 @@ import { createFoods } from './foods.js';
 import { createNav, detailOf, parentView } from './nav.js';
 import { ownValues } from './nutrition.js';
 import { current } from './quota.js';
-import { excluded } from './diet.js';
+import { excluded, notEaten } from './diet.js';
 import { changes } from './sync.js';
 import { stalePhotos } from './upkeep.js';
 import { dismissDialog, dropToastAction, hideError, patch, showError, toast } from './ui/dom.js';
@@ -22,13 +22,16 @@ import { renderMeal } from './ui/meal.js';
 import { enterScreen } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
 import { renderToday } from './ui/today.js';
-import { leaveIdeas, renderIdeas, shownIds } from './ui/ideas.js';
+import { keptDraft, leaveIdeas, renderIdeas, restoreDraft, shownIds } from './ui/ideas.js';
+import { keptDrafts, restoreDrafts } from './ui/add.js';
+import { foldAll } from './ui/chips.js';
+import { picturesDone } from './ui/photos.js';
 import { renderIntro, renderProfile } from './ui/profile.js';
 import { renderSuggestion } from './ui/suggestion.js';
 import { renderDay, renderHistory } from './ui/history.js';
 import { renderSettings } from './ui/settings.js';
 import { renderPrepared } from './ui/prepared.js';
-import { cancelVoice, listening, startVoice, voiceOnScreen } from './ui/voice.js';
+import { cancelVoice, listening, startVoice, voiceOnScreen, voicePending } from './ui/voice.js';
 import { keepAwake } from './ui/wake.js';
 
 /** @typedef {import('./types.js').App} App */
@@ -65,6 +68,7 @@ const state = {
   tab: 'today',
   detail: null,
   updateWaiting: null,
+  installing: false,
 };
 
 const LISTS = ['meals', 'dishes', 'prepared'];
@@ -161,7 +165,7 @@ const dishOf = (id) => app.allDishes().find((dish) => dish.id === id);
 const preparedOf = (id) => state.prepared.find((entry) => entry.id === id);
 
 // A suggestion is gone at once when something in it may not be eaten any more.
-const mayEat = (dish) => !!dish && !excluded(dish, [...state.profile.dislikes, ...state.profile.intolerances]);
+const mayEat = (dish) => !!dish && !excluded(dish, notEaten(state.profile));
 
 // Only what is still there can be shown.
 function known(view) {
@@ -261,6 +265,8 @@ async function replace(records, values, next) {
   return true;
 }
 
+let rendered = '';
+
 /** @type {App} */
 const app = {
   state,
@@ -273,6 +279,9 @@ const app = {
 
   render() {
     if (state.tab !== 'ideas') leaveIdeas();
+    // Another page: folded lists start folded again.
+    if (rendered !== `${state.tab}:${state.detail ?? ''}`) foldAll();
+    rendered = `${state.tab}:${state.detail ?? ''}`;
     voiceOnScreen(`${state.tab}:${state.detail ?? ''}`);
     const screen = screenOf(state);
     const scope = `${state.tab}:${state.detail ?? ''}`;
@@ -479,9 +488,12 @@ const app = {
   },
 
   installUpdate() {
-    if (!state.updateWaiting) return;
-    updateRequested = true;
+    if (!state.updateWaiting || state.installing || voicePending()) return;
+    state.installing = true;
+    app.render();
     state.updateWaiting.postMessage({ type: 'SKIP_WAITING' });
+    // The worker may be gone, or another tab has switched to it already: then nothing tells us.
+    setTimeout(reload, UPDATE_WAIT_MS);
   },
 };
 
@@ -506,15 +518,47 @@ function followTheDay() {
   }, next - Date.now());
 }
 
-let updateRequested = false;
+const UPDATE_WAIT_MS = 8000;
+// The sister app shares the origin.
+const DRAFTS = 'food-drafts';
+let reloading = false;
+
+// For a new version, losing nothing: a recording is finished first, then what is being stored, and what is typed
+// but not sent is kept for the next start.
+async function reload() {
+  if (reloading) return;
+  reloading = true;
+  await picturesDone();
+  await db.settled();
+  if (voicePending()) {
+    reloading = false;
+    setTimeout(reload, 1000);
+    return;
+  }
+  try {
+    sessionStorage.setItem(DRAFTS, JSON.stringify({ days: keptDrafts(), fridge: keptDraft() }));
+  } catch {
+    // No room, or no storage: the reload goes on.
+  }
+  location.reload();
+}
+
+function takeDrafts() {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(DRAFTS));
+    sessionStorage.removeItem(DRAFTS);
+    if (!kept) return;
+    restoreDrafts(kept.days);
+    restoreDraft(kept.fridge);
+  } catch {
+    // Nothing that can be read.
+  }
+}
 
 async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!updateRequested || reloading) return;
-    reloading = true;
-    location.reload();
+    if (state.installing) reload();
   });
   try {
     const registration = await navigator.serviceWorker.register('sw.js');
@@ -530,9 +574,16 @@ async function registerServiceWorker() {
     });
     watch(registration.installing);
     registration.addEventListener('updatefound', () => watch(registration.installing));
+    // At each opening, and each time the app comes back: iOS may keep it in the background for days.
+    const look = () => {
+      found(registration.waiting);
+      registration.update().catch(() => {});
+    };
+    look();
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') registration.update().catch(() => {});
+      if (document.visibilityState === 'visible') look();
     });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) look(); });
   } catch (error) {
     console.warn('Service worker registration failed', error);
   }
@@ -563,6 +614,7 @@ async function start() {
   document.addEventListener('touchstart', () => {}, { passive: true });
   // No zooming: where iOS overlooks touch-action, this stops its own event for two fingers.
   document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  takeDrafts();
   nav.start();
   window.addEventListener('popstate', (e) => nav.pop(e.state));
   startVoice(() => app.render());

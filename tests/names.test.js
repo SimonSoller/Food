@@ -20,7 +20,10 @@ function own(name) {
 
 test('storage is used only where this test looks', () => {
   const users = (pattern) => sources.filter((file) => pattern.test(read(file)));
-  assert.deepEqual(users(/\b(localStorage|sessionStorage)\s*[.[]/), ['theme.js']);
+  assert.deepEqual(users(/\b(localStorage|sessionStorage)\s*[.[]/), ['app.js', 'theme.js']);
+  // app.js keeps typed text over an update, for the session only.
+  assert.deepEqual([...read('app.js').matchAll(/const DRAFTS = '([^']+)'/g)].map((m) => m[1]), ['food-drafts']);
+  assert.doesNotMatch(read('app.js'), /localStorage|sessionStorage\.\w+\((?!DRAFTS)/);
   assert.deepEqual(users(/\bindexedDB\s*\./), ['db.js']);
   assert.deepEqual(users(/\bcaches\s*\./), ['sw.js']);
   assert.deepEqual(users(/\bdocument\.cookie\b/), []);

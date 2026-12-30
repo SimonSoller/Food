@@ -6,8 +6,11 @@ import { whole } from './number.js';
 
 /** @typedef {import('../types.js').App} App */
 
-/** What was eaten, of the goal if there is one; meals without values are named, never counted as nothing. */
-export function eaten(app, meals) {
+/**
+ * What was eaten, of the goal if there is one; meals without values are named, never counted as nothing. `below`
+ * stands at the foot of the card.
+ */
+export function eaten(app, meals, below = null) {
   const goal = goalOf(app.state.profile, new Date());
   // To where the goal can be entered.
   const enter = () => (goal.steps && !goal.steps.underAge
@@ -38,5 +41,6 @@ export function eaten(app, meals) {
     rest && h('p', { class: 'muted rest', 'data-key': 'rest' }, rest),
     !goal.kcal && !goal.protein && h('button', {
       type: 'button', class: 'btn quiet goal-link', 'data-key': 'goal', onclick: enter,
-    }, 'Tagesziel festlegen'));
+    }, 'Tagesziel festlegen'),
+    below);
 }

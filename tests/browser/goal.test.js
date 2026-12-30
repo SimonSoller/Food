@@ -106,9 +106,9 @@ onBoth('nothing about the body is in a request', { clock: NOON }, async (app) =>
   google.answers = [mealAnswer('Zauberbrei', [['Zauberbrei', 200, 100, 5]])];
   const body = { sex: 'm', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'two' };
   // Leaving the app sends the check of the stored meal.
-  await seed(app, [storedMeal('a', 'Zauberkuchen', [['Zauberkuchen', 100, 300]])], { profile: { body } });
+  await seed(app, [storedMeal('a', 'Zauberkuchen', [['Zauberkuchen', 100, 300]])], { profile: { body, weights: [{ day: '2026-12-02', kg: 119.3 }, { day: '2027-01-04', kg: 113.7 }] } });
   await app.enter('Zauberbrei');
   await until(() => google.requests.length === 1 && google.starts.length >= 1, 'a quick and a background request');
   const sent = JSON.stringify([google.requests.map((r) => r.body), google.starts.map((s) => s.body)]);
-  assert.doesNotMatch(sent, /1953|187|113[.,]7|4\.?500|Gewicht|Geschlecht|Geburt|heavy/);
+  assert.doesNotMatch(sent, /1953|187|113[.,]7|119[.,]3|2026-12-02|4\.?500|Gewicht|Geschlecht|Geburt|heavy/);
 });

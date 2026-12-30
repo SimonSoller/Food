@@ -2,11 +2,12 @@
 import { checkKey, isKey } from '../gemini.js';
 import { BODY_NAMES, goalOf, SEX, UNDER_HINT } from '../goal.js';
 import { current, LIMITS, MODELS } from '../quota.js';
-import { createBackup, restoreBackup } from './backup.js';
+import { createBackup, restoreBackup, shareForAi } from './backup.js';
+import { updateOffer } from './update.js';
 import { dialog, h, toast } from './dom.js';
 import { allowAsking, proven, pump } from './estimate.js';
 import { parseNumber, plain, whole } from './number.js';
-import { chevron, fieldRow, group, row, segmented, switchRow } from './parts.js';
+import { fieldRow, group, row, segmented, switchRow, foldRow } from './parts.js';
 import { BUILD } from '../version.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -56,7 +57,7 @@ async function testKey(app) {
   // The button that was tapped is folded away: the focus goes to the row that brings it back.
   const at = document.activeElement;
   if (!at || at === document.body || !at.isConnected || at.disabled) {
-    document.querySelector('.key-fold')?.focus({ preventScroll: true });
+    document.querySelector('.fold')?.focus({ preventScroll: true });
   }
   pump();
 }
@@ -88,16 +89,10 @@ function keyRow(app) {
 }
 
 // „Schlüssel und Hinweise“: the row that folds a key that works away, and back.
-function foldRow(app, open, tested) {
-  return h('button', {
-    type: 'button', class: 'nav-row key-fold', 'data-key': 'fold', 'aria-expanded': String(open), disabled: !tested,
-    onclick: () => { unfoldedKey = !open; app.render(); },
-  },
-  h('span', { class: 'row-label' },
-    h('span', null, 'Schlüssel und Hinweise'),
-    tested && h('small', { class: 'muted' }, 'Schlüssel funktioniert')),
-  chevron());
-}
+const keyFold = (app, open, tested) => foldRow({
+  open, label: 'Schlüssel und Hinweise', small: tested && 'Schlüssel funktioniert', disabled: !tested,
+  toggle: () => { unfoldedKey = !open; app.render(); },
+});
 
 function aiGroup(app) {
   const { on, key, tested } = app.state.ai;
@@ -121,7 +116,7 @@ function aiGroup(app) {
       app.saveAi({ ...app.state.ai, on: value });
     }),
     // Once opened it stays, so that nothing moves while the key is changed.
-    on && (unfoldedKey || (works && !typing)) && foldRow(app, open, works),
+    on && (unfoldedKey || (works && !typing)) && keyFold(app, open, works),
     open && keyRow(app),
     open && row(result?.busy ? 'Wird geprüft …' : 'Schlüssel prüfen', () => testKey(app),
       { action: true, disabled: !key || !!result?.busy, key: 'check' }),
@@ -135,7 +130,7 @@ function aiGroup(app) {
       + `${used.helium + used.hydrogen} von ${LIMITS.helium + LIMITS.hydrogen} im Hintergrund.`, ...gone);
   }
   const notes = on ? [
-    'An Google gehen dein Text, deine Fotos und Sprachaufnahmen von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name, kein Gewicht und keine anderen Angaben zu dir. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
+    'An Google gehen dein Text, deine Fotos und Sprachaufnahmen von Mahlzeiten und vom Kühlschrank, für Kochschritte die Zutaten des Gerichts, deine Ernährungsweise und die Liste „nicht verwenden“, für neue Ideen: was da ist, Vorräte, was du magst, deine Ernährungsweise, eine Liste „nicht verwenden“, Namen von Gerichten und wie groß eine Portion sein soll. Kein Name, kein Gewicht und keine anderen Angaben zu dir. Google nutzt das in der EU nicht zum Trainieren, protokolliert es aber eine begrenzte Zeit gegen Missbrauch.',
     'Später prüft ein großes Modell die Schätzungen nach: Dafür gehen Text, Zutaten und Fotos der Mahlzeiten noch einmal an Google. Neue Ideen holt die App auch von selbst, mit deinem kurzen Profil. Solche Anfragen speichert Google bis zu einem Tag.',
     'Der Schlüssel bleibt auf diesem Gerät und kommt in keine Sicherung. Fotografiere keine Personen.',
     `Heute verbraucht: ${used.flashLite} von ${LIMITS.flashLite} schnellen Anfragen.`,
@@ -246,7 +241,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-
 async function deleteAll(app) {
   const yes = await dialog({
     title: 'Alles löschen?',
-    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, Aufnahmen, dein Tagesziel, deine Angaben, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+    text: 'Alle Mahlzeiten, Gerichte, der Vorrat, Fotos, Aufnahmen, dein Tagesziel, deine Angaben, dein Gewichtsverlauf, das Essensprofil und der Schlüssel werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
     ok: 'Alles löschen',
     danger: true,
   });
@@ -263,8 +258,7 @@ export function renderSettings(app) {
   const { lastBackup } = app.state;
   return [
     h('h1', { 'data-key': 'title' }, 'Einstellungen'),
-    app.state.updateWaiting && group('update', 'Update verfügbar',
-      h('button', { type: 'button', class: 'nav-row action', onclick: app.installUpdate }, 'Update installieren')),
+    updateOffer(app),
     aiGroup(app),
     goalGroup(app),
     group('dishes', null, [
@@ -281,10 +275,13 @@ export function renderSettings(app) {
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat, dein Ziel, deine Angaben und das Essensprofil, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, den Vorrat, dein Ziel, deine Angaben, dein Gewicht und das Essensprofil, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
+    group('share', 'Weitergeben',
+      row('Für KI teilen', () => shareForAi(app), { leads: true, disabled: !app.state.meals.length, key: 'ai-share' }),
+      'Schickt deine Mahlzeiten, dein Gewicht, deine Angaben und dein Essensprofil mit einer fertigen Frage an eine KI deiner Wahl, zum Beispiel Claude. Verschickt wird erst, wenn du eine App auswählst.'),
     group('delete', null, row('Alles löschen', () => deleteAll(app), { danger: true })),
     h('div', { class: 'muted group-note', 'data-key': 'note' },
-      h('p', null, 'Alle Werte sind Schätzungen und keine medizinische Beratung. Alle Daten liegen nur auf diesem Gerät.'),
+      h('p', null, 'Alle Werte sind Schätzungen und keine medizinische Beratung. Gespeichert ist alles nur auf diesem Gerät, außer du teilst es selbst.'),
       h('p', null, `Nährwerttabelle: ${SOURCE}. Lizenz: `, outside(LICENSE, 'CC BY 4.0'), '.')),
     h('p', { class: 'muted version', 'data-key': 'version' }, `Version ${BUILD}`),
   ].filter(Boolean);

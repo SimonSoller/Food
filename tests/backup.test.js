@@ -17,9 +17,11 @@ const data = () => ({
   prepared: [{ id: 'p1', dishId: 'd1', name: 'Testtopf', cookedAt: '2027-01-03', portions: 3, left: 1.5, items: [item()], potGrams: null, askedAt: '2027-01-04' }],
   profile: {
     goal: { kcal: 2000, protein: 100, direction: 'lose', auto: false },
+    diet: 'vegetarian',
     body: { sex: 'x', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'two' }, likes: ['würzig'], dislikes: ['Testpilze'], intolerances: [], pantry: ['Öl'],
     dishes: { d1: { count: 4, last: '2027-01-02', rating: -1 } }, portions: { Testbrei: 30 },
     shares: { breakfast: 20, lunch: 40, dinner: 40 },
+    weights: [{ day: '2026-12-30', kg: 114.2 }, { day: '2027-01-04', kg: 113.7 }],
   },
 });
 const file = (change) => {

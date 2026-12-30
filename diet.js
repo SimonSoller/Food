@@ -31,7 +31,9 @@ const PATTY = 'frikadelle|bulette|pflanzerl|kuchle|hacksteak|klopse';
 const HAM_PIZZA = 'pizza (salami|hawaii|speciale|prosciutto|schinken)|toast hawaii';
 // Meatless dishes that carry the name of a meat dish.
 const MEATLESS = '(gemuse|tofu|soja|bohnen|linsen|sellerie|blumenkohl|kartoffel|kurbis|pilz|spinat|kase)'
-  + '(burger|steak|schnitzel|gulasch|bolognese|lasagne|ravioli|maultasche\\w*|wurst\\w*)';
+  + '(burger|steak|schnitzel|gulasch|bolognese|lasagne|ravioli|maultasche\\w*|wurst\\w*)'
+  // With a hyphen, which `words` turns into a space. Only for the sauce: „Käse-Wurst-Salat“ has sausage.
+  + '|(linsen|soja|tofu|gemuse) bolognese';
 const NO_MEAT = /vegan|vegetarisch|veggie/;
 const NO_ANIMAL = /vegan/;
 const POULTRY = 'huhn|hahnchen|hendl|poulet|chicken|geflugel';
@@ -173,6 +175,7 @@ const KINDS = {
 /* What people type ------------------------------------------------------------------------------------------- */
 
 const VEGETARIAN = ['meat', 'fish', 'seafood', 'gelatine'];
+const VEGAN = [...VEGETARIAN, 'milk', 'egg', 'honey'];
 
 // Each line: the terms, then the kinds they exclude.
 const TERMS = new Map([
@@ -197,7 +200,7 @@ const TERMS = new Map([
   ['geflugel geflugelfleisch', ['poultry']],
   ['fleisch', ['meat']],
   ['vegetarisch vegetarier vegetarierin', VEGETARIAN],
-  ['vegan veganer veganerin', [...VEGETARIAN, 'milk', 'egg', 'honey']],
+  ['vegan veganer veganerin', VEGAN],
 ].flatMap(([terms, kinds]) => terms.split(' ').map((term) => [plain(term), kinds])));
 
 // „Nuss“, „Nüsse“, „Nuesse“ and „Nussallergie“ are the same term.
@@ -214,7 +217,7 @@ const termWords = (term) => words(term).map((word) => word.replace(REASONS, ''))
 /* Any other term: its words have to be in a name ------------------------------------------------------------- */
 
 // Words that contain a term by chance.
-const FALSE_FRIENDS = { reis: /preisel/, eis: /reis|preis/, lauch: /knoblauch/, wein: /schwein/, lachs: /lachsschinken/ };
+const FALSE_FRIENDS = { oliv: /olivenol/, leber: /leberkase/, reis: /preisel/, eis: /reis|preis/, lauch: /knoblauch/, wein: /schwein/, lachs: /lachsschinken/ };
 
 // Short stems are only found at the end of a word: „Öl“ is in „Olivenöl“, not in „Cola light“.
 function contains(word, part) {
@@ -225,9 +228,48 @@ function contains(word, part) {
 
 const ofKind = (name, { has, not, unless }) => !unless?.test(name) && has.test(not ? name.replace(not, ' ') : name);
 
-function matcher(term) {
+const kindsOf = (term) => {
   const wanted = termWords(term);
-  const kinds = wanted.length === 1 ? TERMS.get(plain(wanted[0])) : null;
+  return wanted.length === 1 ? TERMS.get(plain(wanted[0])) : null;
+};
+
+/* The diet --------------------------------------------------------------------------------------------------- */
+
+export const DIETS = [['all', 'Alles'], ['vegetarian', 'Vegetarisch'], ['vegan', 'Vegan']];
+const DIET_TERMS = { vegetarian: 'vegetarisch', vegan: 'vegan' };
+// What makes a diet, as words of their own.
+const DIET_WORDS = {
+  vegetarian: ['Fleisch', 'Fisch', 'Meeresfrüchte', 'Gelatine'],
+  vegan: ['Fleisch', 'Fisch', 'Meeresfrüchte', 'Gelatine', 'Milch', 'Ei', 'Honig'],
+};
+// Disliked, it is the vegetable only; not tolerated, also what usually has it in it.
+const VEGETABLE = ' (Gemüse)';
+
+/** 'vegan' or 'vegetarian' if the term names a diet, else null. */
+export function dietOf(term) {
+  const kinds = kindsOf(term);
+  if (kinds === VEGAN) return 'vegan';
+  return kinds === VEGETARIAN ? 'vegetarian' : null;
+}
+
+/** Every term for what is not eaten: the diet, then what is disliked and what is not tolerated. */
+export function notEaten({ diet, dislikes, intolerances }) {
+  const disliked = dislikes.map((term) => (words(term).join(' ') === 'sellerie' ? `${term}${VEGETABLE}` : term));
+  return [DIET_TERMS[diet], ...disliked, ...intolerances].filter(Boolean);
+}
+
+/**
+ * The terms that the dish does not hold itself: what is in a dish of one's own is no reason to refuse anything. Of a
+ * diet the dish breaks, what it does not hold still counts.
+ */
+export const foreignTerms = (dish, terms) => terms
+  .flatMap((term) => (dietOf(term) && excluded(dish, [term]) ? DIET_WORDS[dietOf(term)] : [term]))
+  .filter((term) => !excluded(dish, [term]));
+
+function matcher(term) {
+  const vegetable = String(term).endsWith(VEGETABLE);
+  const wanted = termWords(vegetable ? term.slice(0, -VEGETABLE.length) : term);
+  const kinds = vegetable ? null : kindsOf(term);
   if (kinds) return (name) => kinds.some((kind) => ofKind(name.join(' '), KINDS[kind]));
   const parts = wanted.map(stem);
   return (name) => parts.length > 0 && parts.every((part) => name.some((word) => contains(word, part)));

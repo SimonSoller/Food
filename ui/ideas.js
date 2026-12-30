@@ -1,4 +1,5 @@
 // The „Vorschläge“ tab: what is there, for which meal, and three dishes.
+import { notEaten } from '../diet.js';
 import { getRecord, putRecord } from '../db.js';
 import { newId } from '../days.js';
 import { setUse } from '../dishes.js';
@@ -31,6 +32,12 @@ let draft = '';
 // dishes there were; `asked`: whether new ideas were being fetched by the button.
 const fresh = () => ({ key: '', ids: [], seen: new Set(), stock: '', asked: false });
 let shown = fresh();
+
+/** For a reload of the app: what is typed into „Was ist da?“, and back again. */
+export const keptDraft = () => draft;
+export function restoreDraft(text) {
+  draft = text;
+}
 
 /** The dishes on the cards. */
 export const shownIds = () => shown.ids;
@@ -254,11 +261,10 @@ export function renderIdeas(app) {
   const cooked = new Set(mode.prep ? [] : app.state.prepared.map((entry) => entry.dishId));
   const dishes = app.allDishes().filter((dish) => (!mode.prep || dish.reheats) && !cooked.has(dish.id));
   const { profile } = app.state;
-  const key = JSON.stringify([mode, ctx.fridge, ctx.mustGo, Math.round(ctx.slotKcal ?? -1), ctx.direction, profile.intolerances,
-    profile.dislikes, profile.pantry]);
+  const key = JSON.stringify([mode, ctx.fridge, ctx.mustGo, Math.round(ctx.slotKcal ?? -1), ctx.direction, notEaten(profile), profile.pantry]);
   const pick = (without) => suggestions(dishes.filter((dish) => !without.has(dish.id)), ctx).map((dish) => dish.id);
   const stock = dishes.map((dish) => dish.id).join();
-  const terms = [...profile.dislikes, ...profile.intolerances];
+  const terms = notEaten(profile);
   const gone = shown.ids.some((id) => {
     const dish = dishes.find((d) => d.id === id);
     return !dish || excluded(dish, terms);

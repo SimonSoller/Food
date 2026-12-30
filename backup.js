@@ -1,7 +1,8 @@
 // The backup file (plan.md, chapter 9) and the profile. Everything read is checked and rebuilt from the known fields,
 // so that nothing else (a key, photos, jobs) gets in or out.
+import { DIETS } from './diet.js';
 import { dayKey, isoLocal } from './days.js';
-import { BODY_LIMITS, SEX, SPORT, WORK } from './goal.js';
+import { BODY_LIMITS, isWeight, SEX, SPORT, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
 
 const APP = 'food';
 const VERSION = 1;
@@ -24,7 +25,8 @@ const ISO = /^(\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-
 export const DEFAULT_PROFILE = {
   goal: { kcal: null, protein: null, direction: 'keep', auto: true },
   body: { sex: null, born: null, height: null, weight: null, work: null, sport: null },
-  likes: [], dislikes: [], intolerances: [], pantry: [],
+  weights: [],
+  diet: 'all', likes: [], dislikes: [], intolerances: [], pantry: [],
   dishes: {}, portions: {},
   shares: { breakfast: 25, lunch: 35, dinner: 40 },
 };
@@ -210,11 +212,24 @@ const dishUse = record({
   rating: optional(oneOf([-1, 0, 1], 0)),
 });
 
+// Entries that are no day with a plausible weight are left out.
+const weights = (value, path, fail) => {
+  if (!Array.isArray(value)) return bad(fail, path, []);
+  if (value.length > WEIGHTS_KEPT) fail(path);
+  return tidyWeights(value.filter((entry, i) => {
+    const ok = isRecord(entry) && typeof entry.day === 'string' && isDay(entry.day) && isWeight(entry.kg);
+    if (!ok) fail(`${path}[${i + 1}]`);
+    return ok;
+  }));
+};
+
 const emptyList = () => [];
 const profileRecord = record({
   goal: optional(goalFields, () => ({ ...DEFAULT_PROFILE.goal })),
   body: optional(bodyFields, () => ({ ...DEFAULT_PROFILE.body })),
+  weights: optional(weights, emptyList),
   likes: optional(words, emptyList),
+  diet: optional(oneOf(DIETS.map(([key]) => key), 'all'), () => 'all'),
   dislikes: optional(words, emptyList),
   intolerances: optional(words, emptyList),
   pantry: optional(words, emptyList),

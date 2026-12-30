@@ -1,9 +1,21 @@
 // Words to keep in a list, as chips: a tap removes one, the field below adds more.
 import { addTerms, splitTerms, withoutTerm } from '../fridge.js';
 import { h } from './dom.js';
+import { foldRow } from './parts.js';
 
 // What is typed and not added yet survives renders.
 const drafts = new Map();
+// The folded lists that are open, until the page is left.
+const unfolded = new Set();
+export const foldAll = () => unfolded.clear();
+
+const SHOWN = 3;
+// What a folded list holds, so that nothing that is left out is hidden.
+function summary(terms) {
+  if (!terms.length) return 'Nichts ausgewählt';
+  if (terms.length <= SHOWN + 1) return terms.join(', ');
+  return `${terms.slice(0, SHOWN).join(', ')} und ${terms.length - SHOWN} weitere`;
+}
 
 /** A chip that is on or off. */
 export const toggleChip = (label, on, onclick, key = label) => h('button', {
@@ -34,9 +46,11 @@ function adder(id, label, placeholder, add) {
 /**
  * The list `terms` as a group. `quick`: words offered to be tapped on and off.
  * @param {{ id: string, title: string, terms: string[], change: (terms: string[]) => void, quick?: string[],
- *   placeholder: string, note?: string, toggles?: boolean }} options
+ *   placeholder: string, note?: string, fold?: () => void, warn?: boolean }} options `fold`: folded until tapped, and
+ *   what renders again; `warn`: the note stays while something is chosen.
  */
-export function termGroup({ id, title, terms, change, quick = [], placeholder, note }) {
+export function termGroup({ id, title, terms, change, quick = [], placeholder, note, fold, warn }) {
+  const open = !fold || unfolded.has(id);
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   const own = terms.filter((term) => !quick.some((word) => same(word, term)));
   const chip = (word) => {
@@ -45,7 +59,15 @@ export function termGroup({ id, title, terms, change, quick = [], placeholder, n
   };
   return h('section', { class: 'group', 'data-key': id, 'aria-label': title },
     h('h2', { class: 'group-title' }, title),
-    h('div', { class: 'card terms' },
+    fold && h('div', { class: 'rows', 'data-key': 'summary' }, foldRow({
+      open, label: summary(terms), 'aria-label': `${title}: ${summary(terms)}`,
+      toggle: () => {
+        if (open) unfolded.delete(id);
+        else unfolded.add(id);
+        fold();
+      },
+    })),
+    open && h('div', { class: 'card terms', 'data-key': 'card' },
       (quick.length > 0 || own.length > 0) && h('div', { class: 'chips', 'data-key': 'chips' },
         quick.map(chip),
         own.map((term) => h('button', {
@@ -53,5 +75,6 @@ export function termGroup({ id, title, terms, change, quick = [], placeholder, n
           onclick: () => change(withoutTerm(terms, term)),
         }, term, h('span', { class: 'cross', 'aria-hidden': 'true' }, '✕')))),
       adder(id, `${title} ergänzen`, placeholder, (words) => change(addTerms(terms, words)))),
-    note && h('div', { class: 'group-note muted' }, h('p', null, note)));
+    note && (open || (warn && terms.length > 0)) && h('div', { class: 'group-note muted', 'data-key': 'note' },
+      h('p', null, note)));
 }

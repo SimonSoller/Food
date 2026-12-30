@@ -58,6 +58,9 @@ async function transact(store, mode, work) {
   });
 }
 
+/** Resolves once every operation asked for so far is done. */
+export const settled = () => queue;
+
 // iOS may kill the connection without notice: reopen and retry once.
 // Every operation here is idempotent, so repeating it is safe.
 function run(store, mode, work) {
