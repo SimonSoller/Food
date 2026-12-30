@@ -12,7 +12,8 @@ import { current } from './quota.js';
 import { excluded, notEaten } from './diet.js';
 import { withGoalLog } from './goal.js';
 import { changes } from './sync.js';
-import { stalePhotos } from './upkeep.js';
+import { tidied } from './upkeep.js';
+import { tidyPictures } from './ui/album.js';
 import { dismissDialog, dropToastAction, hideError, patch, showError, toast } from './ui/dom.js';
 import { allowAsking, dropEstimates, dropJob, pump, startEstimates, stopAsking } from './ui/estimate.js';
 import { renderCook } from './ui/cook.js';
@@ -358,14 +359,15 @@ const app = {
     app.render();
   },
 
-  /** What the later check changed; their pictures are not needed any more. */
+  /** What the later check changed; their recordings are not needed any more. */
   saveChecked(meals) {
     if (!meals.length) return;
     const checked = new Map(meals.map((meal) => [meal.id, meal]));
     state.meals = state.meals.map((meal) => checked.get(meal.id) ?? meal);
     for (const meal of meals) {
       app.write(db.putRecord('meals', meal));
-      if (meal.photo) app.write(db.deleteRecord('photos', meal.photo));
+      if (!meal.photo) continue;
+      app.write(db.updateRecord('photos', meal.photo, (record) => record && tidied(record, { meal }, Date.now())));
     }
     app.render();
   },
@@ -537,17 +539,6 @@ const app = {
   },
 };
 
-async function removeOldPictures() {
-  try {
-    const waiting = [state.jobs.fridge?.photo];
-    for (const id of stalePhotos(await db.getAll('photos'), state.meals, Date.now(), waiting)) {
-      await db.deleteRecord('photos', id);
-    }
-  } catch (error) {
-    console.warn('Removing old pictures failed', error);
-  }
-}
-
 // The goal can change without anybody touching it: a year older, or a new version that keeps its history.
 function followGoal() {
   if (withGoalLog(state.profile, new Date()) !== state.profile) app.put('profile', state.profile);
@@ -669,7 +660,7 @@ async function start() {
   startVoice(() => app.render());
   followGoal();
   app.render();
-  await removeOldPictures();
+  await tidyPictures(app);
   startEstimates(app);
   startBackground(app);
   followTheDay();

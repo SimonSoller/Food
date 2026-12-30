@@ -2,7 +2,7 @@
 // stored in state.background so that they survive closing the app. When what is asked is decided in jobs.js, which
 // meals in check.js. Everything here is silent: nothing is said to the person but what the check found.
 import { notEaten } from '../diet.js';
-import { applyChecks, checkDue, fitting, QUIET_MS, RETRY_MS, snapshot } from '../check.js';
+import { applyChecks, checkDue, fitting, imagesFor, QUIET_MS, RETRY_MS, snapshot } from '../check.js';
 import { getRecord } from '../db.js';
 import { namesForAi, newIdeas } from '../dishes.js';
 import { check, drop, GeminiError, start } from '../gemini.js';
@@ -87,7 +87,7 @@ async function checkRequest(job) {
     .filter(({ was, meal }) => meal && meal.state === 'estimated' && !meal.byHand && !jobs[meal.id]
       && snapshot([meal])[0].print === was.print);
   let asked = fitting((await Promise.all(same.map(async ({ ref, was, meal: { name, input, items, photo } }) => ({
-    ref, was, name, input, items, images: photo ? (await getRecord('photos', photo))?.images ?? [] : [],
+    ref, was, name, input, items, images: photo ? imagesFor(await getRecord('photos', photo), Date.now()) : [],
   })))).filter((meal) => meal.items.length || meal.images.length));
   if (!asked.length) return null;
   // Before the first request the job keeps only what is sent, so that the rest is checked another time. Later requests

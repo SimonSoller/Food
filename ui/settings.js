@@ -1,4 +1,5 @@
 // The „Mehr“ tab: the settings: AI and key, daily goal, look, backup, deleting, notes and version.
+import { photosRow } from './album.js';
 import { checkKey, isKey } from '../gemini.js';
 import { BODY_NAMES, goalOf, SEX, UNDER_HINT } from '../goal.js';
 import { current, LIMITS, MODELS } from '../quota.js';
@@ -284,8 +285,10 @@ export function renderSettings(app) {
     group('backup', 'Sicherung', [
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
+      photosRow(app),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge, Gerichte, Vorgekochtes, dein Ziel, deine Angaben, dein Gewicht, das Essensprofil und deine Lebensmittel, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, Vorgekochtes, dein Ziel, deine Angaben, dein Gewicht, das Essensprofil und deine Lebensmittel, keine Fotos oder Aufnahmen und nicht den Schlüssel.',
+    'Die Fotos gibt es nur auf diesem Gerät: Geht es verloren, sind sie weg.'),
     group('share', 'Weitergeben', [
       row('Für KI teilen', () => shareForAi(app), { leads: true, disabled: !app.state.meals.length, key: 'ai-share' }),
       row('Tabelle verbessern', () => tableSheet(app), { leads: true, key: 'table' }),

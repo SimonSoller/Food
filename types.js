@@ -21,7 +21,8 @@
  */
 
 /** @typedef {{ id: string, at: number, images: string[], audio?: string }} Photo pictures (base64 JPEG) and, from
- *   „Sprechen“, a recording (base64 WAV) that wait to be read; a meal or the fridge job names it in `photo` */
+ *   „Sprechen“, a recording (base64 WAV); a meal or the fridge job names it in `photo`. A meal keeps its pictures for
+ *   good, the recording only until it is read */
 
 /**
  * @typedef {{ tries: number, at: number, error: string | null, redo?: boolean, photo?: string, removed?: string[],

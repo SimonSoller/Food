@@ -2,8 +2,9 @@
 // recording. Pictures and the recording are stored in `photos` under ids of their own, with the text, so that they
 // survive a reload and iOS closing the app; text alone is only kept in memory. Every change reads and writes in one
 // step, so that a second tab neither enters something twice nor brings back what was entered.
-import { getAll, moveRecord, updateRecord } from '../db.js';
-import { DRAFT, stalePhotos } from '../upkeep.js';
+import { getPrefixed, moveRecord, updateRecord } from '../db.js';
+import { DRAFT, tidied } from '../upkeep.js';
+import { toast } from './dom.js';
 import { MAX_PICTURES } from './photos.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -35,12 +36,19 @@ function edit(app, day, change) {
       ? { id: idOf(day), at: Date.now(), images, ...(audio && { audio }), text: textOf(day) } : null;
   };
   // Shown at once; what is stored, with what another tab has added, follows.
+  const before = stored.get(day);
   remember(day, make(stored.get(day)));
   app.render();
   app.write(updateRecord('photos', idOf(day), make).then((record) => {
     remember(day, record);
     app.render();
-  }));
+  })).then((written) => {
+    if (written) return;
+    // Nothing is shown as collected that is not: entering would go without it.
+    remember(day, before);
+    app.render();
+    toast('Das ließ sich nicht speichern. Ist der Speicher voll?');
+  });
 }
 
 export const addPictures = (app, day, added) => edit(app, day, ({ images, audio }) => (
@@ -89,9 +97,8 @@ const picture = () => JSON.stringify([[...texts], [...stored].map(([day, { image
  * Resolves with whether anything changed.
  */
 export async function loadDrafts() {
-  const records = (await getAll('photos')).filter(({ id }) => id.startsWith(DRAFT));
-  const old = new Set(stalePhotos(records, [], Date.now()));
-  const found = new Map(records.filter(({ id }) => !old.has(id)).map((record) => [dayOf(record.id), record]));
+  const records = (await getPrefixed('photos', DRAFT)).filter((record) => tidied(record, {}, Date.now()));
+  const found = new Map(records.map((record) => [dayOf(record.id), record]));
   const before = picture();
   for (const [day, record] of stored) {
     if (found.has(day)) continue;

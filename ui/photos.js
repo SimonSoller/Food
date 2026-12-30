@@ -60,17 +60,25 @@ export function pick({ id, accept, multiple }, onFiles) {
   input.click();
 }
 
-const loaded = new Map(); // id -> base64 JPEGs, [] while loading or if it is gone
+const loaded = new Map(); // id -> base64 JPEGs, [] while loading or if it is gone; the last used at the end
+const KEPT_IN_MEMORY = 5; // records: pictures are large, and there may be thousands
+
+/** After they were deleted. */
+export const forgetPictures = (ids) => { for (const id of ids) loaded.delete(id); };
 
 /** The stored pictures of an id, as far as loaded; renders again once they are. */
 export function picturesOf(app, id) {
   if (!loaded.has(id)) {
     loaded.set(id, []);
     getRecord('photos', id).then((record) => {
-      if (!record) return;
+      if (!record || !loaded.has(id)) return;
       loaded.set(id, record.images);
       app.render();
     }, () => loaded.delete(id));
   }
-  return loaded.get(id);
+  const images = loaded.get(id);
+  loaded.delete(id);
+  loaded.set(id, images);
+  for (const old of [...loaded.keys()].slice(0, -KEPT_IN_MEMORY)) loaded.delete(old);
+  return images;
 }

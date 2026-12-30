@@ -8,13 +8,19 @@ export const QUIET_MS = 5000; // nothing changed this long: quick corrections an
 export const RETRY_MS = 3_600_000; // a meal sent without a result is not sent again as it was for this long
 const CHECKS_PER_DAY = 6; // of the quota day, so that single entries do not use everything up
 const EXPIRING_MS = 2 * 3_600_000; // this close to the reset, what is left may be used
-const MAX_AGE_MS = 7 * 86_400_000; // the pictures are deleted by then
+const MAX_AGE_MS = 7 * 86_400_000; // what is older is not checked any more
 const MAX_MEALS = 15; // per check, so that the answer stays manageable
 const VISIBLE_PERCENT = 15;
 // Google takes 20 MB with pictures; the text and the frame around them need room too.
 const MAX_IMAGE_CHARS = 14_000_000;
 const FLOAT_SLACK = 1e-6; // exactly 15 % must not slip below by the rounding of the sums
 const UNCHECKABLE = ['hand', 'prepared', 'shared'];
+
+/**
+ * The pictures of a stored record that go along with a check: only those that are not older than a meal that is checked,
+ * although they are kept for longer.
+ */
+export const imagesFor = (record, now) => (record && now - record.at < MAX_AGE_MS ? record.images : []);
 
 /** Whether this meal is an estimate that a check could still improve. */
 export function needsCheck(meal, now) {

@@ -7,7 +7,7 @@ import { createFoods } from '../foods.js';
 import { resolveItem } from '../nutrition.js';
 import { reportText, tableReport } from '../tablereport.js';
 import { checkTask, mealTask, readMeal } from '../tasks.js';
-import { DRAFT, stalePhotos } from '../upkeep.js';
+import { DRAFT, tidied } from '../upkeep.js';
 import { RATE, wavBase64, wavSeconds } from '../wav.js';
 
 const foods = createFoods([{ name: 'Testquark', aliases: [], kcal100: 70, protein100: 12, carbs100: 4, fat100: 0, units: { Becher: 250 } }]);
@@ -73,8 +73,9 @@ test('„label“ is in a backup, and „Tabelle verbessern“ calls it the pack
 test('what is not entered yet is no meal’s picture, and goes after seven days', () => {
   const now = Date.parse('2027-01-10T12:00:00Z');
   const record = (id, days) => ({ id, at: now - days * 86_400_000, images: [] });
-  assert.deepEqual(stalePhotos([record(`${DRAFT}today`, 6), record(`${DRAFT}2027-01-01`, 7), record('p1', 0)], [], now),
-    [`${DRAFT}2027-01-01`, 'p1']);
+  const kept = [record(`${DRAFT}today`, 6), record(`${DRAFT}2027-01-01`, 7), record('p1', 0)]
+    .filter((stored) => tidied(stored, {}, now));
+  assert.deepEqual(kept.map(({ id }) => id), [`${DRAFT}today`]);
 });
 
 test('how long a recording is', () => {

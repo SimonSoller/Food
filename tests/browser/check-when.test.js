@@ -62,7 +62,7 @@ onBoth('a meal entered at noon is checked 5 s later; opened again the app shows 
     await page.getByText('Heute im Hintergrund: Helium 1 von 12, Hydrogen 0 von 12.').waitFor();
   });
 
-onBoth('a photo meal is checked with its picture, and the picture goes with the answer', { ai: true, clock: NOON },
+onBoth('a photo meal is checked with its picture, and the picture stays', { ai: true, clock: NOON },
   async (app) => {
     const { google, page } = app;
     google.answers = [mealAnswer('Zauberbrei', BREI)];
@@ -73,7 +73,7 @@ onBoth('a photo meal is checked with its picture, and the picture goes with the 
     assert.deepEqual(google.starts[0].body.input.map((part) => part.type), ['text', 'image']);
     await reopen(app, MORE);
     await review(app).getByText('200 → 300 kcal. Mehr.').waitFor();
-    await until(async () => (await app.db('getAll', 'photos')).length === 0, 'no picture');
+    assert.equal((await app.db('getAll', 'photos')).length, 1);
   });
 
 onBoth('three meals in a row go together', { ai: true, clock: NOON }, async (app) => {
