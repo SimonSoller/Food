@@ -77,6 +77,7 @@ function ingredients(app, dish) {
       items: () => now(app, dish.id)?.items,
       stale: CHANGED,
       change: (change) => items((current) => setItem(current, i, change)),
+      app,
       remove: () => undoable(app, dish.id, (current) => ({ items: removeItem({ items: current.items }, i).items }),
         `${item.name} gelöscht`),
     })),

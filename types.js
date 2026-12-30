@@ -3,8 +3,9 @@
 
 /**
  * @typedef {{ name: string, grams: number, kcal100: number | null, protein100: number | null,
- *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai', unsure?: true }} Item
- *   `grams` for one portion.
+ *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine', unsure?: true,
+ *   count?: number, unit?: string }} Item
+ *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food.
  */
 
 /**
@@ -47,6 +48,9 @@
 /** @typedef {{ name: string, aliases: string[], group: 'protein' | 'veg' | 'side', kcal100: number,
  *   protein100: number, carbs100: number, fat100: number }} Food */
 
+/** @typedef {{ id: string, name: string, kcal100?: number, protein100?: number, carbs100?: number, fat100?: number,
+ *   units?: Record<string, number> }} OwnFood values per 100 g and grams per unit, see mine.js */
+
 /** @typedef {{ sex: 'f' | 'm' | 'x' | null, born: number | null, height: number | null, weight: number | null,
  *   work: 'sit' | 'mixed' | 'stand' | 'heavy' | null, sport: 'none' | 'one' | 'two' | 'more' | null }} Body
  *   what the goal is calculated from (goal.js); 'x': no answer; `born`: the year; cm and kg */
@@ -54,7 +58,7 @@
 /** @typedef {{ goal: { kcal: number | null, protein: number | null, direction: 'lose' | 'keep' | 'gain', auto: boolean },
  *   body: Body, weights: { day: string, kg: number }[], goalLog: { day: string, kcal: number | null, protein: number | null }[],
  *   diet: 'all' | 'vegetarian' | 'vegan', likes: string[], dislikes: string[], intolerances: string[], pantry: string[], dishes: object,
- *   portions: object, shares: { breakfast: number, lunch: number, dinner: number } }} Profile
+ *   portions: object, shares: { breakfast: number, lunch: number, dinner: number }, foods: OwnFood[] }} Profile
  *   `weights`: the history, see withWeight() in goal.js; `body.weight` is what counts
  *   `goal.kcal` and `goal.protein` are only what was typed by hand: the goal is goalOf() of goal.js;
  *   `goalLog`: from which day on which goal counted, written by app.js only (withGoalLog) */

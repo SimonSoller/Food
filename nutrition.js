@@ -1,5 +1,7 @@
 // What a meal contains. The AI only names ingredients; every sum is computed here (plan.md, chapter 4).
 import { normalize } from './foods.js';
+import { byName, hasValues } from './mine.js';
+import { measure } from './units.js';
 
 /** The quick choices of a portion; by steps it goes in eighths up to `MAX_PORTION`. */
 export const PORTIONS = [0.5, 1, 1.5, 2];
@@ -39,14 +41,20 @@ export function plausible({ kcal100, protein100 }) {
 const pick = (source) => Object.fromEntries(VALUES.map((key) => [key, source[key] ?? null]));
 
 /**
- * An ingredient from the AI's answer: the own correction wins, then the food table, then a plausible AI value.
- * @param {{ foods: { find: (name: string, kcalHint?: number) => object | null }, own: Map<string, object> }} sources
+ * An ingredient from the AI's answer or from a simple entry: the grams from its amount in units (measure()), the
+ * values from the person's own food, else their own correction, the food table, then a plausible AI value.
+ * @param {{ foods: { find: (name: string, kcalHint?: number) => object | null }, own: Map<string, object>,
+ *   mine?: Map<string, object> }} sources `mine`: byName() of the own foods
  */
-export function resolveItem(raw, { foods, own }) {
-  const item = { name: raw.name, grams: within(raw.grams, Infinity) ? raw.grams : 0 };
-  const corrected = own.get(normalize(raw.name));
-  if (corrected) return { ...item, ...corrected, from: 'hand' };
+export function resolveItem(raw, { foods, own, mine }) {
+  const key = normalize(raw.name);
+  const personal = mine?.get(key);
+  // The same entry gives the values and the weights of the units.
   const food = foods.find(raw.name, Number.isFinite(raw.kcal100) ? raw.kcal100 : undefined);
+  const item = { name: raw.name, ...measure({ ...raw, grams: within(raw.grams, Infinity) ? raw.grams : 0 }, personal, food) };
+  if (hasValues(personal)) return { ...item, ...pick(personal), from: 'mine' };
+  const corrected = own.get(key);
+  if (corrected) return { ...item, ...corrected, from: 'hand' };
   if (food) return { ...item, ...pick(food), from: 'table' };
   if (!plausible(raw)) return { ...item, ...pick({}), from: 'ai', unsure: true };
   const macro = (value) => (within(value, MAX_MACRO100) ? value : null);
@@ -55,6 +63,9 @@ export function resolveItem(raw, { foods, own }) {
     from: 'ai',
   };
 }
+
+/** What resolveItem() looks things up in, from what is stored. */
+export const sourcesOf = ({ foods, meals, profile }) => ({ foods, own: ownValues(meals), mine: byName(profile.foods) });
 
 /** The values the user entered by hand, by normalized name; the newest meal wins. */
 export function ownValues(meals) {

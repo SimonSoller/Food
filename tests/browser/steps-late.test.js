@@ -35,7 +35,7 @@ onBoth('one request at a time, and a late answer does not land on a changed dish
   const gate = google.gate();
   google.answers = [{ after: gate.after, value: mealAnswer('Apfel', [['Apfel', 150, 52, 0]]) }, STEPS];
   await addDish(app); // the reload comes first: it would cut off the request under way
-  await app.enter('ein Apfel');
+  await app.enter('ein Apfel vom Baum');
   while (!google.requests.length) await app.settle();
   await toCooking(app);
   await app.button('Schritte vorschlagen').click();

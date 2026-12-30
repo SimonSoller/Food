@@ -7,10 +7,11 @@ import { editDish, foreignTerms, namesForAi, newIdeas, stepsAllowed } from '../d
 import { accepts, acceptsSteps, failed, nextList, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
 import { addItems, fridgeDay, fridgeItems } from '../fridge.js';
 import { generate, GeminiError } from '../gemini.js';
-import { ownValues, resolveItem, sums } from '../nutrition.js';
+import { resolveItem, sourcesOf, sums } from '../nutrition.js';
 import { allowed, count, current, exhaust, MODELS, nextReset, uncount } from '../quota.js';
 import {
-  dishesTask, fridgeTask, joinSaid, mealTask, readDishes, readFridge, readMeal, readSteps, stepsTask,
+  dishesTask, fridgeTask, joinSaid, labelTask, mealTask, readDishes, readFridge, readLabel, readMeal, readSteps,
+  stepsTask,
 } from '../tasks.js';
 import { showError, toast } from './dom.js';
 import { context } from './fit.js';
@@ -25,6 +26,8 @@ const IDEAS_ASKED = 3;
 /** @type {App} */
 let app;
 let running = null; // { id, controller }; `id` is the key of the job
+// The table of values somebody has photographed: { images, done }. Kept here only, never stored.
+let label = null;
 let timer;
 
 export const canAsk = ({ ai }) => ai.on && ai.key !== '';
@@ -85,6 +88,7 @@ export function stopAsking(id) {
 export function dropEstimates() {
   running?.controller.abort();
   running = null;
+  label = null;
   clearTimeout(timer);
 }
 
@@ -118,6 +122,18 @@ export const askFridge = (photo, removed = []) => queue('fridge', { photo, remov
 
 /** New dishes for this slot, also „Nochmal versuchen“. @param {import('./fit.js').Mode} mode */
 export const askIdeas = ({ slot, prep }) => queue('ideas', { slot, prep });
+
+/** Has a photographed table of values read; `done(found)` gets what readLabel() made of it. */
+export function askLabel(images, done) {
+  label = { images, done };
+  queue('label', {});
+}
+
+/** The form is closed: nothing of it is wanted any more. */
+export function dropLabel(app) {
+  label = null;
+  dropJob(app, 'label');
+}
 
 /** „Nochmal versuchen“. */
 export function retryJob(key) {
@@ -153,15 +169,17 @@ export function pump() {
   if (running || !canAsk(state) || state.aiError || !navigator.onLine) return;
   const now = Date.now();
   const dishes = app.allDishes();
-  const next = () => wakeAt(state.meals, state.jobs, dishes);
+  // A table of values is read by the tab that holds its picture.
+  const jobs = label ? state.jobs : { ...state.jobs, label: undefined };
+  const next = () => wakeAt(state.meals, jobs, dishes);
   if (quotaUsed(state, now)) {
     if (next() !== null) sleep(nextReset(now) - now);
     return;
   }
   // Steps first: somebody is standing in the kitchen.
-  const dish = nextSteps(dishes, state.jobs, now);
-  const list = !dish && nextList(state.jobs, now);
-  const meal = !dish && !list && nextUp(state.meals, state.jobs, now);
+  const dish = nextSteps(dishes, jobs, now);
+  const list = !dish && nextList(jobs, now);
+  const meal = !dish && !list && nextUp(state.meals, jobs, now);
   if (!dish && !list && !meal) {
     const at = next();
     if (at !== null) sleep(at - now);
@@ -171,7 +189,7 @@ export function pump() {
   running = own;
   const work = () => {
     if (dish) return askForSteps(dish, own);
-    if (list) return (list === 'fridge' ? askForFound : askForIdeas)(own);
+    if (list) return { label: askForLabel, fridge: askForFound, ideas: askForIdeas }[list](own);
     return ask(meal, own);
   };
   work()
@@ -318,6 +336,22 @@ async function askForFound(own) {
   app.announce('Die Zutaten sind erkannt.');
 }
 
+async function askForLabel(own) {
+  const asked = label;
+  const result = await request(labelTask({ images: asked.images }), own);
+  const job = app.state.jobs.label;
+  // The form was closed, or another picture taken, meanwhile.
+  if (!result || !job || label !== asked) return;
+  const found = result.value && readLabel(result.value);
+  if (!found) {
+    setJob('label', failed(job, result.failure?.kind ?? 'busy'));
+    return;
+  }
+  label = null;
+  setJob('label', null);
+  asked.done(found);
+}
+
 // What goes to Google, from what is there now.
 function ideasTask(mode) {
   const { profile } = app.state;
@@ -343,12 +377,11 @@ async function askForIdeas(own) {
     return;
   }
   setJob('ideas', null);
-  const { profile, foods, meals } = app.state;
   // Checked here, before anything is stored or shown.
   const found = newIdeas(answer, {
     dishes: app.allDishes(),
     terms: avoided(),
-    sources: { foods, own: ownValues(meals) },
+    sources: sourcesOf(app.state),
     now: Date.now(),
   });
   if (found.length) app.addIdeas(found);
@@ -375,7 +408,7 @@ function apply(sent, { value, failure }, heard) {
     if (!job.redo) app.saveMeal({ ...meal, state: 'estimated' });
     return;
   }
-  const sources = { foods: app.state.foods, own: ownValues(app.state.meals) };
+  const sources = sourcesOf(app.state);
   const items = answer.items.map((item) => resolveItem(item, sources));
   // A name given by hand stays. Other changes by hand are gone with the old values.
   const retext = job.input !== undefined;
@@ -410,5 +443,7 @@ export function startEstimates(given) {
   });
   window.addEventListener('offline', () => app.render());
   app.put('counter', current(app.state.counter, Date.now()));
+  // Its picture is gone with the start of the app.
+  if (app.state.jobs.label) setJob('label', null);
   pump();
 }

@@ -5,7 +5,7 @@ import { setUse, staleIdeas, starterDishes, withStarters } from './dishes.js';
 import { lacksSteps, stepsKey } from './estimate.js';
 import { createFoods } from './foods.js';
 import { createNav, detailOf, parentView } from './nav.js';
-import { ownValues } from './nutrition.js';
+import { sourcesOf } from './nutrition.js';
 import { current } from './quota.js';
 import { excluded, notEaten } from './diet.js';
 import { withGoalLog } from './goal.js';
@@ -20,6 +20,7 @@ import {
 import { foldCounters } from './ui/fit.js';
 import { renderDish, renderDishes } from './ui/dishes.js';
 import { renderBody } from './ui/body.js';
+import { renderMyFoods } from './ui/myfoods.js';
 import { renderMeal } from './ui/meal.js';
 import { enterScreen } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
@@ -173,8 +174,8 @@ const mayEat = (dish) => !!dish && !excluded(dish, notEaten(state.profile));
 // Only what is still there can be shown.
 function known(view) {
   if (view.detail === null) return view;
-  const { day, meal, dishes, dish, cook, prepared, suggestion, mode, page } = detailOf(view.detail);
-  const there = (day && view.tab === 'history') || dishes || page || (meal && mealOf(meal))
+  const { day, meal, dishes, foods, dish, cook, prepared, suggestion, mode, page } = detailOf(view.detail);
+  const there = (day && view.tab === 'history') || dishes || foods || page || (meal && mealOf(meal))
     || (suggestion && mayEat(dishOf(suggestion))) || (cook && (mode ? mayEat(dishOf(cook)) : dishOf(cook)))
     || (dish && dishOf(dish)) || (prepared && preparedOf(prepared));
   return there ? view : { tab: view.tab, detail: null };
@@ -188,6 +189,9 @@ const nav = createNav({
   scroll: () => main.scrollTop,
   dismiss: dismissDialog,
   render(scroll, kind) {
+    // A field left with its screen says so while it is still in the page: iOS tells nothing of one that is taken out.
+    const field = document.activeElement;
+    if (field?.matches('input, textarea') && main.contains(field)) field.blur();
     app.render();
     if (scroll !== null) main.scrollTop = scroll;
     showBarTitle(main);
@@ -217,6 +221,7 @@ function screenOf(view) {
   if (id) opened.add(id);
   if (what.meal) return renderMeal(app, mealOf(what.meal), up);
   if (what.dishes) return renderDishes(app, up);
+  if (what.foods) return renderMyFoods(app, up);
   if (what.dish) return renderDish(app, dishOf(what.dish), up);
   if (what.cook) return renderCook(app, dishOf(what.cook), up, what.mode);
   if (what.suggestion) return renderSuggestion(app, dishOf(what.suggestion), what.mode, up);
@@ -237,9 +242,9 @@ const contents = (meal) => JSON.stringify([meal.items, meal.portion]);
 // The starter dishes with their values, which the person's own corrections change.
 let resolved = null;
 function starters() {
-  const { starters: list, meals, foods } = state;
-  if (resolved?.list !== list || resolved.meals !== meals) {
-    resolved = { list, meals, dishes: starterDishes(list, { foods, own: ownValues(meals) }) };
+  const { starters: list, meals, profile } = state;
+  if (resolved?.list !== list || resolved.meals !== meals || resolved.mine !== profile.foods) {
+    resolved = { list, meals, mine: profile.foods, dishes: starterDishes(list, sourcesOf(state)) };
   }
   return resolved.dishes;
 }

@@ -44,6 +44,8 @@ Pure modules (no DOM, no storage; tested):
 
 - `nav.js` back navigation (history is passed in)
 - `nutrition.js` sums, plausible values, changes by hand; `foods.js` lookup in the food table (`data/foods.json`)
+- `units.js` amounts in units and their grams; `mine.js` „Meine Lebensmittel“ (`profile.foods`); `simple.js` reads
+  simple entries without the AI
 - `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile
 - `dishes.js` own dishes, starter dishes, new ideas and their use; `prepared.js` what was cooked ahead
 - `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
@@ -67,7 +69,7 @@ Rest:
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
 - `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`,
-  `suggestion` (a suggested dish), `stats` („Auswertung“), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
+  `suggestion` (a suggested dish), `myfoods` („Meine Lebensmittel“), `stats` („Auswertung“), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
@@ -112,7 +114,8 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
   meal from the AI; `nameOnly` says that only its name is the person's.
 - „Auswertung“ and the report for an AI compute with the same functions of `stats.js`: change a value there, never in
   one of the two.
-- The AI never adds up: the app computes every sum from the ingredients.
+- The AI never adds up: the app computes every sum from the ingredients, and the grams of an amount in units
+  (`measure()`). The own foods go into no request. Where grams change other than by hand, `count` and `unit` go.
 - A dish from the AI is checked with `excluded()` before it is stored or shown (`newIdeas`), and suggestions are checked
   again on every render, so that a changed intolerance counts at once.
 - The microphone is asked for directly inside the tap, and every way out of a recording stops its tracks. A recording

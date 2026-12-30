@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { createFoods, normalize, parseExact } from '../foods.js';
+import { createFoods, normalize } from '../foods.js';
 
 const table = JSON.parse(readFileSync(new URL('../data/foods.json', import.meta.url), 'utf8'));
 const foods = createFoods(table.foods);
@@ -18,7 +19,7 @@ const SHARED_ALIASES = [
   'Hähnchenschenkel', 'Putenbrust', 'Putenschnitzel', 'Schinken', 'Bratwurst', 'Lachs', 'Lachsfilet', 'Seelachs',
   'Seelachsfilet', 'Garnelen', 'Shrimps', 'Krabben', 'Ei', 'Eier', 'Hühnerei', 'Milch', 'Joghurt', 'Naturjoghurt',
   'Quark', 'Speisequark', 'Frischkäse', 'Porridge', 'Haferbrei', 'Linsen', 'rote Linsen', 'Kichererbsen', 'Pizza',
-  'Döner', 'Döner Kebab', 'Wein', 'Pesto', 'Basmati', 'Rinderhackfleisch',
+  'Döner', 'Döner Kebab', 'Wein', 'Pesto', 'Basmati', 'Rinderhackfleisch', 'Hirse',
 ];
 
 test('normalize folds case, umlauts, accents and punctuation', () => {
@@ -159,20 +160,6 @@ test('search: prefixes first, then word starts, limited', () => {
   assert.deepEqual(foods.search(' '), []);
 });
 
-test('parseExact reads amounts in g, kg and ml with a decimal comma', () => {
-  const parts = parseExact('250 g Magerquark, 30g Haferflocken und 0,2 kg Reis, gekocht.', foods);
-  assert.deepEqual(parts.map(({ entry, grams }) => [entry.name, grams]), [['Magerquark', 250], ['Haferflocken', 30], ['Reis, gekocht', 200]]);
-  assert.equal(parseExact('200 ml Apfelsaft', foods)[0].grams, 200);
-});
-
-test('parseExact gives up unless every part is certain', () => {
-  const texts = [
-    '', 'Magerquark', '250 g Magerquark und eine Banane', '250 g Magerquark, Banane', '100 g Reis', '2 Eier',
-    'etwa 100 g Butter', '1.000 g Magerquark', '1/2 kg Magerquark', '0 g Butter', '100 g Zauberkraut', '2 große Äpfel',
-  ];
-  for (const text of texts) assert.equal(parseExact(text, foods), null, text);
-});
-
 test('the table names its source and licence and that it is an extract', () => {
   assert.match(table.source, /Max Rubner-Institut \(2025\): Bundeslebensmittelschlüssel \(BLS\), Version 4\.0.*10\.25826\/Data20251217-134202-0/);
   assert.match(table.license, /^CC BY 4\.0 .*creativecommons\.org\/licenses\/by\/4\.0\/deed\.de/);
@@ -180,9 +167,12 @@ test('the table names its source and licence and that it is an extract', () => {
 });
 
 test('every entry is complete and plausible', () => {
-  assert.ok(table.foods.length >= 300 && table.foods.length <= 500);
+  assert.ok(table.foods.length >= 1300 && table.foods.length <= 1600);
+  const keys = ['name', 'aliases', 'group', 'kcal100', 'protein100', 'carbs100', 'fat100'];
   for (const food of table.foods) {
-    assert.deepEqual(Object.keys(food), ['name', 'aliases', 'group', 'kcal100', 'protein100', 'carbs100', 'fat100'], food.name);
+    const extra = ['units', 'typical'].filter((key) => key in food);
+    assert.deepEqual(Object.keys(food), [...keys, ...extra], food.name);
+    if ('typical' in food) assert.equal(food.typical, true, food.name);
     assert.ok(['protein', 'veg', 'side'].includes(food.group), food.name);
     assert.ok(Number.isInteger(food.kcal100) && food.kcal100 >= 0 && food.kcal100 <= 900, food.name);
     for (const value of [food.protein100, food.carbs100, food.fat100]) assert.ok(value >= 0 && value <= 100, food.name);
@@ -205,5 +195,91 @@ test('names are unique, shared aliases are meant, and every name and alias finds
   }
   for (const [alias, list] of owners) {
     if (list.length > 1) assert.ok(SHARED_ALIASES.includes(alias), `${alias} is shared`);
+  }
+});
+
+// The first 500 entries came first: stored meals and dishes rely on their names and values.
+test('the first 500 entries keep their names and values', () => {
+  const old = table.foods.slice(0, 500).map((food) => [food.name, food.kcal100, food.protein100, food.carbs100, food.fat100])
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  assert.equal(createHash('sha256').update(JSON.stringify(old)).digest('hex'),
+    'b08660401222e46cdca37c779c61cc942dddd9d299c5dade777469570e46c2ba');
+});
+
+// Where energy comes from something else than protein, carbohydrates and fat: alcohol, fibre, polyols, acids.
+const OTHER_ENERGY = new Set([
+  'Tomaten, getrocknet', 'Knoblauch', 'Chiasamen', 'Kakaopulver', 'Nori', 'Erdbeeren, getrocknet',
+  'Himbeeren, getrocknet', 'Fruchtgummi zuckerfrei', 'Süßstofftabletten', 'Pfeffer', 'Basilikum, getrocknet', 'Xylit', 'Sorbit', 'Zuckerfreie Bonbons',
+  'Pektin', 'Zitronensäure', 'Tomatenpulver',
+  'Glukosesirup', 'Knoblauchpulver', 'Kaffeepulver, löslich',
+]);
+const ALCOHOLIC = new Set([
+  'Bier', 'Helles', 'Weizenbier', 'Rotwein', 'Weißwein', 'Roséwein', 'Sekt', 'Weinschorle', 'Glühwein', 'Korn',
+  'Wodka', 'Kristallweizen', 'Schwarzbier', 'Bockbier', 'Lagerbier', 'Berliner Weisse', 'Obstwein', 'Federweißer',
+  'Lieblicher Weißwein', 'Süßer Weißwein', 'Kalte Ente', 'Sekt Orange', 'Sherry', 'Sherry süß', 'Wermut',
+  'Sahnelikör', 'Klarer Kaffeelikör', 'Amaretto', 'Fruchtlikör', 'Bitterlikör', 'Weinbrand', 'Cognac', 'Calvados',
+  'Wacholderschnaps', 'Anisschnaps', 'Aquavit', 'Tequila', 'Cachaça', 'Alkopop', 'Eierpunsch', 'Gin Tonic',
+  'Cuba Libre', 'Caipirinha', 'Piña Colada', 'Bloody Mary', 'Tequila Sunrise', 'Kir Royal', 'Hugo', 'Campari Soda',
+  'Altbier', 'Kölsch', 'Doppelbock', 'Beerenauslese', 'Weißwein halbtrocken', 'Perlwein', 'Portwein',
+  'Wermut trocken', 'Triple Sec', 'Kräuterlikör', 'Gin', 'Whisky', 'Rum', 'Obstler', 'Campari Orange',
+  'Alkoholfreier Cocktail',
+  'Apfelwein', 'Punsch', 'Erdbeerbowle', 'Weinschorle süß', 'Eierlikör', 'Kaffeelikör', 'Apfelkorn',
+]);
+
+test('kcal agree with protein, carbohydrates and fat', () => {
+  for (const food of table.foods) {
+    const estimate = 4 * food.protein100 + 4 * food.carbs100 + 9 * food.fat100;
+    const off = Math.abs(estimate - food.kcal100);
+    if (food.typical) assert.ok(off <= Math.max(3, food.kcal100 * 0.1), food.name);
+    else if (!OTHER_ENERGY.has(food.name) && !ALCOHOLIC.has(food.name)) {
+      assert.ok(off <= Math.max(25, food.kcal100 * 0.15), `${food.name}: ${food.kcal100} kcal, ${Math.round(estimate)} from macros`);
+    }
+  }
+  assert.ok(table.foods.filter((food) => food.typical).length <= 60);
+});
+
+// Grams that one of each unit can weigh.
+const UNITS = {
+  Stück: [1, 1500], Scheibe: [3, 400], Riegel: [10, 100], Kugel: [10, 150], Zehe: [2, 10], Blatt: [0.5, 50], Becher: [80, 600],
+  Dose: [50, 850], Flasche: [20, 1000], Glas: [20, 900], Tasse: [30, 400], Teller: [100, 600], Schüssel: [30, 500],
+  Handvoll: [5, 80], EL: [3, 45], TL: [1, 12], Packung: [5, 1500], Portion: [5, 700],
+};
+// Only used as an ingredient: no amount is meant when none is said.
+const NO_PORTION = new Set([
+  'Weizenmehl, Type 405', 'Weizenmehl, Type 1050', 'Weizenvollkornmehl', 'Dinkelmehl, Type 630', 'Maisstärke',
+  'Paniermehl', 'Gemüsebrühe, Pulver', 'Buchweizenmehl', 'Kakaomasse', 'Fruchtzucker', 'Puderzucker', 'Salz',
+  'Kräutersalz', 'Pfeffer', 'Hirschhornsalz', 'Gelatine', 'Pektin', 'Zitronensäure', 'Sahnesteif',
+  'Puddingpulver Vanille', 'Puddingpulver Schoko', 'Tapioka', 'Kartoffelstärke', 'Weizenstärke', 'Tomatenpulver',
+  'Sojalecithin', 'Süßstofftabletten', 'Sahnepulver',
+  'Milchpulver', 'Sorbit', 'Glukosesirup', 'Backpulver', 'Knoblauchpulver', 'Zwiebelpulver', 'Kaffeepulver, löslich',
+  'Trockenhefe', 'Frischhefe', 'Fleischbrühe, Pulver', 'Hühnerbrühe, Pulver', 'Basilikum, getrocknet',
+]);
+
+test('weights: known units in one order, plausible grams, a portion for every food', () => {
+  const order = Object.keys(UNITS);
+  for (const food of table.foods) {
+    const units = food.units ?? {};
+    assert.deepEqual(Object.keys(units), order.filter((unit) => unit in units), food.name);
+    for (const [unit, grams] of Object.entries(units)) {
+      assert.ok(grams >= UNITS[unit][0] && grams <= UNITS[unit][1], `${food.name}: ${unit} ${grams}`);
+    }
+    if (units.TL && units.EL) assert.ok(units.TL < units.EL, food.name);
+    if (units.Stück && units.Packung) assert.ok(units.Stück <= units.Packung, food.name);
+    if (NO_PORTION.has(food.name)) assert.equal(units.Portion, undefined, food.name);
+    else {
+      assert.ok(units.Portion, `${food.name} has no portion`);
+      assert.ok((units.Portion * food.kcal100) / 100 <= 1200, food.name);
+    }
+  }
+});
+
+test('the weights the estimate takes for granted', () => {
+  const anchors = [
+    ['Weizenbrötchen', 'Stück', 60], ['Mischbrot', 'Scheibe', 45], ['Gouda', 'Scheibe', 25], ['Butter', 'Portion', 10],
+    ['Ei, roh', 'Stück', 55], ['Banane', 'Stück', 120], ['Apfel', 'Stück', 150], ['Nudeln, roh', 'Portion', 100],
+    ['Reis, roh', 'Portion', 70], ['Reis, gekocht', 'Portion', 180], ['Olivenöl', 'EL', 10],
+  ];
+  for (const [name, unit, grams] of anchors) {
+    assert.equal(table.foods.find((food) => food.name === name)?.units[unit], grams, `${name}, ${unit}`);
   }
 });

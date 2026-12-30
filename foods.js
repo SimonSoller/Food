@@ -16,6 +16,9 @@ const NEUTRAL_STATES = new Set(['gesalzen']);
 const OTHER_STATES = new Set(['geraeuchert', 'geroestet', 'getrocknet', 'gesuesst', 'ungesuesst']);
 const isState = (word) => [RAW_STATES, COOKED_STATES, NEUTRAL_STATES, OTHER_STATES].some((set) => set.has(word));
 const CLOSE_KCAL_DEVIATION = 0.15;
+// How far apart the values of one name may be to count as alike: the highest kcal in percent of the lowest, protein in g per 100 g.
+const ALIKE_KCAL_PERCENT = 115;
+const ALIKE_PROTEIN = 3;
 const PERCENT = /^\s*\d+(?:[.,]\d+)?\s*%(?:\s*fett)?(?:\s*i\.?\s*tr\.?)?\s*$/i;
 // Commas except the decimal one, and brackets. No lookbehind: Safari knows it only from 16.4.
 const DECIMAL_COMMA = /(\d),(?=\d)/g;
@@ -40,8 +43,6 @@ const STATE = /, (roh|trocken|gekocht|gebraten|gebacken|geschmort|geräuchert|ge
 // must be passed, so that small values are not rejected for their ratio, nor large ones for their difference.
 const MAX_KCAL_DIFFERENCE = 100;
 const MAX_KCAL_FACTOR = 2;
-const AMOUNT = /(\d+(?:,\d+)?)\s*(kg|g|ml)(?!\p{L})/giu;
-const SEPARATORS = /(?:\s*(?:,|;|\+|&|\n|\bund\b))+\s*$/i;
 
 /** Lower case, umlauts and ß folded, accents dropped, punctuation to single spaces. */
 export function normalize(text) {
@@ -82,8 +83,8 @@ const isFar = (kcal, hint) => Math.abs(kcal - hint) > MAX_KCAL_DIFFERENCE
 
 /**
  * @param {import('./types.js').Food[]} entries
- * @returns {{ find(name: string, kcalHint?: number): object|null, group(name: string): string|null,
- *   search(text: string, limit?: number): object[] }}
+ * @returns {{ find(name: string, kcalHint?: number): object|null, whole(name: string): object|null,
+ *   group(name: string): string|null, search(text: string, limit?: number): object[] }}
  */
 export function createFoods(entries) {
   const names = new Map();
@@ -204,6 +205,34 @@ export function createFoods(entries) {
     return fromParts(text);
   }
 
+  // Variants of one name (an egg raw or boiled) whose values hardly differ, so that it makes no difference which is taken.
+  function alike(found) {
+    const kcal = found.map((entry) => entry.kcal100);
+    const protein = found.map((entry) => entry.protein100);
+    return Math.max(...kcal) * 100 <= Math.min(...kcal) * ALIKE_KCAL_PERCENT
+      && Math.round((Math.max(...protein) - Math.min(...protein)) * 10) <= ALIKE_PROTEIN * 10;
+  }
+
+  // Whole names only, for entries without the AI: nothing is read part by part. Of several foods the first of the table
+  // is taken where they are alike, else none.
+  function whole(name) {
+    const words = wordsOf(name);
+    let found = lookup(words);
+    if (!found.length) {
+      // „Brot, Scheibe“ is an amount, not a name: those two are not passed over here.
+      const rest = words.filter((word) => !FILLERS.has(stem(word)) || ['scheib', 'stueck'].includes(stem(word)));
+      if (rest.length && rest.length < words.length) found = lookup(rest);
+    }
+    let close = false;
+    if (!found.length) {
+      const core = words.filter((word) => !isState(stem(word)));
+      if (core.length < words.length) {
+        ({ found, close } = inState(lookup(core), [keyOf(baseOf(core.map(stem)))], words.map(stem).filter(isState)));
+      }
+    }
+    return found.length && !close && alike(found) ? found[0] : null;
+  }
+
   function find(name, kcalHint) {
     const { found, close } = candidates(name);
     if (!Number.isFinite(kcalHint)) return found.length === 1 && !close ? found[0] : null;
@@ -235,24 +264,5 @@ export function createFoods(entries) {
       .map((hit) => hit.item.entry);
   }
 
-  return { find, group, search };
-}
-
-/**
- * Reads exact amounts ("250 g Magerquark und 0,2 kg Reis, gekocht") without any AI.
- * @returns {{ entry: object, grams: number }[]|null} null unless every part has an amount and one certain food
- */
-export function parseExact(text, foods) {
-  const source = String(text ?? '').replace(/[\s.!]+$/, '');
-  const amounts = [...source.matchAll(AMOUNT)];
-  if (!amounts.length || source.slice(0, amounts[0].index).trim()) return null;
-  const parts = amounts.map((amount, i) => {
-    const next = amounts[i + 1];
-    let name = source.slice(amount.index + amount[0].length, next?.index);
-    if (next) name = name.replace(SEPARATORS, '');
-    const grams = Number(amount[1].replace(',', '.')) * (amount[2].toLowerCase() === 'kg' ? 1000 : 1);
-    const entry = foods.find(name);
-    return entry && grams > 0 ? { entry, grams } : null;
-  });
-  return parts.every(Boolean) ? parts : null;
+  return { find, whole, group, search };
 }

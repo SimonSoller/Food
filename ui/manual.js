@@ -1,6 +1,8 @@
-// Sheets for ingredients: a new one by hand, with suggestions from the food table, and changing one.
+// Sheets for ingredients: a new one by hand, with suggestions from the own foods and the food table, and changing one.
+import { byName, hasValues } from '../mine.js';
 import { ownValues, sums } from '../nutrition.js';
 import { normalize } from '../foods.js';
+import { amountText, tenth, UNITS } from '../units.js';
 import { h, openSheet } from './dom.js';
 import { parseNumber, plain, whole } from './number.js';
 import { fieldRow } from './parts.js';
@@ -13,7 +15,7 @@ const MAX_PROTEIN100 = 100;
 const MAX_NAME = 80;
 const SUGGESTIONS = 5;
 
-const SOURCES = { table: 'Nährwerttabelle', ai: 'Schätzung der KI', hand: 'von dir' };
+const SOURCES = { table: 'Nährwerttabelle', ai: 'Schätzung der KI', hand: 'von dir', mine: 'Meine Lebensmittel' };
 
 export const validGrams = (grams) => grams > 0 && grams <= MAX_GRAMS;
 const decimal = (label, unit, value, oninput) => fieldRow(label, unit, { inputmode: 'decimal', value, oninput });
@@ -32,7 +34,8 @@ const button = (label, onclick, kind = '') => h('button', { type: 'button', clas
 const problem = (text) => h('p', { class: 'field-error', role: 'alert', 'data-key': 'error' }, text);
 
 // `open`: the fields of the values are asked for, although the food may be known.
-const empty = () => ({ name: '', grams: '', kcal: '', protein: '', picked: null, open: false });
+// `counted`: the unit that was tapped, and the grams it filled in.
+const empty = () => ({ name: '', grams: '', kcal: '', protein: '', picked: null, open: false, counted: null });
 
 /**
  * Asks for ingredients. `done(items)` gets one, or with `several` all that were added.
@@ -43,6 +46,31 @@ export function manualSheet(app, { title, ok, several = false, done }) {
   let error = null;
   const items = [];
   const own = ownValues(app.state.meals);
+  const mine = byName(app.state.profile.foods);
+
+  // What is known of a name: the own food with values, else the own correction, else the table.
+  function lookup(name) {
+    const personal = mine.get(normalize(name));
+    if (hasValues(personal)) return { found: personal, from: 'mine' };
+    const corrected = own.get(normalize(name));
+    if (corrected) return { found: corrected, from: 'hand' };
+    const food = app.state.foods.find(name);
+    return food ? { found: food, from: 'table' } : null;
+  }
+
+  // What one of each unit weighs: the table, and what the person knows better.
+  const weightsOf = (name) => ({ ...app.state.foods.find(name)?.units, ...mine.get(normalize(name))?.units });
+
+  function suggest(text) {
+    const query = normalize(text);
+    const personal = [...mine.values()].filter((food) => ` ${normalize(food.name)}`.includes(` ${query}`));
+    const named = new Set(personal.map((food) => normalize(food.name)));
+    return [
+      // Without values of its own and unknown to the table it says nothing.
+      ...personal.filter((food) => lookup(food.name)),
+      ...app.state.foods.search(text, SUGGESTIONS).filter((food) => !named.has(normalize(food.name))),
+    ].slice(0, SUGGESTIONS);
+  }
 
   const fill = (name, found, from) => {
     form = {
@@ -57,18 +85,18 @@ export function manualSheet(app, { title, ok, several = false, done }) {
     const grams = parseNumber(form.grams);
     if (!name) return 'Was war es?';
     if (!validGrams(grams)) return 'Wie viel Gramm waren es?';
-    const { picked } = form;
+    const { picked, counted } = form;
+    // Still the grams of the unit that was tapped.
+    const amount = counted && counted.grams === form.grams ? { count: 1, unit: counted.unit } : {};
     if (picked && form.kcal === plain(picked.kcal100) && form.protein === plain(picked.protein100)) {
-      return { name, grams, ...pick(picked), from: picked.from };
+      return { name, grams, ...amount, ...pick(picked), from: picked.from };
     }
     if (!form.kcal.trim() && !form.protein.trim()) {
-      const corrected = own.get(normalize(name));
-      if (corrected) return { name, grams, ...corrected, from: 'hand' };
-      const food = app.state.foods.find(name);
-      if (food) return { name, grams, ...pick(food), from: 'table' };
+      const known = lookup(name);
+      if (known) return { name, grams, ...amount, ...pick(known.found), from: known.from };
     }
     const typed = values(form);
-    if (typeof typed !== 'string') return { name, grams, ...typed, carbs100: null, fat100: null, from: 'hand' };
+    if (typeof typed !== 'string') return { name, grams, ...amount, ...typed, carbs100: null, fat100: null, from: 'hand' };
     form.open = true; // what is asked for must be there
     return typed;
   }
@@ -103,14 +131,17 @@ export function manualSheet(app, { title, ok, several = false, done }) {
 
   openSheet(title, (sheet) => {
     const { name, picked, open } = form;
-    const suggestions = !picked && name.trim() ? app.state.foods.search(name, SUGGESTIONS) : [];
+    const suggestions = !picked && name.trim() ? suggest(name) : [];
     // The values are only asked for where nothing is known of the food, and what was typed stays in sight.
-    const unknown = !!name.trim() && !suggestions.length && !own.has(normalize(name)) && !app.state.foods.find(name.trim());
+    const unknown = !!name.trim() && !suggestions.length && !lookup(name.trim());
+    const weights = name.trim() ? weightsOf(name.trim()) : {};
+    const units = UNITS.filter((unit) => weights[unit] > 0);
     const fields = open || (!picked && (unknown || !!form.kcal || !!form.protein));
     return [
       items.length > 0 && h('ul', { class: 'rows added', 'data-key': 'added' }, items.map((item, i) => h('li', { 'data-key': String(i) },
         h('span', { class: 'row-label' }, item.name,
-          h('small', { class: 'muted' }, `${plain(item.grams)} g · ${whole(sums([item]).kcal)} kcal`)),
+          h('small', { class: 'muted' }, [amountText(item), `${plain(item.grams)} g`, `${whole(sums([item]).kcal)} kcal`]
+            .filter(Boolean).join(' · '))),
         h('button', {
           type: 'button', class: 'btn quiet', 'aria-label': `${item.name} entfernen`,
           onclick: () => { items.splice(i, 1); sheet.redraw(); },
@@ -127,15 +158,18 @@ export function manualSheet(app, { title, ok, several = false, done }) {
           },
         })),
       suggestions.length > 0 && h('div', { class: 'rows suggestions', 'data-key': 'suggestions', 'aria-label': 'Vorschläge aus der Tabelle' },
-        suggestions.map((food) => h('button', {
-          type: 'button', class: 'nav-row', 'data-key': food.name,
-          onclick: () => {
-            const corrected = own.get(normalize(food.name));
-            fill(food.name, corrected ?? pick(food), corrected ? 'hand' : 'table');
-            sheet.redraw();
-            document.querySelector('dialog[open] input[aria-label="Menge"]')?.focus();
-          },
-        }, h('span', { class: 'row-label' }, food.name), h('small', { class: 'muted' }, `${whole(food.kcal100)} kcal`)))),
+        suggestions.map((food) => {
+          const known = lookup(food.name) ?? { found: food, from: 'table' };
+          return h('button', {
+            type: 'button', class: 'nav-row', 'data-key': food.name,
+            onclick: () => {
+              fill(food.name, pick(known.found), known.from);
+              sheet.redraw();
+              document.querySelector('dialog[open] input[aria-label="Menge"]')?.focus();
+            },
+          }, h('span', { class: 'row-label' }, food.name),
+          h('small', { class: 'muted' }, `${whole(known.found.kcal100)} kcal`));
+        })),
       picked && !open && h('div', { class: 'chosen', 'data-key': 'chosen' },
         h('p', { class: 'muted' }, `${whole(picked.kcal100)} kcal · ${plain(picked.protein100) || '?'} g Eiweiß je 100 g, ${
           SOURCES[picked.from]}`),
@@ -147,6 +181,16 @@ export function manualSheet(app, { title, ok, several = false, done }) {
         decimal('Menge', 'g', form.grams, (e) => { form.grams = e.target.value; }),
         fields && decimal('kcal je 100 g', 'kcal', form.kcal, (e) => { form.kcal = e.target.value; }),
         fields && decimal('Eiweiß je 100 g', 'g', form.protein, (e) => { form.protein = e.target.value; })),
+      units.length > 0 && h('div', { class: 'chips units', 'data-key': 'units', role: 'group', 'aria-label': 'Übliche Mengen' },
+        units.map((unit) => h('button', {
+          type: 'button', class: 'btn chip', 'data-key': unit,
+          onclick: () => {
+            form.grams = plain(weights[unit]);
+            form.counted = { unit, grams: form.grams };
+            error = null;
+            sheet.redraw();
+          },
+        }, `1 ${unit} ${plain(weights[unit])} g`))),
       fields && !picked && h('p', { class: 'muted hint', 'data-key': 'hint' }, 'Die Werte je 100 g stehen auf der Packung.'),
       error && problem(error),
       several && button('Weitere Zutat', () => add(sheet), 'quiet add'),
@@ -160,30 +204,52 @@ const pick = ({ kcal100, protein100, carbs100, fat100 }) => ({
 });
 
 /**
- * Changes one ingredient. `change(fields)` gets only what differs; `remove()` takes it out.
+ * Changes one ingredient. `change(fields)` gets only what differs; `remove()` takes it out. `keep(food)` remembers it
+ * as an own food, and `apply(fields)` is then the change, which teaches nothing by itself.
  * @param {object} item
  */
-export function itemSheet(item, { change, remove }) {
+export function itemSheet(item, { change, remove, apply, keep }) {
   const before = { grams: plain(item.grams), kcal: plain(item.kcal100), protein: plain(item.protein100) };
   const form = { ...before };
   let error = null;
 
-  function confirm(sheet) {
-    const changes = {};
+  // What differs, or null with `error` set.
+  function changes() {
+    const found = {};
     const grams = parseNumber(form.grams);
     if (!validGrams(grams)) error = 'Wie viel Gramm waren es?';
-    else if (form.grams !== before.grams) changes.grams = grams;
+    else if (form.grams !== before.grams) found.grams = grams;
     if (!error && (form.kcal !== before.kcal || form.protein !== before.protein)) {
       const typed = values(form);
       if (typeof typed === 'string') error = typed;
-      else Object.assign(changes, typed);
+      else Object.assign(found, typed);
     }
+    return error ? null : found;
+  }
+
+  function confirm(sheet) {
+    const found = changes();
+    if (!found) {
+      sheet.redraw();
+      return;
+    }
+    sheet.close();
+    if (Object.keys(found).length) change(found);
+  }
+
+  function remember(sheet) {
+    const found = changes();
+    const typed = found && values(form);
+    if (typeof typed === 'string') error = typed;
     if (error) {
       sheet.redraw();
       return;
     }
     sheet.close();
-    if (Object.keys(changes).length) change(changes);
+    if (Object.keys(found).length) apply(found);
+    const { name, count, unit, carbs100, fat100 } = item;
+    const each = unit && tenth(parseNumber(form.grams) / count);
+    keep({ name, ...typed, carbs100, fat100, ...(each > 0 && { units: { [unit]: each } }) });
   }
 
   const set = (name) => (e) => { form[name] = e.target.value; error = null; };
@@ -196,6 +262,7 @@ export function itemSheet(item, { change, remove }) {
       ? 'Für diese Zutat fehlen verlässliche Werte. Trag sie ein, wenn du sie kennst.'
       : `Werte: ${SOURCES[item.from]}.`),
     error && problem(error),
+    button('Als eigenes Lebensmittel merken', () => remember(sheet), 'quiet add'),
     button('Zutat löschen', () => { sheet.close(); remove(); }, 'quiet danger-quiet'),
     actions(button('Abbrechen', sheet.close, 'cancel'), button('Übernehmen', () => confirm(sheet), 'primary')),
   ], { fields: true });

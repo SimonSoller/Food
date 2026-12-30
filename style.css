@@ -707,6 +707,17 @@ dialog .rows > li { display: flex; align-items: center; gap: 8px; }
 dialog .hint { margin: 0 8px 12px; font-size: .875rem; }
 dialog .field-error { margin: 0 8px 12px; }
 .sheet-body > .add, .sheet-body > .danger-quiet { display: block; width: 100%; margin-bottom: 4px; }
+/* Usual amounts below „Menge“, and the form of an own food. */
+.sheet-body > .units { margin: 0 0 12px; }
+.sheet-body > .group-title { margin-top: 0; }
+/* Also with large text on a narrow phone the fields of a sheet stay inside. */
+dialog .field-value { flex-shrink: 1; min-width: 0; }
+dialog .field-value input[type="text"] { flex: 0 1 6.5em; min-width: 0; }
+.rows > .weight-line { display: flex; align-items: center; gap: 4px; padding-block: 0; padding-right: 8px; }
+.weight-line .field-row { flex: 1; min-width: 0; min-height: 52px; }
+.weight-line .field-value input[type="text"] { flex-basis: 4.5em; }
+.rows select { width: 100%; min-height: 44px; border: 0; background: none; color: var(--accent); font: inherit; }
+.label-status { margin: 0 8px 12px; text-align: center; }
 dialog.form { margin-top: calc(var(--safe-top) + 12px); max-height: calc(100% - var(--safe-top) - 24px); }
 dialog.sheet { position: fixed; top: auto; right: 0; bottom: 8px; left: 0; width: calc(100% - 16px); max-width: 34rem; margin: 0 auto; padding-bottom: max(16px, var(--safe-bottom)); }
 /* The buttons stay in reach while a long dialog scrolls. */

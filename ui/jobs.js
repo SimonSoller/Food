@@ -7,7 +7,7 @@ import { getRecord } from '../db.js';
 import { namesForAi, newIdeas } from '../dishes.js';
 import { check, drop, GeminiError, start } from '../gemini.js';
 import { answered, drops, failed, gotId, ideasDue, looked, newJob, nextStep, reload, started, unsent } from '../jobs.js';
-import { ownValues, resolveItem } from '../nutrition.js';
+import { resolveItem, sourcesOf } from '../nutrition.js';
 import { slotOf, SLOTS } from '../portions.js';
 import { pacificDay } from '../quota.js';
 import { needIdeas } from '../suggest.js';
@@ -204,19 +204,18 @@ async function ask(kind, model, mine) {
 
 // The meals as they are now take the answer over; what was changed meanwhile stays.
 function takeChecks(job, checks) {
-  const { meals, foods, jobs } = app.state;
-  const sources = { foods, own: ownValues(meals) };
+  const { meals, jobs } = app.state;
+  const sources = sourcesOf(app.state);
   const { updates } = applyChecks(meals, job.snapshot, checks, (raw) => resolveItem(raw, sources));
   // A new estimate that was asked for wins.
   app.saveChecked(updates.filter((meal) => !jobs[meal.id]));
 }
 
 function takeIdeas(answer) {
-  const { profile, foods, meals } = app.state;
   const found = newIdeas(answer, {
     dishes: app.allDishes(),
-    terms: notEaten(profile),
-    sources: { foods, own: ownValues(meals) },
+    terms: notEaten(app.state.profile),
+    sources: sourcesOf(app.state),
     now: Date.now(),
   });
   if (found.length) app.addIdeas(found);

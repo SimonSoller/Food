@@ -6,12 +6,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 import { normalize } from '../foods.js';
-import { FOODS } from './foods-list.js';
+import { FOODS, TYPICAL } from './foods-list.js';
 
 export const HEADER = {
   source: 'Auszug aus: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 – Deutsche Nährstoffdatenbank, Karlsruhe. DOI 10.25826/Data20251217-134202-0',
   license: 'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.de)',
-  note: 'Auszug aus dem BLS 4.0: ausgewählte Lebensmittel, Werte gerundet, eigene Namen.',
+  note: 'Auszug aus dem BLS 4.0: ausgewählte Lebensmittel, Werte gerundet, eigene Namen. Einträge mit "typical": true stehen nicht im BLS, sie haben eigene typische Werte. Die Gewichte unter "units" (Gramm je Stück, Scheibe, Portion …) sind eigene übliche Werte, nicht aus dem BLS.',
 };
 
 const COLUMNS = {
@@ -107,16 +107,22 @@ const oneDecimal = (value) => Math.round(value * 10) / 10;
 
 /**
  * @param {Buffer} xlsx
- * @param {[string, string, string[], string][]} list rows of foods-list.js
+ * @param {[string, string, string[], string, object?][]} list rows of foods-list.js
+ * @param {[string, string[], string, object, number, number, number, number][]} typical foods the BLS does not have
  */
-export function buildTable(xlsx, list) {
+export function buildTable(xlsx, list, typical = []) {
   const rows = readRows(xlsx, list.map(([code]) => code));
   const names = new Set();
-  const foods = list.map(([code, name, aliases, group]) => {
-    const row = rows.get(code);
-    if (!row) throw new Error(`Unknown BLS code ${code} (${name})`);
+  const claim = (name) => {
     if (names.has(normalize(name))) throw new Error(`Duplicate name: ${name}`);
     names.add(normalize(name));
+  };
+  // A food without weights has no units at all.
+  const withUnits = (food, units) => (units && Object.keys(units).length ? { ...food, units } : food);
+  const fromBls = list.map(([code, name, aliases, group, units]) => {
+    const row = rows.get(code);
+    if (!row) throw new Error(`Unknown BLS code ${code} (${name})`);
+    claim(name);
     const value = (field) => {
       try {
         return numberOf(row[field]);
@@ -124,7 +130,7 @@ export function buildTable(xlsx, list) {
         throw new Error(`${code} (${name}), ${field}: ${error.message}`);
       }
     };
-    return {
+    return withUnits({
       name,
       aliases,
       group,
@@ -132,9 +138,13 @@ export function buildTable(xlsx, list) {
       protein100: oneDecimal(value('protein100')),
       carbs100: oneDecimal(value('carbs100')),
       fat100: oneDecimal(value('fat100')),
-    };
+    }, units);
   });
-  return { ...HEADER, foods };
+  const own = typical.map(([name, aliases, group, units, kcal100, protein100, carbs100, fat100]) => {
+    claim(name);
+    return { ...withUnits({ name, aliases, group, kcal100, protein100, carbs100, fat100 }, units), typical: true };
+  });
+  return { ...HEADER, foods: [...fromBls, ...own] };
 }
 
 /** JSON with one food per line, so that changes read well in a diff. */
@@ -149,7 +159,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error('Usage: node scripts/build-foods.js <xlsx>');
     process.exit(1);
   }
-  const table = buildTable(readFileSync(source), FOODS);
+  const table = buildTable(readFileSync(source), FOODS, TYPICAL);
   const target = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'foods.json');
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, formatTable(table));

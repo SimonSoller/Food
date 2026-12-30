@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  checkTask, dishesTask, fridgeTask, joinSaid, mealTask, readChecks, readDishes, readFridge, readMeal, readSteps, stepsTask,
+  checkTask, dishesTask, fridgeTask, joinSaid, labelTask, mealTask, readChecks, readDishes, readFridge, readLabel, readMeal,
+  readSteps, stepsTask,
 } from '../tasks.js';
 
 const rice = { name: 'Reis, gekocht', grams: 180, kcal100: 130, protein100: 2.7, carbs100: 28, fat100: 0.3 };
@@ -28,10 +29,10 @@ test('mealTask: text, pictures, both, and the user text kept as data', () => {
   assert.doesNotMatch(photo.prompt, /<daten>\n/);
   assert.match(photo.prompt, /Nährwerttabelle, nimm genau ihre Werte/);
   assert.ok(!photo.prompt.includes('AAAA'));
-  assert.ok(mealTask({ text: 'a '.repeat(9000) }).prompt.length < 4500);
+  assert.ok(mealTask({ text: 'a '.repeat(9000) }).prompt.length < 5000);
   assert.deepEqual(task.schema.required, ['name', 'items', 'assumption']);
   assert.deepEqual(task.schema.properties.items.items.required,
-    ['name', 'grams', 'kcal100', 'protein100', 'carbs100', 'fat100']);
+    ['name', 'grams', 'kcal100', 'protein100', 'carbs100', 'fat100', 'count', 'unit']);
 });
 
 test('fridgeTask and stepsTask', () => {
@@ -212,4 +213,42 @@ test('said: cleaned and capped, and joined with what was typed', () => {
   assert.equal(joinSaid('mit Öl', ''), 'mit Öl');
   assert.equal(joinSaid('mit Öl', 'ein Ei'), 'mit Öl ein Ei');
   assert.ok(joinSaid('x '.repeat(999), 'y '.repeat(999)).length <= 2000);
+});
+
+test('meals and checks are asked for count and unit, dishes are not', () => {
+  for (const task of [mealTask({ text: 'Testbrot' }), checkTask([{ ref: 1, name: 'A', input: 'a', items: [] }])]) {
+    assert.match(task.prompt, /Anzahl und Einheit je Zutat:[\s\S]*klein 0,75, groß 1,3[\s\S]*unit „g“, count = grams/);
+    assert.match(JSON.stringify(task.schema), /"count":\{"type":"number"\},"unit":\{"type":"string","enum":\["Stück","Scheibe"[^\]]*"Portion","g"\]/);
+  }
+  const dishes = dishesTask({ count: 1 });
+  assert.doesNotMatch(dishes.prompt, /Anzahl und Einheit|unit/);
+  assert.doesNotMatch(JSON.stringify(dishes.schema), /"count"|"unit"/);
+  const sent = checkTask([{ ref: 1, name: 'A', input: 'a', items: [{ name: 'Testbrot', grams: 90, count: 2, unit: 'Scheibe' }] }]);
+  assert.match(sent.prompt, /"count":2,"unit":"Scheibe"/);
+});
+
+test('amounts in units are read for meals and checks only, and nonsense is left out', () => {
+  const raw = (extra) => ({ name: 'Testbrot', grams: 90, kcal100: 250, protein100: 8, carbs100: 40, fat100: 3, ...extra });
+  const read = (extra) => readMeal({ name: 'x', items: [raw(extra)] }).items[0];
+  assert.deepEqual([read({ count: 2, unit: 'Scheibe' }).count, read({ count: 2, unit: 'Scheibe' }).unit], [2, 'Scheibe']);
+  for (const extra of [{ count: 90, unit: 'g' }, { count: 0, unit: 'Scheibe' }, { count: 101, unit: 'Scheibe' },
+    { count: 2, unit: 'Eimer' }, { count: '2', unit: 'Scheibe' }, {}]) {
+    assert.ok(!('unit' in read(extra)) && !('count' in read(extra)), JSON.stringify(extra));
+  }
+  const counted = raw({ count: 2, unit: 'Scheibe' });
+  assert.equal(readChecks({ checks: [{ ref: 1, items: [counted], reason: '' }] }, [1])[0].items[0].unit, 'Scheibe');
+  const dish = readDishes({ dishes: [{ name: 'A', minutes: 5, items: [counted], steps: [] }] })[0];
+  assert.ok(!('unit' in dish.items[0]));
+});
+
+test('a table of values is read into the form, unreadable values as null', () => {
+  const task = labelTask({ images: ['AAAA'] });
+  assert.equal(task.kind, 'flashLite');
+  assert.deepEqual(task.images, ['AAAA']);
+  assert.match(task.prompt, /kcal und nicht kJ; null, wo nicht lesbar/);
+  harmless(task);
+  assert.deepEqual(readLabel({ name: 'Testriegel', kcal100: 400, protein100: null, carbs100: 2000, fat100: 0,
+    portionGrams: 45, packGrams: 0 }), { name: 'Testriegel', kcal100: 400, protein100: null, carbs100: null, fat100: 0,
+    portionGrams: 45, packGrams: null });
+  for (const value of [null, 'x', {}, []]) assert.equal(readLabel(value), null);
 });

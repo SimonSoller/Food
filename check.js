@@ -1,5 +1,6 @@
 // The later check of quick estimates by a large model (plan.md, chapter 4, "Nachprüfen"): which meals, when, and how
 // the answer is taken over. `now` is in ms. The job itself is in jobs.js.
+import { normalize } from './foods.js';
 import { sums } from './nutrition.js';
 import { allowed, MODELS, nextReset, pacificDay } from './quota.js';
 
@@ -149,7 +150,12 @@ export function applyChecks(meals, sent, checks, resolve) {
     const was = sent[ref - 1];
     const meal = was && meals.find((m) => m.id === was.id);
     if (!meal || meal.byHand || meal.state !== 'estimated' || print(meal) !== was.print) continue;
-    const items = raw.map(resolve);
+    // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction.
+    const items = raw.map((entry) => {
+      const was = entry.unit && meal.items.find((item) => item.unit === entry.unit && item.count === entry.count
+        && normalize(item.name) === normalize(entry.name));
+      return resolve(was ? { ...entry, grams: was.grams } : entry);
+    });
     if (!items.length || items.some((item) => item.unsure)) continue;
     const before = sums(meal.items).kcal;
     const change = Math.abs(sums(items).kcal - before);

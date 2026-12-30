@@ -23,6 +23,10 @@ const data = () => ({
     shares: { breakfast: 20, lunch: 40, dinner: 40 },
     weights: [{ day: '2026-12-30', kg: 114.2 }, { day: '2027-01-04', kg: 113.7 }],
     goalLog: [{ day: '2026-12-30', kcal: 1900, protein: 90 }, { day: '2027-01-04', kcal: null, protein: 90 }],
+    foods: [
+      { id: 'f1', name: 'Testriegel', kcal100: 400, protein100: 30, units: { Stück: 45, Packung: 180 } },
+      { id: 'f2', name: 'Testbrot', units: { Scheibe: 60 } },
+    ],
   },
 });
 const file = (change) => {
@@ -205,4 +209,18 @@ test('cooked food keeps the mark that others ate from the pot; without it none a
   input.prepared[0].shared = true;
   assert.equal(readBackup(JSON.stringify(makeBackup(input, now))).data.prepared[0].shared, true);
   assert.ok(errorsOf(file((b) => { b.prepared[0].shared = 'ja'; })));
+});
+
+test('amounts in units and own foods are checked like the rest; old files have neither', () => {
+  const counted = file((b) => { Object.assign(b.meals[0].items[0], { count: 2, unit: 'Scheibe', from: 'mine' }); });
+  assert.deepEqual(readBackup(counted).data.meals[0].items[0], { ...item(), from: 'mine', count: 2, unit: 'Scheibe' });
+  assert.deepEqual(readBackup(file((b) => { delete b.profile.foods; })).data.profile.foods, []);
+  for (const change of [
+    (b) => { b.meals[0].items[0].count = 0; }, (b) => { b.meals[0].items[0].count = 101; },
+    (b) => { b.meals[0].items[0].unit = 'Eimer'; }, (b) => { b.profile.foods[0].kcal100 = 901; },
+    (b) => { b.profile.foods[0].units.Stück = 0; }, (b) => { b.profile.foods[0].units = 'x'; },
+    (b) => { b.profile.foods[0].id = '__proto__'; }, (b) => { b.profile.foods = {}; },
+  ]) assert.ok(errorsOf(file(change)));
+  const stored = cleanProfile({ foods: [{ id: 'f1', name: ' ! ' }, { id: 'f2', name: 'Testbrot', kcal100: null, units: { Eimer: 3, TL: 5 }, key: 'x' }] });
+  assert.deepEqual(stored.foods, [{ id: 'f2', name: 'Testbrot', units: { TL: 5 } }]);
 });

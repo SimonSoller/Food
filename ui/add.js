@@ -2,8 +2,9 @@
 // today and, with a day, for forgotten meals.
 import { putRecord } from '../db.js';
 import { dayKey, favorites, isoLocal, newId, repeat, repeatables } from '../days.js';
-import { parseExact } from '../foods.js';
-import { ownValues, rememberedMeal, resolveItem, sums } from '../nutrition.js';
+import { byName } from '../mine.js';
+import { rememberedMeal, resolveItem, sourcesOf, sums } from '../nutrition.js';
+import { parseSimple } from '../simple.js';
 import { h, openSheet, svg, toast } from './dom.js';
 import { canAsk, pump } from './estimate.js';
 import { manualSheet } from './manual.js';
@@ -43,14 +44,14 @@ function openByHand(app, day, meal) {
   }
 }
 
-/** What is known of a text without asking: the remembered meal, then exact amounts. Else null. */
-export function known({ meals, foods }, text) {
+/** What is known of a text without asking: the remembered meal, then a simple entry. Else null. */
+export function known({ meals, foods, profile }, text) {
   const remembered = rememberedMeal(meals, text);
   if (remembered) return remembered;
-  const exact = parseExact(text, foods);
-  if (!exact) return null;
-  const sources = { foods, own: ownValues(meals) };
-  const items = exact.map(({ entry, grams }) => resolveItem({ name: entry.name, grams }, sources));
+  const parts = parseSimple(text, { foods, mine: byName(profile.foods) });
+  if (!parts) return null;
+  const sources = sourcesOf({ foods, meals, profile });
+  const items = parts.map((part) => resolveItem(part, sources));
   return { name: items.map((item) => item.name).join(', '), items, exact: true };
 }
 

@@ -172,9 +172,10 @@ export function dialog({ title, text, items, ok = 'OK', cancel = 'Abbrechen', da
  * `sheet.redraw()`.
  * @param {string} title
  * @param {(sheet: { redraw: () => void, close: () => void }) => Node[]} draw
- * @param {{ fields?: boolean }} [options] with fields it stands at the top, where the keyboard does not cover it
+ * @param {{ fields?: boolean, closed?: () => void }} [options] with fields it stands at the top, where the keyboard
+ *   does not cover it; `closed`: once it is closed, however
  */
-export function openSheet(title, draw, { fields = false } = {}) {
+export function openSheet(title, draw, { fields = false, closed } = {}) {
   const body = h('div', { class: 'sheet-body' });
   const el = h('dialog', { 'aria-labelledby': 'dialog-title', class: fields ? 'form' : '' },
     h('h2', { id: 'dialog-title', tabindex: '-1', autofocus: true }, title),
@@ -184,6 +185,7 @@ export function openSheet(title, draw, { fields = false } = {}) {
     close: () => el.close(),
   };
   sheet.redraw();
+  if (closed) el.addEventListener('close', closed);
   present(el, !fields);
   return sheet;
 }
