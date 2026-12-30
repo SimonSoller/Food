@@ -275,6 +275,8 @@ Fertig und von der Person gewählt: eine Gabel mit Spaghetti-Nudel, passend zur 
 ## 12. Stufen
 Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symbole und Grundgerüst (Kapitel 15).
 
+**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Offen sind Stufe 0 (wartet auf Fotos und den Schlüssel im richtigen Header), das Ausprobieren am iPhone und Stufe 5.
+
 **0 · Machbarkeit mit echten Fotos.** Je 3 Fotos vom Kühlschrank und von Mahlzeiten, über denselben Weg wie später die App. Die Fotos bleiben außerhalb des Repositorys; der Coding-Agent misst mit einem kleinen Skript, ebenfalls außerhalb. Ziele: mindestens 80 % der sichtbaren Zutaten erkannt, höchstens 1 erfundene je Foto; Mahlzeiten in 2 von 3 Fällen höchstens 25 % daneben (vorher wiegen); unter 5 s. Dazu kurz prüfen: das Zerlegen von Text in Zutaten über den Weg der App, und ein Foto im Hintergrund an Helium. *Fertig, wenn* die Zahlen vorliegen. *Verfehlt:* Text und Sprache werden der Hauptweg. Fotos kommen nur, wo sie gereicht haben, und immer mit Nachfrage.
 
 **1 · Eintragen** per Text und Foto, Nährwerttabelle, von Hand, Tagesziel, Verlauf, Favoriten, Sicherung. *Fertig, wenn* der Test zeigt, dass verbotene Dateien abgelehnt werden, und du eine Woche lang alles damit einträgst.
@@ -297,6 +299,7 @@ Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symb
 | Drei Gerichte | 3 s, brauchbar, das neue nur eine Abwandlung | überlastet | 89 s, am besten |
 | Genannte Summe gegen eigene Zutaten (6 Gerichte) | bis 25 % daneben | – | – |
 
+- Mit den Aufträgen der App (Flash-Lite, 8 Anfragen, erfundene Daten): 3 von 3 Mahlzeiten mit bekanntem Bereich getroffen, je 1 bis 5 s. Drei Gerichte bei Ziel 650 kcal: erst 543 bis 924 kcal, mit Anhaltswerten für die Mengen im Auftrag 630 bis 712 kcal.
 - Zu wenig für ein Urteil. Helium hat in diesen Tests nicht geantwortet (in der Schwester-App schon, nach 35 s bis fast 3 min).
 - **Fotos und Sprache sind nicht getestet.**
 - Die Tests liefen über einen anderen Zugang (`/openai/chat/completions`) als den der App. Stufe 0 misst neu.
@@ -327,9 +330,7 @@ Erwarteter Bereich in kcal, aus üblichen Werten pro 100 g; weit, wo der Text di
 ## 14. Noch zu prüfen
 | Was | Wer | Vor |
 |---|---|---|
-| Muster des Google-Schlüssels für das Prüfskript abgleichen | Agent | dem Schutz |
 | Kontingent von Flash-Lite in Google AI Studio nachsehen | du | Stufe 0 |
-| Lizenztext der Nährwerttabelle auf blsdb.de/download gegenlesen | Agent, sonst du | Stufe 1 |
 | Aufnahmeknopf am iPhone testen | du | Stufe 5 |
 | Open Food Facts aus dem Browser abfragen | Agent | Stufe 5 |
 
