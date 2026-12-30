@@ -491,7 +491,7 @@ a { color: var(--accent); }
 .btn.remove { flex: none; padding: 0; background: none; color: var(--muted); }
 .card.stepper { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .stepper > span { flex: 1; }
-.stepper strong { min-width: 6.5em; text-align: center; }
+.stepper strong { min-width: 2.5em; text-align: center; }
 .btn.step { padding: 0; font-size: 1.5rem; font-weight: 400; }
 .recipe { margin: 0; padding: 0; list-style: none; font-size: 1.1875rem; }
 .recipe li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -520,6 +520,7 @@ a { color: var(--accent); }
 .tags-note .icon { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
 .slot { margin-bottom: 8px; }
 .rows.prep { margin-bottom: 16px; }
+.fit-note { margin: -4px 16px 8px; font-size: .875rem; }
 .rows.mine { margin-bottom: 24px; }
 
 /* The three dishes */
@@ -665,6 +666,11 @@ main > .grow textarea { font-size: inherit; font-weight: inherit; line-height: i
 .totals .muted { margin-top: 6px; font-size: .9375rem; }
 .portion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; }
 .portion .segmented { flex: 1 1 12rem; }
+.amount { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; }
+.amount output { min-width: 3em; text-align: center; font-size: 1.1875rem; font-weight: 600; }
+.sheet-body > .portion { margin: 0 0 12px; }
+.sheet-body > .portion .amount { margin: 0 auto; }
+.sheet-body > .portion > .btn { flex: 1 1 auto; }
 .rows > .item-row { display: flex; align-items: center; gap: 8px; }
 .item-open { display: flex; flex: 1; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
 .item-open small { font-size: .875rem; }

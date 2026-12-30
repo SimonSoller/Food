@@ -134,13 +134,13 @@ onBoth('cooking an own dish is fitted: several portions for lunch or as chosen, 
   assert.deepEqual(await cutOff(page), []);
   await fit.check();
   await radio('Abend').click();
-  await app.button('Eine Portion weniger').click();
-  await app.button('Eine Portion weniger').click();
+  await app.button('Für mich: eine Portion weniger').click();
+  await app.button('Für mich: eine Portion weniger').click();
   assert.equal(await radio('Mittag').count(), 0); // one portion: today's meal by the time
-  await app.button('Eine Portion mehr').click();
+  await app.button('Für mich: eine Portion mehr').click();
   const shown = await amounts();
-  await app.button('Gekocht, in den Vorrat').click();
-  await page.getByText('2 Portionen im Vorrat').waitFor();
+  await app.button('Aufheben für später').click();
+  await page.getByText('2 Portionen aufgehoben').waitFor();
   const [entry] = await app.db('getAll', 'prepared');
   assert.deepEqual(entry.items.map((entry) => `${entry.grams * 2} g`), shown);
 });

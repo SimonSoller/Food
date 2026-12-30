@@ -30,7 +30,7 @@ async function openCooking(app) {
 onBoth('the card opens the entry: correcting, weighing the pot, throwing away', { clock: NOON }, async (app) => {
   const { page } = app;
   await openCooking(app);
-  await app.button('Gekocht, in den Vorrat').click();
+  await app.button('Aufheben für später').click();
   await app.settle(); // back to the dish
   await app.tab('Heute');
   await card(app).getByRole('button', { name: /noch 3 Portionen/ }).click();

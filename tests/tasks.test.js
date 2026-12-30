@@ -170,6 +170,7 @@ test('flavours and brands belong to their product, in meals and in the check, wh
   for (const { prompt } of [mealTask({ text: 'Proteinshake Vanille Kirschkuchen' }), checkTask(meals)]) {
     assert.match(prompt, /Geschmack, Sorte und Marke gehören zum Produkt/);
     assert.match(prompt, /30 g Pulver/);
+    assert.match(prompt, /meint ein einzelnes Stück/);
   }
   assert.ok(checkTask(meals).schema.properties.checks.items.required.includes('name'));
 });

@@ -40,6 +40,7 @@ const INGREDIENTS = `Zutaten:
 const AMOUNTS = `Mengen:
 - Genannte Mengen und Zahlen genau übernehmen. Sichtbare Stücke zählen.
 - Fehlt eine Menge, nimm eine in Deutschland übliche, realistische Portion an. Anhalt: Brötchen 60 g, Scheibe Brot 45 g, Scheibe Käse oder Wurst 25 g, Butter je Brot 10 g, Ei 55 g, Banane 120 g, Apfel 150 g, Nudeln roh 100 g, Reis roh 70 g (gekocht 180 g), Glas 250 g, 1 EL Öl 10 g.
+- „Ein“ oder „eine“ bei kleinem Süßem oder Gebäck meint ein einzelnes Stück, nicht die Packung und keine Portion. Anhalt: Praline oder Dominostein 12 g, Keks 8 g, Riegel Schokolade 20 g, Minigebäck 25 g.
 - Bratfett, Öl im Dressing, Soßen und Aufstriche als eigene Zutaten mitzählen, auch wenn man sie nicht sieht.
 - Getränke sind eigene Zutaten, auch ohne Kalorien.
 - Pulverprodukt ohne Menge: eine Portion mit 30 g Pulver, Milch dazu nur, wenn genannt.`;

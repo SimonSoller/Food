@@ -4,6 +4,7 @@ import { dayKey, isoLocal } from '../days.js';
 import { dishFromMeal, dishLike } from '../dishes.js';
 import { dishPart } from '../nav.js';
 import { addItem, PORTIONS, removeItem, setItem, setPortion, sums } from '../nutrition.js';
+import { countText } from '../prepared.js';
 import { known, MAX_INPUT } from './add.js';
 import { dialog, h, openSheet, svg, toast } from './dom.js';
 import { canAsk, resetTime, statusOf, stopAsking } from './estimate.js';
@@ -11,6 +12,7 @@ import { itemRow } from './items.js';
 import { manualSheet } from './manual.js';
 import { whole } from './number.js';
 import { backBar, group, growing, row, segmented } from './parts.js';
+import { amountStepper } from './stepper.js';
 import { picturesOf } from './photos.js';
 import { reviewHint } from './review.js';
 
@@ -18,7 +20,38 @@ import { reviewHint } from './review.js';
 
 const MAX_NAME = 80;
 const CHANGED = 'Die Mahlzeit hat sich inzwischen geändert.';
-const PORTION_NAMES = { 0.5: '½', 1: '1', 1.5: '1½', 2: '2' };
+
+// Steps in eighths are stored once they pause, so that many taps are one change: one write, one „von dir angepasst“.
+const PORTION_WAIT_MS = 800;
+let stepped = null; // { app, id, portion, timer }
+
+function dropSteps() {
+  clearTimeout(stepped?.timer);
+  stepped = null;
+}
+
+function storeSteps() {
+  if (!stepped) return;
+  const { app, id, portion } = stepped;
+  dropSteps();
+  const meal = app.state.meals.find((entry) => entry.id === id);
+  if (meal && meal.portion !== portion) app.saveMeal(setPortion(meal, portion));
+}
+
+function stepTo(app, id, portion) {
+  if (stepped && stepped.id !== id) storeSteps();
+  dropSteps();
+  stepped = { app, id, portion, timer: setTimeout(storeSteps, PORTION_WAIT_MS) };
+  app.render();
+}
+
+// Anything else that is done, and leaving, stores them at once.
+for (const type of ['click', 'input', 'change']) {
+  document.addEventListener(type, (e) => { if (!e.target.closest?.('.portion')) storeSteps(); }, true);
+}
+window.addEventListener('pagehide', storeSteps);
+window.addEventListener('popstate', storeSteps);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') storeSteps(); });
 const STAR = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z';
 
 const two = (n) => String(n).padStart(2, '0');
@@ -216,8 +249,13 @@ function totals(app, meal) {
     origin && h('p', { class: 'muted', 'data-key': 'origin' }, origin),
     h('div', { class: 'portion', 'data-key': 'portion' },
       h('span', { 'aria-hidden': 'true' }, 'Portion'),
-      segmented('portion', 'Portion', PORTIONS.map((p) => [p, PORTION_NAMES[p]]), meal.portion,
-        (portion) => app.saveMeal(setPortion(now(app, meal.id), portion)))));
+      segmented('portion', 'Portion', PORTIONS.map((p) => [p, countText(p)]), meal.portion, (portion) => {
+        dropSteps();
+        const current = now(app, meal.id);
+        if (current.portion === portion) app.render();
+        else app.saveMeal(setPortion(current, portion));
+      }),
+      amountStepper({ value: meal.portion, change: (portion) => stepTo(app, meal.id, portion) })));
 }
 
 function ingredients(app, meal) {
@@ -254,21 +292,27 @@ function when(app, meal) {
   const at = new Date(meal.at);
   const day = dayKey(at);
   const time = `${two(at.getHours())}:${two(at.getMinutes())}`;
+  const today = dayKey(new Date());
+  // iOS says „change“ with every turn of the wheel: whatever cannot be is passed over, and the field shows what is
+  // stored once it is left.
   const move = (d, t) => {
     const next = new Date(`${d}T${t}`);
-    if (d && t && !Number.isNaN(next.getTime())) app.saveMeal({ ...now(app, meal.id), at: isoLocal(next) });
+    if (!d || !t || d > today || d < '2000' || Number.isNaN(next.getTime())) return;
+    app.saveMeal({ ...now(app, meal.id), at: isoLocal(next) });
   };
-  const field = (label, type, value, onchange) => h('label', { class: 'field-row date-row', 'data-key': label },
+  const field = (label, type, value, onchange, more = {}) => h('label', { class: 'field-row date-row', 'data-key': label },
     h('span', null, label),
-    h('input', { type, 'aria-label': label, value, onchange }));
+    h('input', { type, 'aria-label': label, value, onchange, onblur: () => setTimeout(() => app.render()), ...more }));
   return group('when', null, [
-    field('Tag', 'date', day, (e) => move(e.target.value, time)),
+    field('Tag', 'date', day, (e) => move(e.target.value, time), { max: today }),
     field('Uhrzeit', 'time', time, (e) => move(day, e.target.value)),
   ]);
 }
 
 /** @param {App} app @param {object} meal @param {string} up the name of the screen behind */
-export function renderMeal(app, meal, up) {
+export function renderMeal(app, stored, up) {
+  // What was stepped to is shown before it is stored.
+  const meal = stepped?.id === stored.id ? { ...stored, portion: stepped.portion } : stored;
   const askable = canAsk(app.state) && (meal.input.trim() || meal.photo) && meal.state !== 'waiting' && meal.items.length
     && !app.state.jobs[meal.id]?.redo;
   const star = h('button', {

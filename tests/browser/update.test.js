@@ -42,6 +42,7 @@ onBoth('offered on „Heute“ without a reload; after the tap the new version r
     await field(page).fill('Zauberbrei');
     await app.tab('Verlauf');
     await page.getByLabel('Anderen Tag nachtragen').fill('2027-01-03');
+    await app.button('Tag öffnen').click();
     await app.settle();
     await field(page).fill('Zauberkuchen');
     await app.tab('Heute');
@@ -66,6 +67,7 @@ onBoth('offered on „Heute“ without a reload; after the tap the new version r
     assert.equal(await page.evaluate(() => sessionStorage.getItem('food-drafts')), null);
     await app.tab('Verlauf');
     await page.getByLabel('Anderen Tag nachtragen').fill('2027-01-03');
+    await app.button('Tag öffnen').click();
     await app.settle();
     assert.equal(await field(page).inputValue(), 'Zauberkuchen');
     await installed(app);

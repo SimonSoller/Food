@@ -198,3 +198,11 @@ test('a waiting voice meal without text is kept like a photo without text, and n
     [['estimated', 'voice', null], ['waiting', 'voice', null]]);
   assert.doesNotMatch(JSON.stringify(written), /UklG/);
 });
+
+test('cooked food keeps the mark that others ate from the pot; without it none appears', () => {
+  const input = data();
+  assert.equal(readBackup(file()).data.prepared[0].shared, undefined);
+  input.prepared[0].shared = true;
+  assert.equal(readBackup(JSON.stringify(makeBackup(input, now))).data.prepared[0].shared, true);
+  assert.ok(errorsOf(file((b) => { b.prepared[0].shared = 'ja'; })));
+});

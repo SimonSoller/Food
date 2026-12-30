@@ -73,8 +73,9 @@ Rest:
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
   `weight` (the weight on „Heute“), `update` (the offer of a new version),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
-  (shrinking, file picker), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`, `chart` (values over days as SVG), `chips` (lists of words), `fit` (the portion of a
-  suggestion)
+  (shrinking, file picker), `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`,
+  `stepper` (how many portions), `chart` (values over days as SVG), `chips` (lists of words), `fit` (how much of a dish
+  is cooked and how that is said)
 
 Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
 Shared `ui/` modules never import views. Pure modules import only pure modules.
@@ -91,6 +92,8 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - Sharing and the file picker must run directly inside the tap: no `await` before them, or iOS ignores them.
 - Views return new nodes on every render and `patch()` morphs them into the page. Keep `data-key` stable, and keep state
   that must survive a render outside of closures.
+- iOS says `change` for a date field as soon as the picker opens and with every turn of the wheel: never navigate, save
+  what cannot be, or write the field there.
 - Scripted animations go through `animate()` in `ui/motion.js`, which respects reduced motion.
 - Every new file of the app goes into the precache list in `sw.js`.
 - **The origin is shared with the sister app** (`workout-tracker…`, `restEndsAt`, `restTotal`): the database is `food`,

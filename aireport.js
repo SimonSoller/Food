@@ -9,6 +9,7 @@ import {
   balance, comparison, DAYS, daytimeShares, dayTotals, energyShares, formulaOf, MINIMUM, PATTERN_DAYS, valuesOf,
   weekdayMeans, weightChange, weightMap, daysFrom, windowOf, WINDOW,
 } from './stats.js';
+import { portionsText } from './prepared.js';
 
 /** @typedef {import('./types.js').Meal} Meal */
 /** @typedef {import('./types.js').Profile} Profile */
@@ -210,7 +211,7 @@ function values(meal) {
   if (!meal.items.length) return ['ohne Werte'];
   const sum = sums(meal.items, meal.portion);
   return [
-    `${whole(sum.kcal)} kcal, ${whole(sum.protein)} g Eiweiß`,
+    `${whole(sum.kcal)} kcal, ${whole(sum.protein)} g Eiweiß${meal.portion === 1 ? '' : ` (${portionsText(meal.portion)})`}`,
     meal.items.map((item) => `${clean(item.name)} ${whole(item.grams * meal.portion)} g`).join(', '),
   ];
 }

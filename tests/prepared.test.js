@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cook, eat, giveBack, keep, portionOfGrams, portionsText, potNow, setLeft, statusOf, weighPot } from '../prepared.js';
+import { cook, countText, spokenPortions, eat, giveBack, keep, portionOfGrams, portionsText, potNow, setLeft, statusOf, weighPot } from '../prepared.js';
 
 const items = [{ name: 'Testeintopf', grams: 300, kcal100: 100, protein100: 8, carbs100: 5, fat100: 2, from: 'table' }];
 const dish = { id: 'd1', name: 'Eintopf', items };
@@ -96,4 +96,27 @@ test('a pot weighed later counts what is left', () => {
 test('portions in words', () => {
   assert.deepEqual([0.5, 1, 1.5, 2, 0.7, 2.333].map(portionsText),
     ['½ Portion', '1 Portion', '1½ Portionen', '2 Portionen', '0,7 Portionen', '2,3 Portionen']);
+});
+
+test('an entry says that others ate from the pot only where they did', () => {
+  assert.equal('shared' in cooked(), false);
+  assert.equal(cooked({ shared: true }).shared, true);
+});
+
+test('eighths are written as fractions, anything else as a decimal', () => {
+  assert.deepEqual([0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.25, 2.375, 3].map(countText),
+    ['⅛', '¼', '⅜', '½', '⅝', '¾', '⅞', '1', '1¼', '2⅜', '3']);
+  assert.deepEqual([0.7, 1.13, 0.333].map(countText), ['0,7', '1,1', '0,3']);
+  assert.deepEqual([0.125, 0.75, 1, 1.125, 0.7].map(portionsText),
+    ['⅛ Portion', '¾ Portion', '1 Portion', '1⅛ Portionen', '0,7 Portionen']);
+  assert.deepEqual([0.125, 1.375, 2].map(spokenPortions),
+    ['ein Achtel Portion', '1 und drei Achtel Portionen', '2 Portionen']);
+});
+
+test('eating an eighth eight times uses one portion up exactly', () => {
+  let prepared = cooked({ portions: 1 });
+  for (let i = 0; i < 7; i += 1) prepared = eat(prepared, 0.125, day(6)).prepared;
+  assert.equal(prepared.left, 0.125);
+  assert.equal(eat(prepared, 0.125, day(6)).prepared.left, 0);
+  assert.equal(eat(cooked(), 0.125, day(6)).prepared.left, 2.875);
 });

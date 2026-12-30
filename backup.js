@@ -188,6 +188,7 @@ const preparedDish = record({
   items,
   potGrams: nullable(0, MAX_GRAMS),
   askedAt: optional(day),
+  shared: mark,
 });
 
 const words = (value, path, fail) => list(text(MAX_NAME), MAX_LIST)(value, path, fail).filter((word) => word.trim());

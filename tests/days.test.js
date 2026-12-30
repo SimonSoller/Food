@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addDays, dayKey, dayList, favorites, isoLocal, mealsOf, newId, repeat, repeatables, weekAverages,
+  addDays, dayKey, dayList, emptyDay, favorites, isoLocal, mealsOf, newId, repeat, repeatables, weekAverages,
 } from '../days.js';
 
 process.env.TZ = 'Europe/Berlin';
@@ -123,4 +123,13 @@ test('repeating copies the meal with a new id and time, but not as favorite', ()
   assert.deepEqual(again.items, original.items);
   assert.notEqual(again.items[0], original.items[0]);
   assert.deepEqual(original, before);
+});
+
+test('the day offered for adding: the newest empty one before today, else yesterday', () => {
+  const now = new Date(2027, 0, 10, 12);
+  const on = (...days) => days.map((day) => ({ at: `2027-01-${day}T12:00:00+01:00` }));
+  assert.equal(emptyDay([], now), '2027-01-09');
+  assert.equal(emptyDay(on('10', '09', '08'), now), '2027-01-07');
+  assert.equal(emptyDay(on('09', '07'), now), '2027-01-08');
+  assert.equal(emptyDay(on('09', '08', '07', '06', '05', '04', '03'), now), '2027-01-09');
 });

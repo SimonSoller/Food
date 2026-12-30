@@ -1,5 +1,5 @@
 // The „Verlauf“ tab: the averages of the weeks, the days, and one day with its meals.
-import { dayKey, dayList, mealsOf, weekAverages } from '../days.js';
+import { dayKey, dayList, emptyDay, mealsOf, weekAverages } from '../days.js';
 import { composer } from './add.js';
 import { h } from './dom.js';
 import { whole } from './number.js';
@@ -30,17 +30,48 @@ function weeks(list, now) {
   ];
 }
 
-// For a day on which nothing was entered at all.
-const otherDay = (app, now) => group('other', null, h('label', { class: 'field-row date-row' },
-  h('span', null, 'Anderen Tag nachtragen'),
-  h('input', {
-    type: 'date', 'aria-label': 'Anderen Tag nachtragen', max: dayKey(now), value: '',
-    onchange: (e) => {
-      const day = e.target.value;
-      e.target.value = '';
-      if (day && day <= dayKey(now)) app.nav.open({ detail: day });
+// The day in the field once it was touched, kept over renders until it is opened; null: the suggestion.
+let picked = null;
+
+/**
+ * For a day on which nothing was entered at all. iOS puts today into a date field and says „change“ as soon as the
+ * picker opens, and again with every turn of the wheel: nothing happens before „Tag öffnen“.
+ */
+function otherDay(app, now) {
+  const today = dayKey(now);
+  const value = picked ?? emptyDay(app.state.meals, now);
+  const wrong = (day) => !day || day > today;
+  const open = h('button', {
+    type: 'button', class: 'nav-row action', 'data-key': 'open', disabled: wrong(value),
+    onclick: () => {
+      const day = picked ?? value;
+      if (wrong(day)) return;
+      picked = null;
+      app.nav.open({ detail: day });
     },
-  })));
+  }, 'Tag öffnen');
+  const remember = (e) => {
+    picked = e.target.value;
+    e.target.closest('.rows').querySelector('button').disabled = wrong(picked);
+  };
+  return group('other', null, [
+    h('label', { class: 'field-row date-row', 'data-key': 'day' },
+      h('span', null, 'Anderen Tag nachtragen'),
+      h('input', {
+        type: 'date', 'aria-label': 'Anderen Tag nachtragen', max: today, value,
+        // The picker is open: a render must not move the value under it.
+        onfocus: (e) => { picked ??= e.target.value; },
+        oninput: remember,
+        onchange: remember,
+        onblur: () => {
+          if (picked !== '') return;
+          picked = null;
+          setTimeout(() => app.render());
+        },
+      })),
+    open,
+  ]);
+}
 
 /** @param {App} app */
 export function renderHistory(app) {

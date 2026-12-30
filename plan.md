@@ -50,7 +50,7 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 
 ## 4. Eintragen und Rechnen
 - **Sofort sichtbar:** Die Mahlzeit steht gleich in der Liste („wird geschätzt …“). Bei Text kommt der Wert nach etwa 2 s. Fotos sind noch nicht gemessen.
-- **Danach antippen:** Zutaten und Gramm ändern, Portion ½ / 1 / 1½ / 2. Unsichere Annahmen stehen dabei („2 Brötchen, 40 g Käse angenommen“).
+- **Danach antippen:** Zutaten und Gramm ändern, Portion ½ / 1 / 1½ / 2 oder in Schritten von ⅛ (⅛ bis 4). Unsichere Annahmen stehen dabei („2 Brötchen, 40 g Käse angenommen“).
 - **Ohne Netz oder bei Überlastung** bleibt die Mahlzeit stehen und wird später geschätzt. Von Hand eintragen geht immer.
 - **Ganz ohne KI:** Favoriten, „nochmal wie …“, Vorgekochtes und genaue Mengen, deren Lebensmittel alle in der Tabelle stehen.
 - **Sprache:** Knopf „Sprechen“ neben „Foto“, auch beim Kühlschrank. Antippen, reden, „Fertig“; nach 60 s hört die Aufnahme von selbst auf. Die App wandelt sie in WAV um (16 kHz, mono), weil Google dieses Format sicher annimmt. Mit der Schätzung kommt zurück, was verstanden wurde. Das steht danach als Text in der Mahlzeit, und die Aufnahme wird sofort gelöscht.
@@ -58,6 +58,8 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 - **Fotos:** über die Kamera-Auswahl des Telefons, ohne Dauererlaubnis. Vor dem Senden auf etwa 1.024 px verkleinert und neu gespeichert, damit Ort und andere Angaben nicht mitgehen. Keine Personen fotografieren.
 - **Barcode:** später. Bis dahin fotografierst du die Nährwerttabelle der Packung.
 - **Text korrigieren:** „Verstanden: …“ oder „Eingegeben: …“ lässt sich in der Mahlzeit ändern. Die App schätzt dann neu (eine Anfrage) oder nimmt eine frühere Angabe mit demselben Text. Die alten Werte bleiben, bis die neuen da sind.
+- **Kleines Süßes und Gebäck:** „ein“ meint ein Stück, nicht die Packung. Die Anleitung nennt dafür Richtwerte. In einem Versuch mit 8 erfundenen Beispielen kamen stimmige Gewichte heraus.
+- **Googeln lassen geht nicht:** Die Google-Suche gibt es bei unseren Modellen nur in der bezahlten Stufe, und Suchergebnisse dürfen nicht ausgewertet werden (nachgelesen am 30.12.2026).
 - **Marke, Sorte und Geschmack** gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist. „Mit …“ ist eine eigene Zutat. Das gilt auch für die Nachprüfung. Noch nicht gemessen.
 
 ### Die KI rechnet nicht
@@ -108,7 +110,9 @@ Unter „Mehr“, beim Tagesziel, wählst du eins von drei nebeneinander. Standa
 
 - Wie groß, richtet sich nach den kcal, die für diese Mahlzeit vorgesehen sind (unten). „Mein Ziel“ begrenzt nur die Richtung: Bei „Abnehmen“ und viel vorgesehen bleibt es bei der normalen Portion, bei „Zunehmen“ und wenig vorgesehen auch.
 - Gilt nur für Vorschläge und für die Mengen bei „Koche ich“ und „Vorkochen“ (je Portion, mal Anzahl). Was du als gegessen einträgst, wird nie angepasst. Von Hand kannst du jede Portion frei ändern.
-- Die Richtung ist deine Vorgabe. Die Grenzen ¾ und 1¼ sind unsere Empfehlung.
+- Die Richtung ist deine Vorgabe. Die Grenzen ¾ und 1¼ waren unsere Empfehlung; du hast sie bestätigt.
+- **Beim Vorschlag steht, wie groß deine Portion ist:** „Deine Portion für mittags“, darunter etwa „Vorschlag: 1¼ Portionen (750 statt 600 kcal)“, auf Achtel gerundet.
+- **Für mehrere kochen:** zwei Zähler, „Für mich“ und „Für andere“, beim Vorschlag wie beim Vorkochen. Nur deine Portionen sind angepasst, die der anderen sind normale: 1¼ für dich + 1 normale = 2¼. „Für andere“ beginnt immer bei 0. „Gegessen“ trägt nur eine von deinen ein, und aufgehoben werden nur deine: Was die anderen essen, musst du nicht eintippen.
 
 ### Tagesziel
 Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr, Größe, Gewicht, Alltag, Sporteinheiten pro Woche. Fehlt etwas, gibt es kein Ziel statt eines erfundenen. Eine Zahl von Hand gilt immer. Die Automatik lässt sich ausschalten. Die App bewertet nichts.
@@ -171,11 +175,19 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 
 ## 7. Vorkochen
 - „Koche ich“ zeigt ohne Schritte nur die Zutaten. Der Knopf „Schritte vorschlagen“ fragt das schnelle Modell (eine Anfrage).
-- „Vorkochen“ am Gericht: Portionen wählen (Standard 3), die Mengen rechnen sich hoch. Nach dem Kochen liegt es im Vorrat.
-- Auf „Heute“ ganz oben: „Chili, noch 2 Portionen“ mit „Gegessen“ (½ bis 2 Portionen).
+- „Vorkochen“ am Gericht: Portionen „Für mich“ (Standard 3) und „Für andere“ (Standard 0) wählen, die Mengen rechnen sich für den ganzen Topf hoch. „Aufheben für später“ merkt sich deine Portionen.
+- Auf „Heute“ ganz oben: „Chili, noch 2 Portionen“ mit „Gegessen“ (in Schritten von ⅛).
 - Am dritten Tag steht dort „heute aufessen“. Danach fragt die App „Noch da?“: aufgegessen, weggeworfen, noch da.
 - Kein Einfrieren.
-- Wer es genauer will: Topfinhalt und eigene Portion in Gramm wiegen. Dann rechnet die App mit dem Anteil.
+- Wer es genauer will: Topfinhalt und eigene Portion in Gramm wiegen. Dann rechnet die App mit dem Anteil. Kochst du auch für andere, wiegst du nur deinen Teil.
+
+### Teilen (Version 6, noch nicht gebaut)
+- Für jemanden, der die App auch benutzt. **Kein Abgleich:** Beide Handys behalten ihre eigenen Daten, es gibt keinen Server und kein Konto.
+- **Wo:** direkt nach dem Vorkochen (die Portionen „Für andere“) und in jeder eingetragenen Mahlzeit, auch wenn sie aus einem Foto geschätzt ist.
+- **Wie:** „Teilen“ öffnet das Teilen-Menü mit einer lesbaren Nachricht. Die andere Person kopiert sie und fügt sie dort ein, wo sie sonst eintippt, was sie gegessen hat. Die App erkennt sie, zeigt, was ankommt, und fragt nichts bei der KI nach. Die Portion ist wählbar, in Schritten von ⅛.
+- **Was mitgeht:** Name, Zutaten mit Gramm und Werten, Portionen, beim Vorgekochten der Tag des Kochens. **Nie:** Foto, eingegebener oder gesprochener Text, Gewicht, Ziel, Profil, andere Mahlzeiten.
+- Eingefügtes ist fremder Text: Die App nimmt nur bekannte Felder und prüft jede Zahl, wie bei einer Sicherung. Was die andere Person nicht isst, zeigt sie als Hinweis.
+- Kein Link zum Antippen: Auf dem iPhone öffnet er sich in Safari, und dort liegen andere Daten als in der App vom Startbildschirm.
 - Eigene Suche „zum Vorkochen“ zeigt nur Gerichte, die sich gut aufwärmen lassen.
 
 ## 8. Gemini: welche Aufgabe, welches Modell, wann

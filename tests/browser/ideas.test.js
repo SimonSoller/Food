@@ -133,10 +133,11 @@ onBoth('cooking ahead shows only what reheats, and goes to the stock with the fi
     const one = await page.locator('.recipe strong').allTextContents();
     await app.button('Koche ich').click();
     await app.settle();
-    await app.button('Gekocht, in den Vorrat').click();
-    await page.getByText('3 Portionen im Vorrat').waitFor();
+    await app.button('Aufheben für später').click();
+    await page.getByText('3 Portionen aufgehoben').waitFor();
     const [entry] = await app.db('getAll', 'prepared');
-    assert.deepEqual(entry.items.map((item) => `${item.grams} g`.replace('.', ',')), one);
+    // Cooking ahead starts with three portions of one's own: the page shows all of them, the stock keeps one each.
+    assert.ok(entry.items.every((item, i) => Math.abs(3 * item.grams - parseFloat(one[i].replace(',', '.'))) <= 2.5));
   });
 
 onBoth('a suggestion is eaten with the amounts it shows', { clock: at('12:00') }, async (app) => {

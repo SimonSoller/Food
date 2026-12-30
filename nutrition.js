@@ -1,7 +1,10 @@
 // What a meal contains. The AI only names ingredients; every sum is computed here (plan.md, chapter 4).
 import { normalize } from './foods.js';
 
+/** The quick choices of a portion; by steps it goes in eighths up to `MAX_PORTION`. */
 export const PORTIONS = [0.5, 1, 1.5, 2];
+export const MAX_PORTION = 4;
+const PARTS = 8;
 
 const MAX_KCAL100 = 900;
 const MAX_MACRO100 = 100;
@@ -107,6 +110,16 @@ export function setItem(meal, index, change) {
 
 export function setPortion(meal, portion) {
   return changed(meal, { portion });
+}
+
+/**
+ * The next eighth below (`direction` -1) or above (1) a portion, within ⅛ and `max`. A value or a `max` that is no
+ * eighth can be left and, as `max`, reached.
+ */
+export function stepPortion(value, direction, max = MAX_PORTION) {
+  const parts = value * PARTS;
+  const next = (direction > 0 ? Math.floor(parts + 1e-6) + 1 : Math.ceil(parts - 1e-6) - 1) / PARTS;
+  return direction > 0 ? Math.max(value, Math.min(max, next)) : Math.max(Math.min(1 / PARTS, max), next);
 }
 
 export function addItem(meal, item) {

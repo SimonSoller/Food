@@ -168,7 +168,25 @@ export function adaptPortion(items, { target, direction, foods }) {
   };
 }
 
+/** How many normal portions a fitted one is, to the nearest eighth: 1 where kcal are unknown. */
+export function portionFactor(items, fittedItems) {
+  const base = sums(items).kcal;
+  return base > 0 ? Math.round(sums(fittedItems).kcal / base * 8) / 8 : 1;
+}
+
 /** The ingredients for `count` portions. */
 export function scaleItems(items, count) {
   return items.map((item) => ({ ...item, grams: count === 1 ? item.grams : roundGrams(item.grams * count) || item.grams }));
+}
+
+/**
+ * The pot: `mine` of one's own fitted portion and `others` normal ones of the dish. `items` and `normal` are the same
+ * ingredients in the same order; only the sum is rounded.
+ */
+export function mixPortions(items, normal, mine, others) {
+  if (!others) return scaleItems(items, mine);
+  return items.map((item, i) => {
+    const sum = mine * item.grams + others * normal[i].grams;
+    return { ...item, grams: roundGrams(sum) || sum };
+  });
 }

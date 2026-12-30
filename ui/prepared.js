@@ -2,7 +2,7 @@
 import { sums } from '../nutrition.js';
 import { portionOfGrams, portionsText, potNow, setLeft, weighPot } from '../prepared.js';
 import { h } from './dom.js';
-import { parseNumber, plain, whole } from './number.js';
+import { parseNumber, whole } from './number.js';
 import { amounts, backBar, dayName, fieldRow, group, row } from './parts.js';
 import { clearStock, eatFromStock, leftText, stockActions } from './stock.js';
 
@@ -26,14 +26,16 @@ function leaveIfGone(app, id) {
 function pot(app, entry) {
   const { id } = entry;
   const held = potNow(entry);
+  const mine = entry.shared && h('p', { class: 'muted share', 'data-key': 'mine' }, 'Wiege nur deinen Teil.');
   if (held === null && !weighing.has(id)) {
-    return [row('Topf wiegen', () => { weighing.add(id); app.render(); }, { action: true, key: 'weigh' })];
+    return [row('Topf wiegen', () => { weighing.add(id); app.render(); }, { action: true, key: 'weigh' }), mine];
   }
   const grams = parseNumber(portions.get(id) ?? '');
   const share = grams > 0 ? portionOfGrams(entry, grams) : null;
   const fits = share !== null && share <= entry.left + 0.005;
   const eaten = Math.round(share * 100) / 100;
   return [
+    mine,
     fieldRow('Inhalt jetzt', 'g', {
       inputmode: 'numeric', value: held === null ? '' : String(Math.round(held)), placeholder: 'ohne Topf',
       oninput: (e) => {
@@ -49,7 +51,7 @@ function pot(app, entry) {
       oninput: (e) => { portions.set(id, e.target.value); app.render(); },
     }),
     share !== null && h('p', { class: 'muted share', 'data-key': 'share', role: 'status' }, fits
-      ? `≈ ${portionsText(Math.round(share * 10) / 10)}, ${whole(sums(entry.items, share).kcal)} kcal`
+      ? `≈ ${portionsText(share)}, ${whole(sums(entry.items, share).kcal)} kcal`
       : 'So viel ist nicht mehr im Topf.'),
     fits && eaten > 0 && row('Diese Portion gegessen', () => {
       portions.delete(id);
@@ -71,9 +73,10 @@ export function renderPrepared(app, entry, up) {
       h('p', { class: 'muted' }, `${amounts(sums(entry.items))} je Portion`),
       // What empties the stock leads back.
       stockActions(app, entry, () => leaveIfGone(app, id))),
-    group('amount', 'Vorrat', [
+    group('amount', 'Aufgehoben', [
       fieldRow('Portionen übrig', '\u00a0', {
-        inputmode: 'decimal', value: plain(entry.left),
+        inputmode: 'decimal', // Eighths have three places: none is rounded away.
+        value: String(Math.round(entry.left * 1000) / 1000).replace('.', ','),
         oninput: (e) => {
           const left = parseNumber(e.target.value);
           if (left > 0 && left <= MAX_LEFT) app.savePrepared(setLeft(now(app, id), left));

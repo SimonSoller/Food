@@ -1,9 +1,10 @@
 // What was cooked ahead: the cards on top of „Heute“, and eating from it, throwing it away and taking that back.
 import { preparedPart } from '../nav.js';
-import { PORTIONS } from '../nutrition.js';
+import { MAX_PORTION, PORTIONS } from '../nutrition.js';
 import { eat, giveBack, keep, portionsText, statusOf } from '../prepared.js';
 import { h, openSheet, toast } from './dom.js';
 import { chevron, dayName } from './parts.js';
+import { amountStepper } from './stepper.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -20,7 +21,7 @@ export function eatFromStock(app, id, wanted) {
   const { prepared, meal } = eat(before, wanted, new Date());
   app.saveMeal(meal);
   app.savePrepared(prepared);
-  toast(`${portionsText(Math.round(meal.portion * 10) / 10)} eingetragen`, {
+  toast(`${portionsText(meal.portion)} eingetragen`, {
     label: 'Rückgängig',
     run: () => {
       app.removeMeal(meal.id);
@@ -37,15 +38,26 @@ export function clearStock(app, id, message) {
   toast(message, { label: 'Rückgängig', run: () => app.savePrepared(before) });
 }
 
-function chooseAmount(app, entry, done) {
-  openSheet(entry.name, (sheet) => [
-    h('div', { class: 'rows', 'data-key': 'amounts' }, PORTIONS.filter((portion) => portion <= entry.left).map((portion) => h('button', {
-      type: 'button', class: 'nav-row action', 'data-key': String(portion),
-      onclick: () => { sheet.close(); eatFromStock(app, entry.id, portion); done(); },
-    }, `${portionsText(portion)} gegessen`))),
-    h('div', { class: 'dialog-actions', 'data-key': 'actions' },
-      h('button', { type: 'button', class: 'btn cancel', onclick: sheet.close }, 'Abbrechen')),
-  ]);
+// The quick choices, or any eighth; never more than is left.
+function chooseAmount(app, id, done) {
+  const { name, left } = find(app, id);
+  let amount = Math.min(1, left);
+  openSheet(name, (sheet) => {
+    const most = Math.min(MAX_PORTION, find(app, id)?.left ?? left);
+    amount = Math.min(amount, most);
+    const take = (portion) => { sheet.close(); eatFromStock(app, id, portion); done(); };
+    return [
+      h('div', { class: 'rows', 'data-key': 'amounts' }, PORTIONS.filter((portion) => portion <= most).map((portion) => h('button', {
+        type: 'button', class: 'nav-row action', 'data-key': String(portion), onclick: () => take(portion),
+      }, `${portionsText(portion)} gegessen`))),
+      h('div', { class: 'portion', 'data-key': 'exact' },
+        amountStepper({ value: amount, max: most, change: (next) => { amount = next; sheet.redraw(); } }),
+        h('button', { type: 'button', class: 'btn primary', onclick: () => take(amount) },
+          `${portionsText(amount)} eintragen`)),
+      h('div', { class: 'dialog-actions', 'data-key': 'actions' },
+        h('button', { type: 'button', class: 'btn cancel', onclick: sheet.close }, 'Abbrechen')),
+    ];
+  });
 }
 
 /** „noch 2 Portionen“, on the third day with „heute aufessen“. */
@@ -65,7 +77,7 @@ export function stockActions(app, entry, done = () => {}) {
     return h('div', { class: 'ask', 'data-key': 'ask' },
       h('p', null, 'Noch da?'),
       h('div', { class: 'stock-actions' },
-        button('Aufgegessen', () => clear('Aus dem Vorrat. Nichts eingetragen.')),
+        button('Aufgegessen', () => clear('Nicht mehr aufgehoben. Nichts eingetragen.')),
         button('Weggeworfen', () => clear('Weggeworfen')),
         button('Noch da', () => app.savePrepared(keep(find(app, id), new Date())))));
   }
@@ -76,7 +88,7 @@ export function stockActions(app, entry, done = () => {}) {
       eatFromStock(app, id, 1);
       done();
     }, 'primary'),
-    entry.left >= PORTIONS[0] && button('Menge', () => chooseAmount(app, find(app, id), done), '',
+    button('Menge', () => chooseAmount(app, id, done), '',
       { 'aria-label': 'Andere Menge', 'aria-haspopup': 'dialog' }));
 }
 

@@ -43,7 +43,7 @@ onBoth('no screen of cooking ahead cuts a text at 320 px, dark and light', async
     await go(page.locator('.meal-row').filter({ hasText: LONG }));
     await fine(`${look} dish`);
     await go(app.button('Koche ich'));
-    while (await app.button('Eine Portion mehr').isEnabled()) await app.button('Eine Portion mehr').click();
+    while (await app.button('Für mich: eine Portion mehr').isEnabled()) await app.button('Für mich: eine Portion mehr').click();
     await fine(`${look} cooking`);
     await go(app.tabButton('Mehr'));
     await app.heading('Mehr').waitFor();

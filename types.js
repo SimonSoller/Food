@@ -41,8 +41,8 @@
  *   `items` for one portion; `minutes` 0: unknown. */
 
 /** @typedef {{ id: string, dishId: string, name: string, cookedAt: string, portions: number, left: number,
- *   items: Item[], potGrams: number | null, askedAt?: string }} Prepared
- *   `items` for one portion; `potGrams` is what all `portions` weigh. */
+ *   items: Item[], potGrams: number | null, askedAt?: string, shared?: true }} Prepared
+ *   `items` for one portion; `potGrams` is what all `portions` weigh; `shared`: the pot held food for others too. */
 
 /** @typedef {{ name: string, aliases: string[], group: 'protein' | 'veg' | 'side', kcal100: number,
  *   protein100: number, carbs100: number, fat100: number }} Food */

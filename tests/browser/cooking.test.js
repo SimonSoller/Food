@@ -33,11 +33,11 @@ onBoth('cook for three days and eat each portion with one tap', { clock: NOON },
   const { page } = app;
   await openCooking(app);
   await page.getByText('375 g').waitFor(); // 3 × 125 g
-  await app.button('Eine Portion mehr').click();
+  await app.button('Für mich: eine Portion mehr').click();
   await page.getByText('500 g').waitFor();
-  await app.button('Eine Portion weniger').click();
-  await app.button('Gekocht, in den Vorrat').click();
-  await page.getByText('3 Portionen im Vorrat').waitFor();
+  await app.button('Für mich: eine Portion weniger').click();
+  await app.button('Aufheben für später').click();
+  await page.getByText('3 Portionen aufgehoben').waitFor();
   assert.equal(await uses(app), 1);
   await app.tab('Heute');
   await card(app).getByText('noch 3 Portionen').waitFor();
@@ -76,7 +76,7 @@ onBoth('cook for three days and eat each portion with one tap', { clock: NOON },
 onBoth('other amounts, „Aufgegessen“ without an entry, and throwing away with undo', { clock: NOON }, async (app) => {
   const { page } = app;
   await openCooking(app);
-  await app.button('Gekocht, in den Vorrat').click();
+  await app.button('Aufheben für später').click();
   await app.settle(); // back to the dish
   await app.tab('Heute');
   await card(app).getByRole('button', { name: 'Andere Menge' }).click();
@@ -98,7 +98,7 @@ onBoth('other amounts, „Aufgegessen“ without an entry, and throwing away wit
 
   await page.clock.fastForward(3 * 24 * 3_600_000);
   await card(app).getByRole('button', { name: 'Aufgegessen' }).click();
-  await page.getByText('Aus dem Vorrat. Nichts eingetragen.').waitFor();
+  await page.getByText('Nicht mehr aufgehoben. Nichts eingetragen.').waitFor();
   await card(app).waitFor({ state: 'detached' });
   assert.equal((await meals(app)).length, 1);
   await app.button('Rückgängig').click();

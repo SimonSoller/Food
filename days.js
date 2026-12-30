@@ -43,6 +43,20 @@ export function mealsOf(meals, key) {
   return meals.filter((meal) => dayKey(meal.at) === key).sort(byTime);
 }
 
+// How far back a day without any meal is looked for.
+const EMPTY_DAY_REACH = 7;
+
+/** The day somebody most likely forgot: the newest before today with nothing entered, else yesterday. */
+export function emptyDay(meals, now) {
+  const today = dayKey(now);
+  const used = new Set(meals.map((meal) => dayKey(meal.at)));
+  for (let back = 1; back <= EMPTY_DAY_REACH; back += 1) {
+    const day = addDays(today, -back);
+    if (!used.has(day)) return day;
+  }
+  return addDays(today, -1);
+}
+
 function byDay(meals) {
   const days = new Map();
   for (const meal of [...meals].sort(byTime)) {
