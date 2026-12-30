@@ -17,6 +17,7 @@ import {
   dropBackground, forgetGone, mealChanged, reconsider, resumeBackground, startBackground,
 } from './ui/jobs.js';
 import { renderDish, renderDishes } from './ui/dishes.js';
+import { renderBody } from './ui/body.js';
 import { renderMeal } from './ui/meal.js';
 import { enterScreen } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
@@ -212,6 +213,7 @@ function screenOf(view) {
   if (what.dish) return renderDish(app, dishOf(what.dish), up);
   if (what.cook) return renderCook(app, dishOf(what.cook), up, what.mode);
   if (what.suggestion) return renderSuggestion(app, dishOf(what.suggestion), what.mode, up);
+  if (what.page === 'body') return renderBody(app, up);
   if (what.page) return renderProfile(app, what.page, up);
   return renderPrepared(app, preparedOf(what.prepared), up);
 }

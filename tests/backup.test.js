@@ -16,7 +16,8 @@ const data = () => ({
   dishes: [{ id: 'd1', name: 'Testtopf', minutes: 40, reheats: true, items: [item()], steps: ['Kochen.'], origin: 'idea', why: 'Passt.' }],
   prepared: [{ id: 'p1', dishId: 'd1', name: 'Testtopf', cookedAt: '2027-01-03', portions: 3, left: 1.5, items: [item()], potGrams: null, askedAt: '2027-01-04' }],
   profile: {
-    goal: { kcal: 2000, protein: 100, direction: 'lose' }, likes: ['würzig'], dislikes: ['Testpilze'], intolerances: [], pantry: ['Öl'],
+    goal: { kcal: 2000, protein: 100, direction: 'lose', auto: false },
+    body: { sex: 'x', born: 1953, height: 187, weight: 113.7, work: 'heavy', sport: 'some' }, likes: ['würzig'], dislikes: ['Testpilze'], intolerances: [], pantry: ['Öl'],
     dishes: { d1: { count: 4, last: '2027-01-02', rating: -1 } }, portions: { Testbrei: 30 },
     shares: { breakfast: 20, lunch: 40, dinner: 40 },
   },
@@ -173,7 +174,7 @@ test('a stored profile is completed and repaired', () => {
   assert.equal(profile.dishes.d1.rating, 0);
   assert.deepEqual(profile.portions, { a: 40 });
   assert.deepEqual(profile.shares, { breakfast: 25, lunch: 50, dinner: 40 });
-  assert.deepEqual(DEFAULT_PROFILE.goal, { kcal: null, protein: null, direction: 'keep' });
+  assert.deepEqual(DEFAULT_PROFILE.goal, { kcal: null, protein: null, direction: 'keep', auto: true });
 });
 
 test('writing never produces a file that cannot be read', () => {

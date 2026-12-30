@@ -48,6 +48,7 @@ Pure modules (no DOM, no storage; tested):
 - `dishes.js` own dishes, starter dishes, new ideas and their use; `prepared.js` what was cooked ahead
 - `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
   what somebody does not eat; `portions.js` how large a portion
+- `goal.js` the daily goal, calculated or typed by hand
 - `quota.js` requests per day; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
 - `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
@@ -64,7 +65,7 @@ Rest:
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
 - `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`,
-  `suggestion` (a suggested dish), `profile` (food profile, pantry, first visit)
+  `suggestion` (a suggested dish), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
@@ -94,6 +95,8 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - The user's key for Google goes only into the `x-goog-api-key` header: never into a file, an address, an error text or
   the console. Never send the header `Api-Revision`. Never use a paid model. Every request counts against a free quota:
   keep the limits of plan.md, chapter 8, also when measuring.
+- Read the daily goal only through `goalOf()` in `goal.js`, never from the profile. What it is calculated from
+  (`profile.body`) goes into no request.
 - The AI never adds up: the app computes every sum from the ingredients.
 - A dish from the AI is checked with `excluded()` before it is stored or shown (`newIdeas`), and suggestions are checked
   again on every render, so that a changed intolerance counts at once.

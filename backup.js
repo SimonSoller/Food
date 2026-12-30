@@ -1,6 +1,7 @@
 // The backup file (plan.md, chapter 9) and the profile. Everything read is checked and rebuilt from the known fields,
 // so that nothing else (a key, photos, jobs) gets in or out.
 import { dayKey, isoLocal } from './days.js';
+import { BODY_LIMITS, SEX, SPORT, WORK } from './goal.js';
 
 const APP = 'food';
 const VERSION = 1;
@@ -21,7 +22,8 @@ const MAX_COUNT = 1_000_000;
 const ISO = /^(\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/;
 
 export const DEFAULT_PROFILE = {
-  goal: { kcal: null, protein: null, direction: 'keep' },
+  goal: { kcal: null, protein: null, direction: 'keep', auto: true },
+  body: { sex: null, born: null, height: null, weight: null, work: null, sport: null },
   likes: [], dislikes: [], intolerances: [], pantry: [],
   dishes: {}, portions: {},
   shares: { breakfast: 25, lunch: 35, dinner: 40 },
@@ -59,6 +61,12 @@ const nullable = (min, max) => (value, path, fail) => {
 const boolean = (value, path, fail) => (typeof value === 'boolean' ? value : bad(fail, path, false));
 
 const oneOf = (values, fallback = values[0]) => (value, path, fail) => (values.includes(value) ? value : bad(fail, path, fallback));
+
+// One of these, or null for not said.
+const choice = (values) => (value, path, fail) => {
+  if (value === null || value === undefined) return null;
+  return values.includes(value) ? value : bad(fail, path, null);
+};
 
 const isDay = (value) => /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value))
   && new Date(value).toISOString().startsWith(value);
@@ -180,6 +188,15 @@ const goalFields = record({
   kcal: nullable(0, MAX_GOAL),
   protein: nullable(0, MAX_GOAL),
   direction: optional(oneOf(['lose', 'keep', 'gain'], 'keep'), () => 'keep'),
+  auto: optional(oneOf([true, false]), () => true),
+});
+const bodyFields = record({
+  sex: choice(Object.keys(SEX)),
+  born: nullable(...BODY_LIMITS.born),
+  height: nullable(...BODY_LIMITS.height),
+  weight: nullable(...BODY_LIMITS.weight),
+  work: choice(Object.keys(WORK)),
+  sport: choice(Object.keys(SPORT)),
 });
 const shareFields = record({ breakfast: share('breakfast'), lunch: share('lunch'), dinner: share('dinner') });
 const dishUse = record({
@@ -191,6 +208,7 @@ const dishUse = record({
 const emptyList = () => [];
 const profileRecord = record({
   goal: optional(goalFields, () => ({ ...DEFAULT_PROFILE.goal })),
+  body: optional(bodyFields, () => ({ ...DEFAULT_PROFILE.body })),
   likes: optional(words, emptyList),
   dislikes: optional(words, emptyList),
   intolerances: optional(words, emptyList),

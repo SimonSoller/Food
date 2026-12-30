@@ -18,7 +18,7 @@ export const sameView = (a, b) => a.tab === b.tab && a.detail === b.detail;
 // A detail is a path: what was opened from a detail is appended to it, and one level up drops the last part.
 // '2027-01-05' is a day, 'dishes' the list of dishes, 'd:<id>' a dish, 's:<slot>:<id>' a dish as suggested for a
 // slot ('v:<slot>:<id>' for cooking ahead), 'cook' the cooking view of the dish before it, 'p:<id>' something cooked
-// ahead, 'profile' and 'pantry' the pages of the settings; anything else is the id of a meal.
+// ahead, 'profile', 'pantry' and 'body' the pages of the settings; anything else is the id of a meal.
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
 export const dishPart = (id) => `d:${encodeURIComponent(id)}`;
@@ -42,7 +42,7 @@ export function detailOf(detail) {
   const last = parts.at(-1);
   if (DAY.test(last)) return { day: last };
   if (last === 'dishes') return { dishes: true };
-  if (last === 'profile' || last === 'pantry') return { page: last };
+  if (last === 'profile' || last === 'pantry' || last === 'body') return { page: last };
   if (last === 'cook' && parts.at(-2)?.startsWith('d:')) return { cook: idOf(parts.at(-2)) };
   const dish = suggested(last === 'cook' ? parts.at(-2) ?? '' : last);
   if (dish) return { [last === 'cook' ? 'cook' : 'suggestion']: dish.id, mode: dish.mode };

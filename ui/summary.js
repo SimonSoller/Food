@@ -1,4 +1,5 @@
 // What was eaten on a day, of the goal if there is one.
+import { goalOf } from '../goal.js';
 import { sums } from '../nutrition.js';
 import { h } from './dom.js';
 import { whole } from './number.js';
@@ -7,7 +8,10 @@ import { whole } from './number.js';
 
 /** What was eaten, of the goal if there is one; meals without values are named, never counted as nothing. */
 export function eaten(app, meals) {
-  const { goal } = app.state.profile;
+  const goal = goalOf(app.state.profile, new Date());
+  // To where the goal can be entered.
+  const enter = () => (goal.steps && !goal.steps.underAge
+    ? app.nav.open({ tab: 'settings', detail: 'body' }) : app.nav.tab('settings'));
   const waiting = meals.filter((meal) => meal.state === 'waiting').length;
   const missing = meals.filter((meal) => meal.state !== 'waiting' && !meal.items.length).length;
   const total = { kcal: 0, protein: 0 };
@@ -33,6 +37,6 @@ export function eaten(app, meals) {
     line('protein', 'g', total.protein, goal.protein, ' Eiweiß'),
     rest && h('p', { class: 'muted rest', 'data-key': 'rest' }, rest),
     !goal.kcal && !goal.protein && h('button', {
-      type: 'button', class: 'btn quiet goal-link', 'data-key': 'goal', onclick: () => app.nav.tab('settings'),
+      type: 'button', class: 'btn quiet goal-link', 'data-key': 'goal', onclick: enter,
     }, 'Tagesziel festlegen'));
 }

@@ -1,6 +1,7 @@
 // „Koche ich“: the ingredients for as many portions as are cooked, and the steps, in a size to read from the stove.
 import { countUse, setUse } from '../dishes.js';
 import { isSpent, stepsKey } from '../estimate.js';
+import { goalOf } from '../goal.js';
 import { scaleItems, slotOf, SLOTS } from '../portions.js';
 import { cook, eat, portionsText } from '../prepared.js';
 import { h, toast } from './dom.js';
@@ -117,7 +118,7 @@ export function renderCook(app, dish, up, mode) {
     h('h1', { 'data-key': 'title' }, dish.name || 'Gericht'),
     dish.minutes > 0 && h('p', { class: 'muted input-line', 'data-key': 'minutes' }, `${dish.minutes} Minuten`),
     stepper(app, key, count, mode && !mode.prep ? 'Menge' : 'Vorkochen'),
-    count > 1 && app.state.profile.goal.kcal > 0 && h('div', { class: 'slot', 'data-key': 'slot' },
+    count > 1 && goalOf(app.state.profile, new Date()).kcal > 0 && h('div', { class: 'slot', 'data-key': 'slot' },
       segmented('cook-slot', 'Mahlzeit', SLOTS.map((name) => [name, SLOT_NAMES[name]]), slot, (name) => {
         slots.set(key, name);
         app.render();
