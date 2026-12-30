@@ -64,7 +64,7 @@ onBoth('a photo is sent small, upright and without metadata, with the typed hint
   assert.equal((await app.db('getAll', 'photos')).length, 1);
 });
 
-onBoth('without the AI a photo is kept and filled in by hand; old pictures go at the start', async (app) => {
+onBoth('without the AI a photo is kept and filled in by hand; old pictures stay at the start', async (app) => {
   const { page } = app;
   await enterPhoto(app);
   await page.getByText('Werte fehlen.', { exact: true }).waitFor();
@@ -73,6 +73,6 @@ onBoth('without the AI a photo is kept and filled in by hand; old pictures go at
   await app.db('putRecord', 'photos', { ...stored, at: Date.now() - 8 * 86_400_000 });
   await app.reload();
   await app.meal('Foto').getByText('Werte fehlen').waitFor();
-  assert.deepEqual(await app.db('getAll', 'photos'), []);
+  assert.equal((await app.db('getAll', 'photos')).length, 1);
   assert.equal(app.google.requests.length, 0);
 });

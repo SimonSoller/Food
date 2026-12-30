@@ -23,7 +23,7 @@ Wie das technisch abgesichert wird, steht in Kapitel 11.
 - Drei Dinge greifen ineinander: **Eintragen** (Foto, Text, Sprache), **Vorschläge** (aus Kühlschrank und Geschmack), **Vorkochen** (einmal kochen, 2 bis 3 Tage essen).
 - Wichtigstes Ziel: Sie fühlt sich schnell an. Du wartest nie auf ein großes Modell.
 - Alles kostenlos: kostenloses Kontingent von Google, dein eigener Schlüssel.
-- **Nicht dabei:** eigener Server, Konto, Weitergabe an andere, Einfrieren, Apple Health, Push-Erinnerungen, Einkaufsliste (später denkbar).
+- **Nicht dabei:** eigener Server, Konto, Weitergabe an andere, Einfrieren, Apple Health, Push-Erinnerungen, Einkaufsliste.
 
 ## 2. Ein Tag mit der App
 1. 7:30 Du öffnest die App. Das Ergebnis der Prüfung von gestern steht da: „Abendessen: 640 → 790 kcal, mehr Öl angenommen. Rückgängig“.
@@ -53,10 +53,10 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 - **Sofort sichtbar:** Die Mahlzeit steht gleich in der Liste („wird geschätzt …“). Bei Text kommt der Wert nach etwa 2 s. Fotos sind noch nicht gemessen.
 - **Danach antippen:** Zutaten und Gramm ändern, Portion ½ / 1 / 1½ / 2 oder in Schritten von ⅛ (⅛ bis 4). Unsichere Annahmen stehen dabei („2 Brötchen, 40 g Käse angenommen“).
 - **Ohne Netz oder bei Überlastung** bleibt die Mahlzeit stehen und wird später geschätzt. Von Hand eintragen geht immer.
-- **Ganz ohne KI:** Favoriten, „nochmal wie …“, Vorgekochtes und **einfache Einträge**: „2 Eier“, „250 g Magerquark, 2 Scheiben Mischbrot und eine Banane“. Das geht nur, wenn die App jeden Teil sicher versteht und ein Gewicht dafür kennt. Sonst fragt sie die KI.
+- **Ganz ohne KI:** Favoriten, „nochmal wie …“, Vorgekochtes und **einfache Einträge**: „2 Eier“, „250 g Magerquark, 2 Scheiben Mischbrot und eine Banane“. Auch „Magerquark 250 g“. Das geht nur, wenn die App jeden Teil sicher versteht und ein Gewicht dafür kennt. Sonst fragt sie die KI.
 - **Sprache:** Knopf „Sprechen“ neben „Foto“, auch beim Kühlschrank. Antippen, reden, „Fertig“, dann liegt die Aufnahme im Eingabefeld (beim Kühlschrank geht sie gleich ab); nach 60 s hört die Aufnahme von selbst auf. Die App wandelt sie in WAV um (16 kHz, mono), weil Google dieses Format sicher annimmt. Mit der Schätzung kommt zurück, was verstanden wurde. Das steht danach als Text in der Mahlzeit, und die Aufnahme wird sofort gelöscht.
 - Berichte nennen wiederholte Nachfragen nach dem Mikrofon und Ausfälle in Apps vom Startbildschirm. Klappt es am iPhone nicht, bleibt die Diktiertaste der Tastatur.
-- **Fotos:** über die Kamera-Auswahl des Telefons, ohne Dauererlaubnis. Vor dem Senden auf etwa 1.024 px verkleinert und neu gespeichert, damit Ort und andere Angaben nicht mitgehen. Keine Personen fotografieren.
+- **Fotos:** über die Kamera-Auswahl des Telefons, ohne Dauererlaubnis. Vor dem Senden auf etwa 1.024 px verkleinert und neu gespeichert, damit Ort und andere Angaben nicht mitgehen. Keine Personen fotografieren. Ein Tipp auf ein Foto, im Eingabefeld oder in der Mahlzeit, zeigt es bildschirmfüllend zum Hineinzoomen (zwei Finger, Doppeltipp).
 - **Packungen:** Mehrere Nährwerttabellen fotografieren und die Mengen dazu schreiben oder sagen („Skyr 200 g, Müsli 50 g“). Jedes Produkt wird eine Zutat, mit den Werten von der Packung. Mit der echten KI ausprobiert (30.12.2026, drei gezeichnete Packungen in einer Anfrage, ein Durchlauf): alle Werte und Mengen richtig, 8 s.
 - **Barcode:** später. Bis dahin fotografierst du die Nährwerttabelle der Packung, einmalig auch für „Meine Lebensmittel“.
 - **Text korrigieren:** „Verstanden: …“ oder „Eingegeben: …“ lässt sich in der Mahlzeit ändern. Die App schätzt dann neu (eine Anfrage) oder nimmt eine frühere Angabe mit demselben Text. Die alten Werte bleiben, bis die neuen da sind.
@@ -88,6 +88,13 @@ Welcher Wert pro 100 g gilt:
 
 **Häufige Produkte:** Kommt eine Zutat in drei verschiedenen Mahlzeiten vor, ohne dass die Tabelle oder „Meine Lebensmittel“ sie genau kennt, schlägt die App auf „Heute“ einmal vor, die Packung zu fotografieren. „Nicht mehr fragen“ gilt für diese Zutat für immer. „Nochmal“, Favoriten (`again`), Vorgekochtes und Geteiltes zählen nicht mit.
 
+**Packung merken:** Kamen Werte von einer fotografierten Packung, fragt die App in der Mahlzeit und auf „Heute“ einmal, ob sie das Produkt unter „Meine Lebensmittel“ aufnehmen soll. Hat der Text nur einen Teil des Namens genannt („Skyr“ statt „Nordtal Skyr“), ist dieser Kurzname als „Auch genannt“ angehakt und lässt sich abwählen. „Nein“ gilt für dieses Produkt für immer (`noPack`). Kennt die Tabelle den Namen („Reis, roh“, „Skyr“), braucht die Packung einen eigenen, sonst bekäme jeder Reis die Werte dieser einen; Antworten dazu gelten nur für diese Mahlzeit. Ein Kurzname, den die Tabelle kennt, ist nicht angehakt. Die Zutat bleibt `label`, die Mahlzeit gilt nicht als angepasst.
+
+**Wie immer?** Auf „Heute“ stehen unter dem Eingabefeld höchstens zwei Mahlzeiten, die um diese Zeit üblich sind; ein Tipp trägt sie ein, „✕“ blendet sie für heute aus (nur auf diesem Gerät). Ohne KI.
+- Üblich: in den letzten 28 Tagen an mindestens 4 Tagen und an einem Drittel der Tage mit Einträgen (aller oder der gleichen Art, Werktag oder Wochenende), höchstens 2 Stunden von der jetzigen Uhrzeit entfernt.
+- Dasselbe ist, was dieselben Zutaten hat; Mengen und Name dürfen abweichen. Eingetragen wird die neueste Menge.
+- Nicht nach einem anderen Eintrag in den letzten 90 Minuten (außer er ist selbst üblich), nicht, wenn es heute schon eingetragen ist, nicht für Vorgekochtes und Geteiltes.
+
 **Tabelle verbessern** (Export unter „Mehr“): eine Textliste, um die Tabelle zu ergänzen. Drin sind nur Zutaten, die sie nicht oder nur ungefähr kennt, mit Häufigkeit und üblicher Menge, berichtigte Gewichte und Werte mit vorher und nachher, und Zutaten, die die Nachprüfung geändert hat (ab 5 % bei Gramm oder kcal). Eigene Lebensmittel, Vorgekochtes und Geteiltes stehen nicht darin. Nie drin: Tage, Uhrzeiten, Mahlzeiten, eingegebener Text, Körpergewicht, Ziel, Profil. Jede Zeile lässt sich vor dem Verschicken herausnehmen. Was daraus in die Tabelle kommt, wird allgemein und zusammen mit anderem ergänzt, denn die Tabelle ist öffentlich. Markenprodukte bleiben in „Meine Lebensmittel“.
 
 **Nährwerttabelle:** eine Datei in der App mit rund 1.580 üblichen Lebensmitteln und Gerichten, mit Zweitnamen. Roh und gekocht sind getrennte Einträge (Reis, Nudeln, Fleisch). Je Eintrag (Datei `data/foods.json`): `name`, `aliases`, `group`, `kcal100`, `protein100`, `carbs100`, `fat100`, dazu `units`, zum Beispiel `{"Scheibe":45,"Portion":45}`.
@@ -108,7 +115,8 @@ Welcher Wert pro 100 g gilt:
 - **Immer sichtbar, woher die Werte kommen:** in der Liste neben der Uhrzeit und in der Mahlzeit. „schnell geschätzt“, „nachgeprüft“ oder „von dir angepasst“, sonst „von Hand“, „vorgekocht“, „geteilt“ oder „nach Tabelle“. In der Mahlzeit steht auch, ob noch geprüft wird. Wer nur den Namen ändert, hat keine Werte angepasst. Wiederholtes behält seine Herkunft und wird nicht noch einmal geprüft.
 - Kommen bei der Prüfung Zutaten dazu oder fallen welche weg, darf sie auch den Namen ändern, außer du hast ihn selbst vergeben.
 - Geprüfte Werte merkt sich die App fürs nächste Mal.
-- Fotos bleiben dafür verkleinert auf dem Gerät und werden nach der Prüfung gelöscht, spätestens nach 7 Tagen.
+- **Fotos bleiben für immer** verkleinert auf dem Gerät, solange es die Mahlzeit gibt. Mit zur Prüfung gehen sie nur in den ersten 7 Tagen. Aufnahmen bleiben nicht: Sie gehen, sobald die Antwort da ist, spätestens mit der Prüfung oder nach 7 Tagen.
+- **„Fotos“** (unter „Mehr“, bei der Sicherung) zeigt Anzahl und ungefähre Größe und löscht auf Wunsch die Fotos von Mahlzeiten, die älter als 3 Monate sind, oder alle. Die Mahlzeiten und ihre Werte bleiben. Was noch geschätzt oder geprüft wird, bleibt. Kühlschrankfotos werden nach dem Lesen gelöscht.
 
 ## 5. Kühlschrank und Vorschläge
 1. Ein oder mehrere Fotos, oder du sprichst bzw. tippst, was da ist.
@@ -149,12 +157,22 @@ Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr
 - Unter 18, in der Schwangerschaft und in der Stillzeit passt die Rechnung nicht. Unter 18 rechnet die App nicht, der Rest steht als Hinweis dabei.
 - Beispiel (erfunden): Frau, 40 Jahre, 170 cm, 65 kg, sitzt und geht etwas, kein Sport: Grundumsatz 1.350, Halten 2.250, Abnehmen 1.800, Zunehmen 2.450 kcal, Eiweiß 50 g.
 - **Gewicht:** Es steht immer auf „Heute“ und lässt sich dort ändern. Das berechnete Ziel passt sich mit jeder Änderung an. Die App merkt sich je Tag einen Wert.
-- Es ist ein Startwert und kann ein paar hundert kcal danebenliegen. Ob er stimmt, zeigen Einträge und Gewichtsverlauf nach ein paar Wochen, geprüft mit „Für KI teilen“.
+- Es ist ein Startwert und kann ein paar hundert kcal danebenliegen. Ob er stimmt, zeigen Einträge und Gewichtsverlauf nach ein paar Wochen (nächster Abschnitt).
+
+### Ziel nach deinen Einträgen
+- Weicht der geschätzte Bedarf (unten, „Bedarf zum Halten“) deutlich von dem ab, was gerade zählt, bietet „Auswertung“ an, das Tagesziel anzupassen. Von selbst ändert sich nichts.
+- Gemerkt wird der **Unterschied zur Formel** mit dem Tag (`goalFit`). So bewegt sich das Ziel weiter mit Gewicht, Alter, Sport und „Mein Ziel“. Eiweiß bleibt gleich.
+- Angeboten nur bei berechnetem Ziel und vollständigen Angaben, wenn der Abstand größer ist als die gezeigte Spanne und mindestens 100 kcal, wenn der letzte zählende Tag und das letzte Gewicht höchstens 14 Tage alt sind, und frühestens 28 Tage nach der letzten Anpassung. Sie ersetzt dann den alten Unterschied.
+- Mehr als 25 % neben der Formel oder unter dem Grundumsatz: kein Angebot, nur ein Hinweis. Meist fehlen dann Einträge.
+- „Zurück zur Formel“ steht beim Tagesziel und bei den Angaben. Die Anpassung bleibt, auch wenn Alltag oder Sport geändert werden; der Tag steht dabei.
 
 ### Auswertung
 Oben 4 Wochen, 3 Monate oder 1 Jahr. Immer einzelne Werte als Punkte und der **Schnitt der letzten 30 Tage** als Linie, damit sich Schwankungen durch den Zyklus weitgehend ausgleichen. Die Linie hinkt deshalb rund zwei Wochen nach.
 - **Karten:** Gewicht (Veränderung je Woche), Kalorien mit Ziel, Bedarf zum Halten, Nährwerte (Eiweiß, Kohlenhydrate, Fett) mit Anteil an der Energie, „Wann du isst“ (Wochentage, Tageszeiten; ab 14 Tagen). Antippen zeigt den Tag, von dort geht es zu den Mahlzeiten.
 - **Regeln:** Heute zählt beim Essen nicht. Ein Tag ohne Eintrag fehlt und ist nicht 0. Ein Schnitt braucht 10 Tage mit Einträgen bzw. 4 Gewichte über 14 Tage. Kohlenhydrate und Fett zählen nur an Tagen, an denen sie für 90 % der kcal bekannt sind.
+- **Unvollständige Tage** zählen nirgends mit, bis du sagst, dass alles eingetragen ist. Unvollständig sieht ein vergangener Tag aus, wenn er unter 60 % des Bedarfs liegt (ohne Angaben: des Mittels deiner Tage), nur einen Eintrag hat oder weniger als halb so viele wie sonst (Mittel der 28 Tage davor, ab 7 Tagen). „Heute“ fragt einmal nach gestern, „Auswertung“ listet alle, im Tag lässt sich jede Antwort ändern, auch für unauffällige Tage. Kommt nach einem „Nein“ etwas dazu, wird der Tag neu beurteilt.
+  - Betroffen: Schnitte, Linien, Bedarf, Muster, Wochenmittel, Verteilung auf die Mahlzeiten, „Für KI teilen“ (dort steht der Tag mit Vermerk). Gewichte zählen immer. In den Kurven sind solche Tage leere Ringe.
+  - Bekannte Schieflage: Echte Tage mit wenig Essen fehlen, solange sie nicht bestätigt sind. Der Bedarf wirkt dann etwas zu hoch.
 - **Bedarf zum Halten:** Gegessenes im Mittel minus Gewichtsänderung je Tag × 7.700 kcal je kg, aus den letzten 3 Monaten, neben dem Wert der Formel. Ab 28 Tagen zwischen erstem und letztem Gewicht (ein ganzer Zyklus), 4 Gewichten, 10 Tagen mit Einträgen und 60 % der Tage. Immer mit Spanne: das Größte aus 150 kcal, dem doppelten Standardfehler und 12.000 / Tage.
 - Geprüft mit je 4.000 erfundenen Verläufen und einer Zyklusschwankung von ± 0,8 kg: Die Spanne enthält den wahren Wert nach 28 Tagen in 96 %, ab 42 Tagen in mindestens 99 %. Typisch sind ± 450 kcal nach 4, ± 250 nach 8 und ± 150 nach 12 Wochen. Wurde etwas nicht eingetragen, ist die Zahl zu niedrig.
 - Das Ziel ändert sich dadurch nie von selbst. Frühere Ziele merkt sich die App ab Version 5.
@@ -293,7 +311,8 @@ Vorgekocht  {"id":"p1","dishId":"d1","cookedAt":"2027-01-05","portions":3,"left"
 Profil      {"goal":{"kcal":null,"protein":null,"direction":"keep","auto":true},"body":{"sex":"f","born":1986,"height":170,"weight":65,"work":"…","sport":"…"},"weights":[{"day":"2027-01-05","kg":65}],"goalLog":[{"day":"2027-01-05","kcal":2250,"protein":50}],"diet":"all","likes":["würzig"],"dislikes":["Pilze"],"intolerances":[],"pantry":["Öl","Reis"],
              "dishes":{"d1":{"count":4,"last":"2027-01-05","rating":1}},"portions":{"Haferflocken":30},
              "shares":{"breakfast":25,"lunch":35,"dinner":40},
-             "foods":[{"id":"f1","name":"Testbrot","aliases":["Probebrot"],"kcal100":240,"units":{"Scheibe":60}}],"noPack":["wunderkeks"]}
+             "foods":[{"id":"f1","name":"Testbrot","aliases":["Probebrot"],"kcal100":240,"units":{"Scheibe":60}}],"noPack":["wunderkeks"],
+             "goalFit":{"kcal":150,"day":"2027-02-03"},"days":{"2027-01-04":true}}
 Berichtigt  {"kind":"hand","ref":"m1","name":"Testmilch","before":{"grams":200,"kcal100":64,"protein100":3},"after":{"grams":300,"kcal100":64,"protein100":3}}
 Auftrag     {"kind":"check","at":1800000000000,"refs":["m1"],"requests":[{"model":"gemini-helium","at":1800000000000,"id":"…","result":null}]}
 Zähler      {"day":"2027-01-05","flashLite":4,"helium":1,"hydrogen":0}
@@ -301,13 +320,13 @@ Zähler      {"day":"2027-01-05","flashLite":4,"helium":1,"hydrogen":0}
 
 (Alle Werte erfunden. `direction`: `lose`, `keep` oder `gain`. `items` hier gekürzt. `day` ist der Tag nach Pazifikzeit.)
 
-Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`, `shared` (von jemandem geteilt). `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`, `mine` („Meine Lebensmittel“), `label` (von der Packung), `shared`. Eine Zutat kann `count` und `unit` tragen; werden die Gramm hochgerechnet, fallen sie weg. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt), `again` (Kopie mit „nochmal“). Vorgekochtes kann tragen: `others` (Portionen für andere), `given` (von jemandem bekommen). „Berichtigt“ (`corrections`) ist das Protokoll für „Tabelle verbessern“, höchstens 200 Einträge; `ref` verlässt das Gerät nie. Was im Eingabefeld gesammelt ist, liegt bei den Fotos unter `draft-today` oder `draft-<Tag>`, mit dem Text. Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
+Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`, `shared` (von jemandem geteilt). `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`, `mine` („Meine Lebensmittel“), `label` (von der Packung), `shared`. Eine Zutat kann `count` und `unit` tragen; werden die Gramm hochgerechnet, fallen sie weg. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt), `again` (Kopie mit „nochmal“). Vorgekochtes kann tragen: `others` (Portionen für andere), `given` (von jemandem bekommen). „Berichtigt“ (`corrections`) ist das Protokoll für „Tabelle verbessern“, höchstens 200 Einträge; `ref` verlässt das Gerät nie. Im Profil: `days` (Tag → alles eingetragen, ja oder nein), `goalFit` (Unterschied zur Formel). Was im Eingabefeld gesammelt ist, liegt bei den Fotos unter `draft-today` oder `draft-<Tag>`, mit dem Text. Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
 
-**Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem und Profil. **Ohne** Schlüssel, Fotos, Aufträge, Zähler und das Protokoll der Berichtigungen. Ältere Versionen der App lesen Sicherungen mit Geteiltem nicht. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran.
+**Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem und Profil. **Ohne** Schlüssel, Fotos, Aufträge, Zähler und das Protokoll der Berichtigungen. Ältere Versionen der App lesen Sicherungen mit Geteiltem nicht. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran. Die Fotos gibt es nur auf diesem Gerät: Geht es verloren, sind sie auch mit Sicherung weg. Die App sagt das bei der Sicherung.
 
 ## 10. Datenschutz und Bedingungen
 - Der Schlüssel liegt nur auf dem Gerät und geht nur in den Header `x-goog-api-key`. Nie in Dateien, Adressen, Fehlermeldungen.
-- An Google gehen: Fotos, Text, Ton, die Kurzfassung des Profils (Unverträglichkeiten stehen nur unter „nicht verwenden“ und sind nicht als solche benannt) und wie groß das Essen sein soll. Fotos von Nährwerttabellen gehen nur zum Lesen hin und werden nicht gespeichert. Die Liste „Meine Lebensmittel“ geht nie hin. Namen daraus nennt die App nur, wenn sie ohnehin im Text stehen, ihre Werte nur, soweit sie in einer Mahlzeit stehen, die geprüft wird. Kein Name, kein Körpergewicht. „Mein Ziel“ geht nicht mit, nur wie groß in kcal.
+- An Google gehen: Fotos, Text, Ton, die Kurzfassung des Profils (Unverträglichkeiten stehen nur unter „nicht verwenden“ und sind nicht als solche benannt) und wie groß das Essen sein soll. Fotos von Mahlzeiten bleiben auf dem Gerät. Fotos von Nährwerttabellen für „Meine Lebensmittel“ gehen nur zum Lesen hin und werden nicht gespeichert. Die Liste „Meine Lebensmittel“ geht nie hin. Namen daraus nennt die App nur, wenn sie ohnehin im Text stehen, ihre Werte nur, soweit sie in einer Mahlzeit stehen, die geprüft wird. Kein Name, kein Körpergewicht. „Mein Ziel“ geht nicht mit, nur wie groß in kcal.
 - „Teilen“ und „Tabelle verbessern“ geben nur weiter, was in den Kapiteln 7 und 4 steht, und erst, wenn du es verschickst.
 - Laut Googles Bedingungen gelten in der EU auch für die kostenlose Stufe die Regeln der bezahlten: Google nutzt deine Eingaben nicht zur Verbesserung seiner Produkte. Es protokolliert sie aber eine begrenzte Zeit gegen Missbrauch.
 - Hintergrund-Anfragen speichert Google in der kostenlosen Stufe 1 Tag. Die App löscht sie nach dem Abholen.
@@ -356,7 +375,7 @@ Fertig und von der Person gewählt: eine Gabel mit Spaghetti-Nudel, passend zur 
 ## 12. Stufen
 Jede Stufe ist für sich benutzbar. Vor Stufe 0 kommen Schutz, `CLAUDE.md`, Symbole und Grundgerüst (Kapitel 15).
 
-**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Der Aufnahmeknopf aus Stufe 5 ist vorgezogen. Dazu kamen „Auswertung“, die große Nährwerttabelle, „Meine Lebensmittel“, das Teilen und „Tabelle verbessern“. Offen sind Stufe 0 (wartet auf Fotos), das Ausprobieren am iPhone und der Barcode.
+**Stand (30.12.2026):** Schutz, Grundgerüst und die Stufen 1 bis 4 sind gebaut und mit nachgestelltem Google getestet. Der Aufnahmeknopf aus Stufe 5 ist vorgezogen. Dazu kamen „Auswertung“, die große Nährwerttabelle, „Meine Lebensmittel“, das Teilen, „Tabelle verbessern“, „Wie immer?“ und das Ziel nach den Einträgen. Offen sind Stufe 0 (wartet auf Fotos), das Ausprobieren am iPhone und der Barcode.
 
 **0 · Machbarkeit mit echten Fotos.** Je 3 Fotos vom Kühlschrank und von Mahlzeiten, über denselben Weg wie später die App. Die Fotos bleiben außerhalb des Repositorys; der Coding-Agent misst mit einem kleinen Skript, ebenfalls außerhalb. Ziele: mindestens 80 % der sichtbaren Zutaten erkannt, höchstens 1 erfundene je Foto; Mahlzeiten in 2 von 3 Fällen höchstens 25 % daneben (vorher wiegen); unter 5 s. Dazu kurz prüfen: das Zerlegen von Text in Zutaten über den Weg der App, und ein Foto im Hintergrund an Helium. *Fertig, wenn* die Zahlen vorliegen. *Verfehlt:* Text und Sprache werden der Hauptweg. Fotos kommen nur, wo sie gereicht haben, und immer mit Nachfrage.
 

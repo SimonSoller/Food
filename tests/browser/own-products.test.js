@@ -74,7 +74,8 @@ onBoth('a spoken text names the product only in the answer, and the check keeps 
 });
 
 const often = () => ['m1', 'm2', 'm3'].map((id, i) => storedMeal(id, `Pause ${id}`, [['Wunderkeks Kakao', 40, 410]],
-  { at: `2027-01-0${i + 2}T10:00:00+01:00`, state: 'checked' }));
+  // None yesterday: a day with one entry would be asked about first.
+  { at: `2027-01-0${i + 1}T10:00:00+01:00`, state: 'checked' }));
 
 onBoth('a product that comes up often: photograph the pack, and its old name finds it', { clock: EVENING }, async (app) => {
   const { google, page } = app;

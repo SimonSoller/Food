@@ -8,13 +8,19 @@ export const QUIET_MS = 5000; // nothing changed this long: quick corrections an
 export const RETRY_MS = 3_600_000; // a meal sent without a result is not sent again as it was for this long
 const CHECKS_PER_DAY = 6; // of the quota day, so that single entries do not use everything up
 const EXPIRING_MS = 2 * 3_600_000; // this close to the reset, what is left may be used
-const MAX_AGE_MS = 7 * 86_400_000; // the pictures are deleted by then
+const MAX_AGE_MS = 7 * 86_400_000; // what is older is not checked any more
 const MAX_MEALS = 15; // per check, so that the answer stays manageable
 const VISIBLE_PERCENT = 15;
 // Google takes 20 MB with pictures; the text and the frame around them need room too.
 const MAX_IMAGE_CHARS = 14_000_000;
 const FLOAT_SLACK = 1e-6; // exactly 15 % must not slip below by the rounding of the sums
 const UNCHECKABLE = ['hand', 'prepared', 'shared'];
+
+/**
+ * The pictures of a stored record that go along with a check: only those that are not older than a meal that is checked,
+ * although they are kept for longer.
+ */
+export const imagesFor = (record, now) => (record && now - record.at < MAX_AGE_MS ? record.images : []);
 
 /** Whether this meal is an estimate that a check could still improve. */
 export function needsCheck(meal, now) {
@@ -132,6 +138,26 @@ export function snapshot(meals) {
   return meals.map((meal) => ({ id: meal.id, print: print(meal) }));
 }
 
+const wordSet = (name) => new Set(normalize(name).split(' '));
+const within = (words, others) => [...words].every((word) => others.has(word));
+
+// The check may name a pack shorter or longer, mostly without or with its brand: the ingredient it then stands for gives
+// its name back. Only where one name has all the words of the other, and only one pack and one answer fit each other.
+function packNames(items, raw) {
+  const answered = new Set(raw.map((entry) => normalize(entry.name)));
+  const known = new Set(items.map((item) => normalize(item.name)));
+  const packs = items.filter((item) => item.from === 'label' && !answered.has(normalize(item.name)));
+  const fits = raw.map((entry) => (known.has(normalize(entry.name)) ? [] : packs.filter((pack) => {
+    const [a, b] = [wordSet(entry.name), wordSet(pack.name)];
+    return within(a, b) || within(b, a);
+  })));
+  return raw.map((entry, i) => {
+    const [pack, more] = fits[i];
+    return pack && !more && fits.filter((list) => list.includes(pack)).length === 1
+      ? { ...entry, name: pack.name } : entry;
+  });
+}
+
 const names = (items) => JSON.stringify(items.map((item) => item.name.toLowerCase()).sort());
 
 /**
@@ -152,7 +178,7 @@ export function applyChecks(meals, sent, checks, resolve) {
     const meal = was && meals.find((m) => m.id === was.id);
     if (!meal || meal.byHand || meal.state !== 'estimated' || print(meal) !== was.print) continue;
     // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction.
-    const items = raw.map(({ label, ...entry }) => {
+    const items = packNames(meal.items, raw).map(({ label, ...entry }) => {
       const alike = (item) => normalize(item.name) === normalize(entry.name);
       const same = entry.unit && meal.items.find((item) => item.unit === entry.unit && item.count === entry.count
         && alike(item));

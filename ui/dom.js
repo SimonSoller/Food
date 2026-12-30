@@ -111,6 +111,9 @@ function present(el, sheet) {
   el.showModal();
 }
 
+/** Shows a modal dialog that fills the screen and closes only by its button, Escape or back. */
+export const showFull = (el) => present(el, false);
+
 // The dialog is closed at once. For the animation it stays as a picture that nothing can find or touch.
 function leave(el) {
   if (!el.isConnected || el.classList.contains('leaving')) return;

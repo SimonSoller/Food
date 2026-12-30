@@ -23,11 +23,14 @@ async function seed(app, days, extra = {}) {
     const writes = [];
     for (let ago = count; ago >= 1; ago -= 1) {
       if (ago % 3 === 1) weights.push({ day: day(ago), kg: 66 + (ago % 5) / 10 });
-      writes.push(db.putRecord('meals', {
-        id: `m${ago}`, at: `${day(ago)}T12:30:00`, source: 'text', input: 'testbrei', name: `Testbrei ${ago}`, portion: 1,
-        items: [{ name: 'Testbrei', grams: 500, kcal100: 380 + (ago % 7) * 10, protein100: 18, carbs100: 40, fat100: 12, from: 'ai' }],
-        assumption: '', state: 'estimated', byHand: false, favorite: false, photo: null,
-      }));
+      // Two meals a day: a day with one entry looks incomplete and would count in nothing.
+      for (const [id, at] of [['n', '08:30'], ['m', '12:30']]) {
+        writes.push(db.putRecord('meals', {
+          id: `${id}${ago}`, at: `${day(ago)}T${at}:00`, source: 'text', input: 'testbrei', name: `Testbrei ${ago}`, portion: 1,
+          items: [{ name: 'Testbrei', grams: 250, kcal100: 380 + (ago % 7) * 10, protein100: 18, carbs100: 40, fat100: 12, from: 'ai' }],
+          assumption: '', state: 'estimated', byHand: false, favorite: false, photo: null,
+        }));
+      }
     }
     await Promise.all(writes);
     await db.putValue('profile', { ...stored, weights });
@@ -121,6 +124,7 @@ onBoth('a day that loses its values is not picked any more; another tab’s meal
   await other.evaluate(async () => {
     const db = await import(new URL('db.js', location.href).href);
     await db.deleteRecord('meals', 'm2');
+    await db.deleteRecord('meals', 'n2');
     new BroadcastChannel('food-changes').postMessage({ hidden: true });
   });
   await visibility(page, 'visible');

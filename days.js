@@ -89,7 +89,7 @@ export function dayList(meals) {
 export const monday = (key) => addDays(key, -((new Date(`${key}T00:00:00Z`).getUTCDay() + 6) % 7));
 
 // A meal without ingredients (a photo that got lost) says nothing about what was eaten.
-const isLogged = (meal) => meal.state !== 'waiting' && meal.items.length > 0;
+export const isLogged = (meal) => meal.state !== 'waiting' && meal.items.length > 0;
 
 /**
  * Averages over the logged days of each week (Monday to Sunday), newest first. Today is unfinished and left out,

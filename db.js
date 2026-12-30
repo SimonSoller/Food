@@ -96,7 +96,19 @@ export const getRecord = (name, id) => run(name, 'readonly', (store) => {
   return () => request.result ?? null;
 });
 
-/** All records of `meals`, `dishes`, `prepared` or `photos`. */
+/** The ids of a store, without its records. */
+export const getKeys = (name) => run(name, 'readonly', (store) => {
+  const request = store.getAllKeys();
+  return () => request.result;
+});
+
+/** The records whose id begins with `prefix`. */
+export const getPrefixed = (name, prefix) => run(name, 'readonly', (store) => {
+  const request = store.getAll(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
+  return () => request.result;
+});
+
+/** All records of `meals`, `dishes` or `prepared`; `photos` is too large to be read at once. */
 export const getAll = (name) => run(name, 'readonly', (store) => {
   const request = store.getAll();
   return () => request.result;
@@ -111,17 +123,24 @@ export async function deleteRecord(name, id) {
   await run(name, 'readwrite', (store) => { store.delete(id); });
 }
 
+/** Many records of a store at once. */
+export async function deleteRecords(name, ids) {
+  await run(name, 'readwrite', (store) => { for (const id of ids) store.delete(id); });
+}
+
 /**
  * Reads a record and writes what `change` makes of it, in one step, so that another tab cannot come between.
- * `change(record | null)` returns the new record, or null for none. Resolves with what is stored afterwards.
+ * `change(record | null)` returns the new record, or null for none; the one it was given, untouched, is not written
+ * again. Resolves with what is stored afterwards.
  */
 export const updateRecord = (name, id, change) => run(name, 'readwrite', (store) => {
   let next = null;
   const request = store.get(id);
   request.onsuccess = () => {
     next = change(request.result ?? null);
-    if (next) store.put(next);
-    else if (request.result) store.delete(id);
+    if (!next) {
+      if (request.result) store.delete(id);
+    } else if (next !== request.result) store.put(next);
   };
   return () => next;
 });

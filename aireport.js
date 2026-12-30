@@ -1,6 +1,7 @@
 // „Für KI teilen“: one text with a finished question and the data, for an AI the person picks. Never in it: the key,
 // pictures, recordings, ids or the year of birth.
 import { originOf } from './check.js';
+import { countedMeals, judgeDays } from './complete.js';
 import { addDays, dayKey, mealsOf } from './days.js';
 import { DIETS } from './diet.js';
 import { BODY_CHOICES, BODY_NAMES, DIRECTION_NAMES, goalOf, SEX, SPORT, WORK } from './goal.js';
@@ -56,6 +57,7 @@ const READING = [
     + 'Bei Mengen aus Fotos sind 20 bis 30 % Abweichung üblich.',
   'Ein Tag ohne Einträge fehlt hier. Er heißt nicht, dass nichts gegessen wurde.',
   'Auch ein Tag mit Einträgen kann unvollständig sein. Heute läuft noch.',
+  'Tage mit dem Vermerk „unvollständig“ fehlen in allen Schnitten, im Bedarf und in den Mustern.',
   'Gewichte sind Werte einzelner Tage und schwanken von Tag zu Tag um etwa 1 bis 2 kg.',
   'Gewicht schwankt durch Wasser, bei Frauen auch mit dem Zyklus; deshalb zählt nur der Verlauf über mindestens '
     + 'vier Wochen.',
@@ -100,6 +102,8 @@ function calculation(profile, now) {
         + `− 5 × ${steps.age} ${sex < 0 ? '−' : '+'} ${Math.abs(sex)} = ${whole(steps.basal)} kcal`,
       `- Mal Aktivität ${number(steps.factor, 2)} (Alltag ${number(WORK[body.work], 2)} + Sport `
         + `${number(SPORT[body.sport], 2)}): ${whole(steps.daily)} kcal`,
+      ...(steps.fit === 0 ? [] : [`- Angepasst nach meinen Einträgen am ${date(profile.goalFit.day)} (gemessener Bedarf minus `
+        + `Formel): ${signed(Math.round(steps.fit), 0)} kcal, also ${whole(steps.need)} kcal zum Halten`]),
       `- Mein Ziel „${DIRECTION_NAMES[direction]}“ (${HOW[direction]}): ${whole(steps.target)} kcal`,
       `- Auf 50 kcal gerundet: ${whole(steps.kcal)} kcal`);
   }
@@ -190,7 +194,7 @@ function patternLines(meals, totals, today) {
   ];
 }
 
-function dayLines(meals, today) {
+function dayLines(meals, judged, today) {
   const from = addDays(today, 1 - DAYS);
   const days = [...new Set(meals.map((meal) => dayKey(meal.at)).filter((day) => day >= from && day <= today))]
     .sort().reverse();
@@ -202,7 +206,8 @@ function dayLines(meals, today) {
     const { kcal, protein, carbs, fat } = totals(logged);
     const open = list.length - logged.length;
     return `- ${date(day)}: ${whole(kcal)} kcal, ${whole(protein)} g Eiweiß, ${whole(carbs)} g Kohlenhydrate, `
-      + `${whole(fat)} g Fett${open ? ` (${counted(open, 'Mahlzeit', 'Mahlzeiten')} ohne Werte)` : ''}`;
+      + `${whole(fat)} g Fett${open ? ` (${counted(open, 'Mahlzeit', 'Mahlzeiten')} ohne Werte)` : ''}`
+      + `${judged.get(day)?.left ? ' (unvollständig, nicht mitgerechnet)' : ''}`;
   });
 }
 
@@ -240,7 +245,8 @@ const words = (name, list) => `- ${name}: ${list.map(clean).filter(Boolean).join
 export function aiReport({ meals, profile }, now) {
   const today = dayKey(now);
   const section = (title, lines) => ['', `## ${title}`, ...lines];
-  const totals = dayTotals(meals, today);
+  const used = countedMeals(meals, profile, now);
+  const totals = dayTotals(used, today);
   return [
     TASK,
     '',
@@ -250,10 +256,10 @@ export function aiReport({ meals, profile }, now) {
     ...section('Tagesziel und Rechenweg', calculation(profile, now)),
     ...section('Gewicht, Einzelwerte (letzte 3 Monate)', weightLines(profile.weights, today)),
     ...section('Verlauf in Schnitten (letzte 13 Wochen, neueste zuerst)',
-      averageLines(meals, totals, weightMap(profile.weights, today), today)),
-    ...section('Geschätzter Bedarf (letzte 3 Monate)', balanceLines({ meals, weights: profile.weights }, profile, now)),
-    ...section('Muster beim Essen (letzte 3 Monate)', patternLines(meals, totals, today)),
-    ...section('Tage (letzte 3 Monate)', dayLines(meals, today)),
+      averageLines(used, totals, weightMap(profile.weights, today), today)),
+    ...section('Geschätzter Bedarf (letzte 3 Monate)', balanceLines({ meals: used, weights: profile.weights }, profile, now)),
+    ...section('Muster beim Essen (letzte 3 Monate)', patternLines(used, totals, today)),
+    ...section('Tage (letzte 3 Monate)', dayLines(meals, judgeDays({ meals, profile }, now), today)),
     ...section('Mahlzeiten der letzten 4 Wochen, neueste zuerst', mealLines(meals, today)),
     ...section('Essensprofil', [
       `- Ernährung: ${DIETS.find(([key]) => key === profile.diet)?.[1] ?? DIETS[0][1]}`,

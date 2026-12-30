@@ -427,6 +427,8 @@ a { color: var(--accent); }
 .weight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; width: calc(100% + 32px); min-height: 52px; margin: 12px -16px -14px; padding: 8px 16px; border: 0; border-top: 1px solid var(--divider); border-radius: 0 0 var(--r-card) var(--r-card); background: none; text-align: left; }
 .weight-row:active { background: var(--faint); }
 .weight-row:focus-visible { outline-offset: -2px; }
+/* The word is never cut: without room the value goes below it. */
+.weight-row .row-label { flex: 1 0 auto; }
 .weigh { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; }
 .weigh input[type="text"] { width: 5em; min-width: 0; font-size: 1.5rem; font-weight: 700; text-align: center; }
 .composer { margin-bottom: 24px; }
@@ -442,10 +444,12 @@ a { color: var(--accent); }
 .shots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .shot { position: relative; width: 72px; height: 72px; }
 .shot img { display: block; width: 100%; height: 100%; border-radius: 14px; object-fit: cover; }
-.shot-remove { position: absolute; top: 0; right: 0; display: flex; align-items: flex-start; justify-content: flex-end; width: 44px; height: 44px; padding: 4px; border: 0; border-radius: 14px; background: none; }
+.shot-view { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 14px; background: none; }
+/* The cross reaches past the corner: the middle of the picture stays free to open it. */
+.shot-remove { position: absolute; top: -10px; right: -8px; display: flex; align-items: flex-start; justify-content: flex-end; width: 44px; height: 44px; padding: 14px 12px 0 0; border: 0; border-radius: 14px; background: none; }
 .shot-remove span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); font-size: 13px; line-height: 1; }
 .shot.recorded { display: flex; align-items: center; width: auto; height: auto; min-height: 44px; padding-left: 12px; border-radius: 999px; background: var(--field); font-size: .9375rem; }
-.shot.recorded .shot-remove { position: static; flex: none; align-items: center; justify-content: center; }
+.shot.recorded .shot-remove { position: static; flex: none; align-items: center; justify-content: center; padding: 4px; }
 .shot.recorded .shot-remove span { background: none; box-shadow: none; color: var(--muted); }
 .voice { margin-top: 8px; }
 .voice .voice-state { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 2.75rem; margin: 0; padding: 0 6px; }
@@ -483,8 +487,23 @@ a { color: var(--accent); }
 .review-foot { display: flex; justify-content: space-between; margin: 0 -16px -12px; }
 .card.review > p { margin: 4px 0 0; }
 .card.review > .notice-actions { margin-top: 8px; }
+.card.pack p { margin-bottom: 8px; }
+.pack-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.pack-row input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.pack-row span { min-width: 0; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.card.pack.several .pack-also, .card.pack.several .pack-name { padding-left: 34px; }
+.pack-name { display: block; margin-bottom: 8px; }
+.pack-name input[type="text"] { width: 100%; min-height: 44px; }
+.card.pack .notice-actions { margin: 4px -4px -4px 0; }
 .card.product .notice-actions { flex-wrap: wrap; gap: 4px; margin: 8px -6px -4px; }
 .card.product .btn { flex: 1 1 auto; padding-inline: 8px; font-size: .9375rem; }
+
+/* „Wie immer?“: the whole row enters, the cross at its end hides it for today. */
+.rows > .usual-row { display: flex; align-items: center; min-height: 52px; padding: 0 8px 0 0; }
+.usual-add { display: flex; flex: 1; align-items: center; gap: 12px; align-self: stretch; min-width: 0; padding: 8px 4px 8px 16px; border: 0; background: none; text-align: left; }
+.usual-add:active { background: var(--faint); }
+.usual-add:focus-visible { outline-offset: -2px; }
+.usual-plus { flex: none; color: var(--accent); font-size: 1.5rem; line-height: 1; }
 
 /* Cooked ahead: the cards on „Heute“ */
 .card.stock p { margin: 0; }
@@ -645,6 +664,19 @@ a { color: var(--accent); }
 .needs { margin: 8px 0 0; padding: 0; list-style: none; }
 .needs li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--divider); font-size: .9375rem; }
 .needs li span:last-child { white-space: nowrap; }
+/* The offer to adjust the goal after the entries, and since when it is adjusted. */
+.fit-offer { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divider); }
+.fit-offer p { margin: 0 0 6px; font-size: .9375rem; }
+.fit-offer .btn { width: 100%; }
+.fit-line p { margin: 0; }
+/* Days that look incomplete: a ring in the charts, and the list to answer them. */
+.chart .value.faint, .key .value.faint { fill: none; stroke: var(--muted); stroke-width: 1.2; opacity: 1; }
+@media (forced-colors: active) { .chart .value.faint, .key .value.faint { fill: none; stroke: CanvasText; } }
+.left-day { padding: 10px 0; border-top: 1px solid var(--divider); }
+.left-day p { margin: 0 0 8px; }
+.left-day small { display: block; font-size: .875rem; }
+.left-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.left-actions .btn[aria-pressed="true"] { border-color: var(--accent); }
 /* Narrow: the bar gets a line of its own, under name and number. */
 @media (max-width: 359px) { .shares .bar { order: 1; flex-basis: 100%; } .shares li { margin-bottom: 6px; } }
 /* The rows of a chosen day, across the card. */
@@ -684,6 +716,7 @@ main > .grow textarea { font-size: inherit; font-weight: inherit; line-height: i
 .input-row .row-label { min-width: 0; overflow-wrap: anywhere; }
 .input-change { flex: none; color: var(--accent); }
 .pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.picture { display: grid; min-width: 0; padding: 0; border: 0; border-radius: 14px; background: none; }
 .pictures img { width: 100%; height: 100%; max-height: 14rem; object-fit: cover; border-radius: 14px; }
 .status { margin: 0; }
 .totals p { margin: 0; }
@@ -747,6 +780,22 @@ dialog.sheet[open] { animation: sheet-up .26s cubic-bezier(.32, .72, 0, 1); }
 /* A closed dialog on its way out, see leave() in ui/dom.js. */
 dialog.leaving { position: fixed; z-index: 10; display: block; overflow: hidden; pointer-events: none; }
 dialog.leaving:not(.sheet) { top: 0; right: 0; bottom: 0; left: 0; height: fit-content; margin: auto; }
+
+/* A photo full screen, see ui/zoom.js. The controls have rows of their own, so that nothing covers the picture. */
+dialog.zoom { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); border: 0; border-radius: 0; overflow: hidden; }
+.zoom[open], dialog.zoom.leaving { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: ". close" "stage stage" "pager pager"; }
+.zoom, .zoom * { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.zoom-close { grid-area: close; margin: 8px; }
+.zoom-button { display: grid; place-items: center; width: 2.75rem; padding: 0; }
+.zoom-stage { grid-area: stage; position: relative; overflow: hidden; }
+.zoom-stage img { position: absolute; top: 50%; left: 50%; width: var(--w); max-width: none; height: var(--h); transform: translate(-50%, -50%) translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, 1)); }
+.zoom-pager { grid-area: pager; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px; }
+.zoom-count { min-width: 6em; text-align: center; }
+/* A phone on its side has no height to give away. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .zoom[open], dialog.zoom.leaving { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "pager close" "stage stage"; }
+  .zoom-pager { justify-content: flex-start; }
+}
 
 /* The installed iPhone app. iOS 26 blurs what lies just below the status bar it draws over the page, about
    another 30 px: everything at the top starts that much lower. Nothing is added where the inset is 0.

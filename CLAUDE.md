@@ -47,16 +47,19 @@ Pure modules (no DOM, no storage; tested):
 - `units.js` amounts in units and their grams; `mine.js` „Meine Lebensmittel“ (`profile.foods`),
   their other names and which of them a text names; `simple.js` reads simple entries without the AI
 - `tablereport.js` the log of corrections, the text of „Tabelle verbessern“, the product whose pack is worth a photo
+- `packs.js` the products of photographed packs that are offered to be remembered as own foods
 - `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile
 - `dishes.js` own dishes, starter dishes, new ideas and their use; `prepared.js` what was cooked ahead
 - `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
   the diet and everything somebody does not eat; `portions.js` how large a portion
 - `goal.js` the daily goal, calculated or typed by hand, and its history
 - `stats.js` what „Auswertung“ shows and the report for an AI says: averages, the estimated need, patterns
+- `complete.js` which days look incomplete and count in nothing until answered; whole days only through `countedMeals()`
 - `quota.js` requests per day; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
 - `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
 - `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
-- `upkeep.js` reminder of a backup, old pictures and recordings
+- `upkeep.js` reminder of a backup; what stays of pictures and recordings
+- `usual.js` what is often eaten at this time of day („Wie immer?“)
 - `aireport.js` the text „Für KI teilen“
 - `wav.js` a recording as 16 kHz WAV, silence and length
 - `sync.js` what another open tab has stored, taken over into the state
@@ -75,13 +78,16 @@ Rest:
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
-  `weight` (the weight on „Heute“), `sharing` („Teilen“ and what arrives), `update` (the offer of a new version),
+  `album` (the stored pictures as a whole:
+  tidying, counting, deleting), `packs` (the offer to remember a photographed pack), `weight` (the weight on „Heute“), `sharing` („Teilen“ and what
+  arrives), `usual` („Wie immer?“ on „Heute“), `update` (the offer of a new version),
   `jobs` (runs the background jobs), `review` (what the check changed), `photos`
   (shrinking, file picker), `foodform` (the form of an own food),
   `tablesheet` („Tabelle verbessern“), `draft` (what the composer has collected and not entered yet),
-  `voice` (recording for „Sprechen“), `wake` (screen stays on), `backup`, `share`, `number`,
+  `voice` (recording for „Sprechen“), `goalfit` (the offer to adjust the goal after the entries, and the way back),
+  `complete` (asking about days that look incomplete), `wake` (screen stays on), `backup`, `share`, `number`,
   `stepper` (how many portions), `chart` (values over days as SVG), `chips` (lists of words), `fit` (how much of a dish
-  is cooked and how that is said)
+  is cooked and how that is said), `zoom` (a photo full screen, to zoom into)
 
 Imports: `app.js` imports views, shared and pure modules. Views import shared and pure modules, never another view.
 Shared `ui/` modules never import views. Pure modules import only pure modules.
@@ -124,8 +130,11 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
   again on every render, so that a changed intolerance counts at once.
 - The microphone is asked for directly inside the tap, and every way out of a recording stops its tracks. A recording
   lives in the `photos` store: in the draft of its day until „Eintragen“, then under `meal.photo` (`images`, `audio`).
-  It is deleted with „✕“ or once a meal has taken the answer over (pictures stay for the check), and never goes into a
-  backup or a background request.
+  It is deleted with „✕“ or once a meal has taken the answer over (pictures stay), and never goes into a backup or a
+  background request.
+- The pictures of a meal stay as long as the meal (`tidied()` in `upkeep.js`). There may be thousands: never read all of
+  `photos` at once (`getKeys`, `getPrefixed`, one record at a time). The later check takes them only for 7 days
+  (`imagesFor()`).
 - Meals are only entered by „Eintragen“: a picture, a recording and Enter send nothing. Drafts in `photos` have ids
   beginning `draft-`; take them for nothing else.
 - There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second.

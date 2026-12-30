@@ -1,4 +1,5 @@
 // The „Mehr“ tab: the settings: AI and key, daily goal, look, backup, deleting, notes and version.
+import { photosRow } from './album.js';
 import { checkKey, isKey } from '../gemini.js';
 import { BODY_NAMES, goalOf, SEX, UNDER_HINT } from '../goal.js';
 import { current, LIMITS, MODELS } from '../quota.js';
@@ -6,6 +7,7 @@ import { createBackup, restoreBackup, shareForAi } from './backup.js';
 import { updateOffer } from './update.js';
 import { dialog, h, toast } from './dom.js';
 import { tableSheet } from './tablesheet.js';
+import { fitRows, signedKcal } from './goalfit.js';
 import { allowAsking, proven, pump } from './estimate.js';
 import { parseNumber, plain, whole } from './number.js';
 import { chevron, fieldRow, group, row, segmented, switchRow, foldRow } from './parts.js';
@@ -162,6 +164,7 @@ function calculation(app, goal) {
         step('Grundumsatz', `${whole(steps.basal)} kcal`, `10 × ${plain(body.weight)} kg + 6,25 × ${plain(body.height)} cm `
           + `− 5 × ${steps.age} Jahre ${signed(SEX[body.sex])}`),
         step('Mal Alltag und Sport', `${whole(steps.daily)} kcal`, `× ${String(steps.factor).replace('.', ',')}`),
+        steps.fit !== 0 && step('Nach deinen Einträgen', `${whole(steps.need)} kcal`, signedKcal(steps.fit)),
         step(`Mein Ziel: ${change}`, `${whole(steps.target)} kcal`, {
           lose: '20 % weniger, höchstens 500 kcal, nie unter dem Grundumsatz',
           keep: 'bleibt gleich',
@@ -213,6 +216,7 @@ function goalGroup(app) {
   const rows = [
     switchRow('Automatisch berechnen', goal.auto, (auto) => save({ auto })),
     goal.auto && row('Meine Angaben', () => app.nav.open({ detail: 'body' }), { leads: true, key: 'body' }),
+    ...fitRows(app),
     field('Kalorien', 'kcal', 'kcal'),
     field('Eiweiß', 'g', 'protein'),
     choice,
@@ -281,8 +285,10 @@ export function renderSettings(app) {
     group('backup', 'Sicherung', [
       row('Sicherung erstellen', () => createBackup(app), { leads: true }),
       row('Sicherung wiederherstellen', () => restoreBackup(app), { leads: true }),
+      photosRow(app),
     ], lastBackup ? `Letzte Sicherung: ${dateFormat.format(lastBackup)}` : 'Noch keine Sicherung.',
-    'Die Sicherung enthält deine Einträge, Gerichte, Vorgekochtes, dein Ziel, deine Angaben, dein Gewicht, das Essensprofil und deine Lebensmittel, keine Fotos oder Aufnahmen und nicht den Schlüssel.'),
+    'Die Sicherung enthält deine Einträge, Gerichte, Vorgekochtes, dein Ziel, deine Angaben, dein Gewicht, das Essensprofil und deine Lebensmittel, keine Fotos oder Aufnahmen und nicht den Schlüssel.',
+    'Die Fotos gibt es nur auf diesem Gerät: Geht es verloren, sind sie weg.'),
     group('share', 'Weitergeben', [
       row('Für KI teilen', () => shareForAi(app), { leads: true, disabled: !app.state.meals.length, key: 'ai-share' }),
       row('Tabelle verbessern', () => tableSheet(app), { leads: true, key: 'table' }),

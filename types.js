@@ -13,13 +13,16 @@
  * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared' | 'shared', input: string,
  *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
  *   byHand: boolean, named?: true, nameOnly?: true, typed?: true, again?: true, favorite: boolean, photo: string | null, exact?: true,
- *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string } }} Meal
+ *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string },
+ *   noPack?: string[] }} Meal
  *   `byHand`: the AI must not overwrite it; `nameOnly`: only the name is the person's; `typed`: a spoken text that was
- *   corrected by typing; `again`: a copy made with „nochmal“ or from the favorites
+ *   corrected by typing; `again`: a copy made with „nochmal“ or from the favorites; `noPack`: generic names of this meal
+ *   whose pack has been answered (packs.js); not in a backup, where no meal keeps its picture
  */
 
 /** @typedef {{ id: string, at: number, images: string[], audio?: string }} Photo pictures (base64 JPEG) and, from
- *   „Sprechen“, a recording (base64 WAV) that wait to be read; a meal or the fridge job names it in `photo` */
+ *   „Sprechen“, a recording (base64 WAV); a meal or the fridge job names it in `photo`. A meal keeps its pictures for
+ *   good, the recording only until it is read */
 
 /**
  * @typedef {{ tries: number, at: number, error: string | null, redo?: boolean, photo?: string, removed?: string[],
@@ -69,11 +72,14 @@
  *   body: Body, weights: { day: string, kg: number }[], goalLog: { day: string, kcal: number | null, protein: number | null }[],
  *   diet: 'all' | 'vegetarian' | 'vegan', likes: string[], dislikes: string[], intolerances: string[], pantry: string[], dishes: object,
  *   portions: object, shares: { breakfast: number, lunch: number, dinner: number }, foods: OwnFood[],
- *   noPack?: string[] }} Profile
+ *   noPack?: string[], goalFit?: { kcal: number, day: string },
+ *   days?: Record<string, boolean> }} Profile
  *   `noPack`: normalized names of products whose pack is never asked for again
  *   `weights`: the history, see withWeight() in goal.js; `body.weight` is what counts
  *   `goal.kcal` and `goal.protein` are only what was typed by hand: the goal is goalOf() of goal.js;
- *   `goalLog`: from which day on which goal counted, written by app.js only (withGoalLog) */
+ *   `goalLog`: from which day on which goal counted, written by app.js only (withGoalLog);
+ *   `goalFit`: adjustment of the goal after the entries: measured need minus the formula's on `day`; see goalOf()
+ *   `days`: whether everything was entered on a day, as the person said it; see complete.js */
 
 /** @typedef {'today' | 'ideas' | 'history' | 'stats' | 'settings'} Tab */
 /** @typedef {{ tab: Tab, detail: string | null }} View `detail` is the id of what is shown below a tab. */

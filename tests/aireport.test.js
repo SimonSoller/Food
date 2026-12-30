@@ -24,6 +24,9 @@ const weights = (count, step, end = 1, perDay = 0.1) => Array.from({ length: cou
   return { day: addDays(TODAY, -ago), kg: Math.round((65 + ago * perDay) * 100) / 100 };
 });
 const logged = (from, count) => Array.from({ length: count }, (_, i) => meal(addDays(from, i)));
+// The same days in two meals each: a day with one entry looks incomplete and would count in nothing.
+const twice = (from, count) => logged(from, count).flatMap((one) => ['a', 'b']
+  .map((part) => ({ ...one, id: `${one.id}-${part}`, items: [item({ grams: 250 })] })));
 
 test('the balance: what was eaten less the slope of the weights', () => {
   const found = balance({ meals: logged(addDays(TODAY, -29), 29), weights: weights(8, 4) }, NOW);
@@ -70,11 +73,11 @@ test('days are counted right over the change of the clocks', () => {
 
 test('the report holds the question, the details, the way to the goal and the data', () => {
   const w = weights(8, 4);
-  const text = aiReport({ meals: logged(w[0].day, 29), profile: profile({ weights: w, likes: ['würzig'], diet: 'vegan' }) }, NOW);
+  const text = aiReport({ meals: twice(w[0].day, 29), profile: profile({ weights: w, likes: ['würzig'], diet: 'vegan' }) }, NOW);
   assert.equal(aiReportFilename(NOW), 'essen-fuer-ki-2027-04-10.txt');
   for (const part of ['Du bist eine erfahrene Ernährungsfachkraft', 'Alter: 40 Jahre', 'Größe: 170 cm', 'Sport pro Woche',
     'Grundumsatz nach Mifflin-St Jeor', 'auch mit dem Zyklus', 'Tagesziel: 2.250 kcal', 'Stand 10.04.2027: Gewicht', 'mit Einträgen', 'Grob geschätzter Bedarf',
-    '150 g Kohlenhydrate, 50 g Fett', 'Testbrei 500 g', '· Text', 'Ernährung: Vegan', 'Mag ich: würzig']) {
+    '150 g Kohlenhydrate, 50 g Fett', 'Testbrei 250 g', '· Text', 'Ernährung: Vegan', 'Mag ich: würzig']) {
     assert.ok(text.includes(part), part);
   }
   assert.doesNotMatch(text, /undefined|NaN|\bnull\b|\[object/);

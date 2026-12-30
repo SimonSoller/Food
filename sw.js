@@ -1,5 +1,5 @@
 // Offline cache. VERSION is a content hash of the precached files: `npm run stamp`.
-const VERSION = '0149b41731c5';
+const VERSION = 'fa5bc68e15e0';
 const PREFIX = 'food-';
 const CACHE = PREFIX + VERSION;
 const PRECACHE = [
@@ -19,6 +19,7 @@ const PRECACHE = [
   'foods.js',
   'units.js',
   'mine.js',
+  'packs.js',
   'tablereport.js',
   'simple.js',
   'fridge.js',
@@ -33,6 +34,7 @@ const PRECACHE = [
   'suggest.js',
   'tasks.js',
   'upkeep.js',
+  'usual.js',
   'wav.js',
   'sync.js',
   'sharing.js',
@@ -46,11 +48,14 @@ const PRECACHE = [
   'ui/parts.js',
   'ui/number.js',
   'ui/summary.js',
+  'ui/usual.js',
   'ui/add.js',
   'ui/manual.js',
   'ui/meal.js',
   'ui/draft.js',
+  'ui/zoom.js',
   'ui/photos.js',
+  'ui/album.js',
   'ui/share.js',
   'ui/sharing.js',
   'ui/backup.js',
@@ -60,6 +65,9 @@ const PRECACHE = [
   'ui/today.js',
   'ui/ideas.js',
   'ui/fit.js',
+  'ui/goalfit.js',
+  'ui/complete.js',
+  'complete.js',
   'ui/chips.js',
   'ui/profile.js',
   'ui/body.js',
@@ -79,6 +87,7 @@ const PRECACHE = [
   'ui/dishes.js',
   'ui/myfoods.js',
   'ui/foodform.js',
+  'ui/packs.js',
   'ui/tablesheet.js',
   'ui/cook.js',
   'manifest.webmanifest',

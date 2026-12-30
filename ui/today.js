@@ -5,14 +5,17 @@ import { frequentProduct } from '../tablereport.js';
 import { backupDue } from '../upkeep.js';
 import { composer } from './add.js';
 import { createBackup } from './backup.js';
+import { yesterdayCard } from './complete.js';
 import { h } from './dom.js';
 import { canAsk, quotaUsed, resetTime } from './estimate.js';
 import { foodSheet, redrawFoodForm } from './foodform.js';
+import { packCard } from './packs.js';
 import { group, mealRow } from './parts.js';
 import { reviewCard } from './review.js';
 import { stockCards } from './stock.js';
 import { eaten } from './summary.js';
 import { updateOffer } from './update.js';
+import { usualGroup } from './usual.js';
 import { weightRow } from './weight.js';
 
 /** @typedef {import('../types.js').App} App */
@@ -73,9 +76,12 @@ export function renderToday(app) {
     updateOffer(app),
     ...stockCards(app),
     reviewCard(app),
-    productCard(app),
+    // One question at a time; the next comes once this one is answered.
+    packCard(app) || yesterdayCard(app) || productCard(app),
     eaten(app, meals, weightRow(app)),
     composer(app, null),
+    // Below the field: it never pushes that down.
+    usualGroup(app),
     trouble(app, app.state.meals.filter((meal) => meal.state === 'waiting')),
     meals.length > 0 && group('meals', null, meals.map((meal) => mealRow(app, meal, open))),
     reminder(app),

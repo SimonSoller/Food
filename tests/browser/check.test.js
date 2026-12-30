@@ -18,7 +18,7 @@ const taken = async (app) => {
   await until(async () => (await jobOf(app))?.requests.at(-1)?.id, 'the number');
 };
 
-onBoth('visible changes are shown with the reason, can be taken back or kept, and the pictures go', {
+onBoth('visible changes are shown with the reason, can be taken back or kept, and the pictures stay', {
   clock: EVENING,
 }, async (app) => {
   const { google, page } = app;
@@ -39,7 +39,7 @@ onBoth('visible changes are shown with the reason, can be taken back or kept, an
   await review(app).getByText('200 → 300 kcal', { exact: true }).waitFor();
   await review(app).getByText('Gestern: 300 → 500 kcal', { exact: true }).waitFor();
   assert.equal(await review(app).getByRole('button', { name: 'Passt', exact: true }).count(), 0);
-  await until(async () => (await app.db('getAll', 'photos')).length === 0, 'no pictures');
+  assert.equal((await app.db('getAll', 'photos')).length, 1);
   await page.setViewportSize({ width: 320, height: 640 });
   assert.deepEqual(await cutOff(page), []);
 
