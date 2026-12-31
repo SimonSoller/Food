@@ -27,6 +27,7 @@ const PAUSE_MS = 60_000; // after what never left the phone, so that it is not t
 const SETTLE_MS = 2000; // after a change, until the person is done with it
 const KEEPALIVE_BYTES = 60_000; // browsers allow about 64 KB while the app is left
 const FATAL = ['key', 'region'];
+const OVERLOADED = ['overloaded', 'lost'];
 
 /** @type {App} */
 let app;
@@ -96,7 +97,7 @@ async function checkRequest(job) {
   if (first) asked = asked.map((meal, i) => ({ ...meal, ref: i + 1 }));
   asked = asked.map((meal) => ({ ...meal, products: namedIn(app.state.profile.foods, meal.input).map(({ said }) => said) }));
   let task = checkTask(asked);
-  // The oldest wait for the next check if they do not fit.
+  // What gains least waits for the next check if they do not fit.
   while (document.visibilityState === 'hidden' && !task.images.length && asked.length > 1
     && bytes(task) > KEEPALIVE_BYTES) {
     asked.pop();
@@ -212,7 +213,7 @@ function takeChecks(job, checks) {
   // Own products, as after a quick estimate.
   const named = checks.map((check) => {
     const input = meals.find((meal) => meal.id === job.snapshot[check.ref - 1]?.id)?.input;
-    return { ...check, items: check.items.map(ownNames(app.state.profile.foods, input)) };
+    return { ...check, items: check.items.map(ownNames(app.state.profile.foods, input, app.state.foods)) };
   });
   const { updates } = applyChecks(meals, job.snapshot, named, (raw) => resolveItem(raw, sources));
   // A new estimate that was asked for wins.
@@ -263,8 +264,10 @@ async function look(kind, models, mine) {
       await store(kind, failed(jobOf(kind), app.state.counter, model, result.failure?.kind ?? 'busy', now));
     } else {
       // Taken over before the job goes: asked again after a crash, it changes nothing twice.
-      if (kind === 'check') takeChecks(job, value);
-      else takeIdeas(value);
+      if (kind === 'check') {
+        takeChecks(job, value);
+        if (app.state.background.overload) set({ overload: null });
+      } else takeIdeas(value);
       await set({ [kind]: answered(jobOf(kind), model, now) });
       end(kind);
       return;
@@ -296,7 +299,12 @@ async function pump(kind, leaving = false) {
         break;
       }
       const step = nextStep(jobOf(kind), app.state.counter, now, { online: navigator.onLine });
-      if (step.do === 'giveUp') end(kind);
+      if (step.do === 'giveUp') {
+        // An overloaded Google must not use up the day: the next check waits, and asks once only.
+        if (kind === 'check' && step.why === 'failed'
+          && jobOf(kind).requests.some((r) => OVERLOADED.includes(r.result))) set({ overload: now });
+        end(kind);
+      }
       else if (step.do === 'ask') await ask(kind, step.model, mine);
       else if (step.do === 'look') await look(kind, step.models, mine);
       else {
@@ -322,10 +330,12 @@ function considerCheck({ opened = false, leaving = false }) {
   const now = Date.now();
   const due = checkDue({
     meals: meals.filter((meal) => !jobs[meal.id]), now, checks: background.checks, tried: background.tried,
-    job: background.check, counter: app.state.counter, lastChange: background.lastChange, opened, leaving,
+    job: background.check, counter: app.state.counter, lastChange: background.lastChange,
+    overload: background.overload, opened, leaving,
   });
   if (!due) return;
-  set({ check: newJob('check', now, snapshot(due)) });
+  const once = !!background.overload && pacificDay(background.overload) === pacificDay(now);
+  set({ check: newJob('check', now, snapshot(due), once) });
   pump('check', leaving);
 }
 

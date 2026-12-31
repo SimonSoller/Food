@@ -27,6 +27,7 @@ import { renderMyFoods } from './ui/myfoods.js';
 import { renderMeal } from './ui/meal.js';
 import { arrive, enterScreen, follow, reducedMotion } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
+import { keepCopy, offerCopy } from './ui/backup.js';
 import { renderToday } from './ui/today.js';
 import { keptDraft, leaveIdeas, renderIdeas, restoreDraft, shownIds } from './ui/ideas.js';
 import { enteringDone } from './ui/add.js';
@@ -56,14 +57,14 @@ const main = document.getElementById('main');
 const VALUES = {
   profile: 'profile', ai: 'ai', counter: 'counter', jobs: 'estimates', aiError: 'aiError',
   lastBackup: 'lastBackup', snoozed: 'backupSnoozed', hinted: 'aiHinted', fridge: 'fridge', intro: 'intro',
-  background: 'background', corrections: 'corrections',
+  background: 'background', corrections: 'corrections', wiped: 'wiped',
 };
 // No job, and nothing asked in the background yet.
 const idle = () => ({ check: null, ideas: null, checks: [], tried: [], lastIdeas: null, lastChange: null, gone: [] });
 const fresh = () => ({
   profile: cleanProfile(null), ai: { on: false, key: '' }, counter: current(null, Date.now()), jobs: {},
   aiError: null, lastBackup: null, snoozed: null, hinted: false, fridge: null, intro: null, background: idle(),
-  corrections: [],
+  corrections: [], wiped: null,
 });
 
 /** @type {State} */
@@ -515,19 +516,27 @@ const app = {
     if (!before.on && ai.on) pump();
   },
 
-  replaceAll({ meals, dishes, prepared, profile }) {
-    return replace({ meals, dishes, prepared, photos: [] },
-      { [VALUES.profile]: profile, [VALUES.jobs]: {}, [VALUES.snoozed]: null, [VALUES.corrections]: null },
-      { meals, dishes, prepared, profile, jobs: {}, snoozed: null, corrections: [] });
+  // Replacing by a file is on purpose: copies of before are not wanted any more. `fromCopy`: they stay.
+  async replaceAll({ meals, dishes, prepared, profile }, { fromCopy = false } = {}) {
+    const wiped = fromCopy ? state.wiped : Date.now();
+    const done = await replace({ meals, dishes, prepared, photos: [] },
+      { [VALUES.profile]: profile, [VALUES.jobs]: {}, [VALUES.snoozed]: null, [VALUES.corrections]: null, [VALUES.wiped]: wiped },
+      { meals, dishes, prepared, profile, jobs: {}, snoozed: null, corrections: [], wiped });
+    if (done && !fromCopy) await db.dropCopies().catch(() => {});
+    return done;
   },
 
   // Everything but the count of today's requests: Google keeps counting too.
-  deleteAll() {
+  async deleteAll() {
     const gone = Object.entries(VALUES).filter(([name]) => name !== 'counter' && name !== 'background').map(([, key]) => [key, null]);
     state.background = { ...state.background, gone: [] }; // the key goes
     const { counter, background, ...empty } = fresh();
-    return replace({ meals: [], dishes: [], prepared: [], photos: [] }, Object.fromEntries(gone),
-      { meals: [], dishes: [], prepared: [], ...empty });
+    // Remembered, so that a copy which could not be removed is never offered.
+    const wiped = Date.now();
+    const done = await replace({ meals: [], dishes: [], prepared: [], photos: [] },
+      { ...Object.fromEntries(gone), [VALUES.wiped]: wiped }, { meals: [], dishes: [], prepared: [], ...empty, wiped });
+    if (done) await db.dropCopies().catch(() => {});
+    return done;
   },
 
   announce(text) {
@@ -561,6 +570,13 @@ function followTheDay() {
 }
 
 const UPDATE_WAIT_MS = 8000;
+// The daily copy waits until the start is over.
+const COPY_AFTER_MS = 4000;
+let copying;
+const copyLater = () => {
+  clearTimeout(copying);
+  copying = setTimeout(keepCopy, COPY_AFTER_MS, app);
+};
 // The sister app shares the origin.
 const DRAFTS = 'food-drafts';
 let reloading = false;
@@ -641,6 +657,9 @@ async function start() {
     await Promise.all([load(), loadData()]);
   } catch (error) {
     showError('Die gespeicherten Daten konnten nicht geladen werden. Bitte die App neu öffnen.', error);
+    await loadData();
+    startEstimates(app); // what a restore drops must be there; nothing is asked without data
+    if (await offerCopy(app, { unreadable: true })) location.reload();
     return;
   }
   for (const tab of document.querySelectorAll('#tabs button')) {
@@ -669,11 +688,13 @@ async function start() {
   startEstimates(app);
   startBackground(app);
   followTheDay();
+  offerCopy(app);
+  copyLater();
   document.addEventListener('visibilitychange', () => {
     if (hidden()) {
       keepTexts(app);
       whenQuiet();
-    } else takeStored().then(resume);
+    } else takeStored().then(resume).then(copyLater);
   });
   window.addEventListener('pagehide', () => keepTexts(app));
   db.requestPersistence();

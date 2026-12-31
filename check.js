@@ -7,6 +7,9 @@ import { allowed, MODELS, nextReset, pacificDay } from './quota.js';
 export const QUIET_MS = 5000; // nothing changed this long: quick corrections and entries in a row go together
 export const RETRY_MS = 3_600_000; // a meal sent without a result is not sent again as it was for this long
 const CHECKS_PER_DAY = 6; // of the quota day, so that single entries do not use everything up
+export const OVERLOAD_PAUSE_MS = 2 * 3_600_000; // after a check that found Google overloaded
+const WAITED_MS = 86_400_000; // a meal this old goes before all newer ones, so that none is left out for ever
+const BIG_KCAL = 600; // from here on a meal is worth more to check
 const EXPIRING_MS = 2 * 3_600_000; // this close to the reset, what is left may be used
 const MAX_AGE_MS = 7 * 86_400_000; // what is older is not checked any more
 const MAX_MEALS = 15; // per check, so that the answer stays manageable
@@ -30,7 +33,7 @@ export function needsCheck(meal, now) {
 
 // Whether no further check may be started today.
 function usedUp(checks, counter, now) {
-  if (!(allowed(counter, 'helium', now) || allowed(counter, 'hydrogen', now))) return true;
+  if (!allowed(counter, 'helium', now)) return true;
   return nextReset(now) - now > EXPIRING_MS
     && checks.filter((at) => pacificDay(at) === pacificDay(now)).length >= CHECKS_PER_DAY;
 }
@@ -73,7 +76,7 @@ export function checkState(meal, { now, possible, background, counter = null }) 
   if (meal.state !== 'estimated') return null;
   if (adjusted) return 'hand';
   const gone = background.gone ?? [];
-  if (!needsCheck(meal, now) || !possible || [MODELS.helium, MODELS.hydrogen].every((model) => gone.includes(model))) {
+  if (!needsCheck(meal, now) || !possible || gone.includes(MODELS.helium)) {
     return 'quick';
   }
   const job = background.check;
@@ -83,8 +86,23 @@ export function checkState(meal, { now, possible, background, counter = null }) 
   return needsCheck(meal, nextReset(now)) ? 'later' : 'quick';
 }
 
+// What a check is likely to gain: unsure ingredients before pictures before many calories.
+const gain = (meal) => (!meal.items.length || meal.items.some((item) => item.unsure) ? 4 : 0)
+  + (meal.photo ? 2 : 0) + (sums(meal.items, meal.portion).kcal >= BIG_KCAL ? 1 : 0);
+
 /**
- * The meals to check now, newest first, or null: everything unchecked, as soon as possible, so that the answer is
+ * The order of checking: meals that have waited a day, the oldest first; then what gains most, newest first among
+ * equals. As only MAX_MEALS go into one check, nothing is passed over for longer than a day this way.
+ */
+export function checkOrder(meals, now) {
+  const age = (meal) => now - Date.parse(meal.at);
+  const waited = (meal) => age(meal) >= WAITED_MS;
+  return [...meals].sort((a, b) => waited(b) - waited(a)
+    || (waited(a) ? age(b) - age(a) : gain(b) - gain(a) || age(a) - age(b)));
+}
+
+/**
+ * The meals to check now, in the order of checkOrder(), or null: everything unchecked, as soon as possible, so that the answer is
  * there when the app is opened the next time.
  * @param {object} state
  * @param {object[]} state.meals
@@ -94,20 +112,21 @@ export function checkState(meal, { now, possible, background, counter = null }) 
  * @param {object | null} state.job the check job under way
  * @param {object | null} [state.counter] of quota.js
  * @param {number | null} state.lastChange when a meal was last added or changed
+ * @param {number | null} [state.overload] when a check last brought nothing as Google was overloaded
  * @param {boolean} [state.opened] the app was just opened or is back online: what is there does not wait
  * @param {boolean} [state.leaving] the app is being left: at once, and only meals without picture, which fit into a
  *   keepalive request
  */
 export function checkDue({
-  meals, now, checks, tried = [], job, counter = null, lastChange, opened = false, leaving = false,
+  meals, now, checks, tried = [], job, counter = null, lastChange, overload = null, opened = false, leaving = false,
 }) {
   if (job || usedUp(checks, counter, now)) return null;
+  if (overload && now - overload < OVERLOAD_PAUSE_MS) return null;
   if (!opened && !leaving && lastChange && now - lastChange < QUIET_MS) return null;
   const recent = tried.filter(({ at }) => now - at < RETRY_MS);
   const sent = (meal) => recent.some((was) => was.id === meal.id && was.print === print(meal));
   const due = meals.filter((meal) => needsCheck(meal, now) && !(leaving && meal.photo) && !sent(meal));
-  due.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  return due.length ? due.slice(0, MAX_MEALS) : null;
+  return due.length ? checkOrder(due, now).slice(0, MAX_MEALS) : null;
 }
 
 // Tells a changed meal from the one sent, without keeping it twice.
@@ -180,11 +199,15 @@ export function applyChecks(meals, sent, checks, resolve) {
     // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction.
     const items = packNames(meal.items, raw).map(({ label, ...entry }) => {
       const alike = (item) => normalize(item.name) === normalize(entry.name);
+      // „Wie sonst“ is what this person has: the check does not guess over it.
+      const usual = meal.items.find((item) => item.usual && alike(item));
+      if (usual) entry = { ...entry, count: undefined, unit: undefined };
       const same = entry.unit && meal.items.find((item) => item.unit === entry.unit && item.count === entry.count
         && alike(item));
       // Only where pictures went along can anything have been read from a pack.
       const read = !!(label && was.seen);
-      const item = resolve({ ...entry, ...(same && { grams: same.grams }), ...(read && { label }) });
+      const resolved = resolve({ ...entry, ...((usual ?? same) && { grams: (usual ?? same).grams }), ...(read && { label }) });
+      const item = usual ? { ...resolved, assumed: true, usual: true } : resolved;
       // What was read from a pack before stays, unless the check read it again.
       const packed = !read && item.from !== 'mine' && meal.items.find((old) => old.from === 'label' && alike(old));
       if (!packed) return item;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE, check, checkKey, drop, failureError, GeminiError, generate, isKey, LOST, start } from '../gemini.js';
+import { BASE, check, checkKey, drop, failureError, GeminiError, generate, isKey, LOST, race, start } from '../gemini.js';
 
 const reply = (status, body) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 /** A fake fetch that answers the n-th call, noting every call. */
@@ -263,4 +263,91 @@ test('generate: a recording goes after the pictures as WAV, and is waited for lo
     t.mock.timers.tick(1000);
     assert.deepEqual(await waiting, { failure: LOST, requests: 1 });
   }
+});
+
+// Requests that are answered by hand: `say[0](outcome)`; `signals[0]` tells whether it was aborted.
+function hand() {
+  const say = [];
+  const signals = [];
+  const sent = [];
+  const ask = (model, signal, index) => new Promise((done) => {
+    sent.push(model);
+    say[index] = done;
+    signals[index] = signal;
+  });
+  return { say, signals, sent, ask };
+}
+const tick = () => new Promise((done) => setImmediate(done));
+const good = { value: {} };
+const busy = { failure: { kind: 'overloaded' } };
+const THREE = ['a', 'b', 'a'];
+const run = (h, options) => race(THREE, { after: 5000, ...options }, h.ask);
+
+test('race: one more after each wait, the first usable answer wins and the others are aborted', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = hand();
+  const done = run(h);
+  t.mock.timers.tick(4999);
+  assert.deepEqual(h.sent, ['a']);
+  t.mock.timers.tick(1);
+  assert.deepEqual(h.sent, ['a', 'b']);
+  t.mock.timers.tick(5000);
+  assert.deepEqual(h.sent, THREE);
+  t.mock.timers.tick(60_000);
+  h.say[1](good);
+  assert.deepEqual(await done, { winner: good, ended: [['b', good]] });
+  assert.ok(h.signals[0].aborted && h.signals[2].aborted);
+});
+
+test('race: a failure of the last brings the next at once, one of an earlier one does not', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let h = hand();
+  let done = run(h);
+  h.say[0](busy);
+  await tick();
+  assert.deepEqual(h.sent, ['a', 'b']);
+  h.say[1](busy);
+  await tick();
+  assert.deepEqual(h.sent, THREE);
+  h.say[2](busy);
+  assert.deepEqual(await done, { winner: null, ended: [['a', busy], ['b', busy], ['a', busy]] });
+  h = hand();
+  done = run(h);
+  t.mock.timers.tick(5000);
+  h.say[0](busy);
+  await tick();
+  assert.deepEqual(h.sent, ['a', 'b']);
+  t.mock.timers.tick(5000);
+  assert.deepEqual(h.sent, THREE);
+  h.say[1](good);
+  assert.equal((await done).winner, good);
+});
+
+test('race: nothing follows where it cannot help, after nothing was sent, or after being dropped', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const first of [busy, null]) {
+    const h = hand();
+    const done = run(h, { instead: () => false });
+    h.say[0](first);
+    assert.equal((await done).winner, null);
+    t.mock.timers.tick(5000);
+    assert.deepEqual(h.sent, ['a']);
+  }
+  // The next one is not sent: the first is still waited for.
+  let h = hand();
+  let done = run(h);
+  t.mock.timers.tick(5000);
+  h.say[1](null);
+  await tick();
+  h.say[0](good);
+  assert.equal((await done).winner, good);
+  h = hand();
+  const controller = new AbortController();
+  done = run(h, { signal: controller.signal });
+  controller.abort();
+  assert.deepEqual(await done, { winner: null, ended: [] });
+  t.mock.timers.tick(5000);
+  assert.deepEqual(h.sent, ['a']);
+  assert.ok(h.signals[0].aborted);
+  assert.deepEqual(await race([], {}, h.ask), { winner: null, ended: [] });
 });

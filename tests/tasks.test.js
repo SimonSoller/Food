@@ -32,7 +32,7 @@ test('mealTask: text, pictures, both, and the user text kept as data', () => {
   assert.ok(mealTask({ text: 'a '.repeat(9000) }).prompt.length < 5000);
   assert.deepEqual(task.schema.required, ['name', 'items', 'assumption']);
   assert.deepEqual(task.schema.properties.items.items.required,
-    ['name', 'grams', 'kcal100', 'protein100', 'carbs100', 'fat100', 'count', 'unit']);
+    ['name', 'grams', 'kcal100', 'protein100', 'carbs100', 'fat100', 'count', 'unit', 'assumed']);
 });
 
 test('fridgeTask and stepsTask', () => {

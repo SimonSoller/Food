@@ -5,11 +5,14 @@ import { deleteRecord, getRecord, updateRecord } from '../db.js';
 import { notEaten } from '../diet.js';
 import { editDish, foreignTerms, namesForAi, newIdeas, stepsAllowed } from '../dishes.js';
 import { accepts, acceptsSteps, failed, nextList, nextSteps, nextUp, phaseOf, sending, stepsKey, wakeAt } from '../estimate.js';
-import { addItems, fridgeDay, fridgeItems } from '../fridge.js';
-import { generate, GeminiError } from '../gemini.js';
+import { addItems, fridgeDay, fridgeItems, photographed } from '../fridge.js';
+import { generate, GeminiError, race } from '../gemini.js';
+import { withUsual } from '../habits.js';
 import { namedIn, ownNames } from '../mine.js';
 import { resolveItem, sourcesOf, sums } from '../nutrition.js';
-import { allowed, count, current, exhaust, MODELS, nextReset, uncount } from '../quota.js';
+import {
+  ALONE_TIMEOUT_MS, allowed, count, current, exhaust, HEDGE_MS, inputOf, MODELS, nextReset, quickModels, uncount,
+} from '../quota.js';
 import {
   dishesTask, fridgeTask, joinSaid, labelTask, mealTask, readDishes, readFridge, readLabel, readMeal, readSteps,
   stepsTask,
@@ -17,10 +20,10 @@ import {
 import { showError, toast } from './dom.js';
 import { context } from './fit.js';
 import { whole } from './number.js';
+import { toSend } from './photos.js';
 
 /** @typedef {import('../types.js').App} App */
 
-const KIND = 'flashLite';
 const LONGEST_SLEEP = 3_600_000;
 const IDEAS_ASKED = 3;
 
@@ -32,8 +35,8 @@ let label = null;
 let timer;
 
 export const canAsk = ({ ai }) => ai.on && ai.key !== '';
-/** Why nothing is asked any more until the reset, or null. */
-export const quotaUsed = (state, now = Date.now()) => !allowed(state.counter, KIND, now);
+/** Whether no model is left for quick requests until the reset. */
+export const quotaUsed = (state, now = Date.now()) => !quickModels(state.counter, now).length;
 /** „9 Uhr“: when Google's day starts again, in local time. */
 export function resetTime(now = Date.now()) {
   const at = new Date(nextReset(now));
@@ -218,51 +221,97 @@ const setJob = (id, job) => {
 };
 
 /**
- * One counted request for `task`, on behalf of the job of `own`. Resolves with what came back, { value } or
- * { failure }, or with null if nothing is to be done with it: not sent, refused, offline or dropped. The failure is
- * then already noted in the job.
+ * The counted requests for `task`, on behalf of the job of `own`: more than one if a model is slow or fails
+ * (quickModels()). Resolves with what came back, { value } or { failure }, or with null if nothing is to be done with
+ * it: not sent, refused, offline or dropped. The failure is then already noted in the job.
  */
 async function request(task, own) {
   const { key } = app.state.ai;
+  const models = quickModels(app.state.counter, Date.now());
+  const timeout = models.join() === 'hydrogen' ? ALONE_TIMEOUT_MS : undefined;
+  const gone = new Set(); // models Google does not offer: not asked a second time
+  const { winner, ended } = await race(
+    models,
+    {
+      after: HEDGE_MS[inputOf(task)],
+      signal: own.controller.signal,
+      // Without a network or with a refused key the next one brings nothing either.
+      instead: ({ error }) => !error || error.kind === 'model',
+    },
+    async (kind, signal, index) => {
+      if (gone.has(kind)) return null;
+      const outcome = await send(kind, task, own, key, { signal, timeout }, index === 0);
+      if (outcome?.error?.kind === 'model') gone.add(kind);
+      return outcome;
+    },
+  );
+  await app.catchUp();
+  if (running !== own) return null;
+  if (winner) {
+    proven(key);
+    return winner;
+  }
+
+  const job = app.state.jobs[own.id];
+  if (!job || !ended.length) return null;
+  const errors = ended.filter(([, { error }]) => error && error.kind !== 'aborted');
+  // A model that Google does not offer any more stops everything only if it is Flash-Lite.
+  const fatal = errors.find(([kind, { error }]) => error.kind === 'key' || error.kind === 'region'
+    || (error.kind === 'model' && kind === 'flashLite'))?.[1].error;
+  if (fatal) {
+    setJob(own.id, failed(job, 'fatal'));
+    refuse(key, fatal);
+    return null;
+  }
+  if (errors.some(([, { error }]) => error.kind === 'offline')) {
+    setJob(own.id, failed(job, 'offline'));
+    return null;
+  }
+  // „Used up“ only where no model said anything else.
+  const failures = ended.map(([, outcome]) => outcome.failure ?? (outcome.error?.kind === 'model' && { kind: 'busy' }))
+    .filter(Boolean);
+  const failure = failures.find(({ kind }) => kind !== 'quota') ?? failures[0];
+  return failure ? { failure } : null;
+}
+
+// One request to one model, see race(). The first of a job notes the try.
+async function send(kind, task, own, key, { signal, timeout }, first) {
+  if (!first) {
+    // Only the tab that is looked at asks.
+    if (document.visibilityState === 'hidden') return null;
+    await app.catchUp();
+    if (running !== own || !app.state.jobs[own.id] || !allowed(app.state.counter, kind, Date.now())) return null;
+  }
   const now = Date.now();
-  const counter = count(app.state.counter, KIND, now);
-  const stored = await Promise.all([
-    app.put('counter', counter),
-    setJob(own.id, sending(app.state.jobs[own.id], now)),
-  ]);
+  const counter = count(app.state.counter, kind, now);
+  const writes = [app.put('counter', counter)];
+  if (first) writes.push(setJob(own.id, sending(app.state.jobs[own.id], now)));
+  const stored = await Promise.all(writes);
   app.render();
-  const giveBack = () => app.put('counter', uncount(app.state.counter, KIND, counter.day));
+  const giveBack = () => app.put('counter', uncount(app.state.counter, kind, counter.day));
+  const countMore = (requests) => {
+    for (let i = 1; i < requests; i += 1) app.put('counter', count(app.state.counter, kind, Date.now()));
+  };
   // Without the count on record nothing is sent.
-  if (stored.includes(false) || running !== own) {
+  if (stored.includes(false) || running !== own || signal.aborted) {
     giveBack();
     return null;
   }
 
-  let result;
   try {
-    result = await generate(key, { model: MODELS.flashLite, ...task }, { signal: own.controller.signal });
+    const result = await generate(key, { model: MODELS[kind], ...task }, { signal, ...(timeout && { timeout }) });
+    // Before the answer is written into what another tab may have changed meanwhile.
+    await app.catchUp();
+    countMore(result.requests);
+    if (result.failure?.kind === 'quota') app.put('counter', exhaust(app.state.counter, kind, Date.now()));
+    return result;
   } catch (error) {
     if (!(error instanceof GeminiError)) throw error;
     await app.catchUp();
     if (!error.requests) giveBack();
-    for (let i = 1; i < error.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
-    if (running !== own || error.kind === 'aborted') return null;
-    const job = app.state.jobs[own.id];
-    if (!job) return null;
-    if (error.kind === 'offline') {
-      setJob(own.id, failed(job, 'offline'));
-      return null;
-    }
-    setJob(own.id, failed(job, 'fatal'));
-    refuse(key, error);
-    return null;
+    countMore(error.requests);
+    return { error };
   }
-  // Before the answer is written into what another tab may have changed meanwhile.
-  await app.catchUp();
-  if (result.value) proven(key);
-  for (let i = 1; i < result.requests; i += 1) app.put('counter', count(app.state.counter, KIND, Date.now()));
-  if (result.failure?.kind === 'quota') app.put('counter', exhaust(app.state.counter, KIND, Date.now()));
-  return running === own ? result : null;
 }
 
 async function ask(sent, own) {
@@ -283,7 +332,7 @@ async function ask(sent, own) {
   }
   // Own products named in the text, under the words of the text.
   const products = namedIn(app.state.profile.foods, text).map(({ said }) => said);
-  const result = await request(mealTask({ text, images, audio, products }), own);
+  const result = await request(mealTask({ text, images: toSend(images), audio, products }), own);
   if (result) apply(sent, result, { heard: !!audio, pictured: images.length > 0 });
 }
 
@@ -335,7 +384,10 @@ async function askForFound(own) {
     return;
   }
   const now = new Date();
-  app.put('fridge', fridgeDay(addItems(fridgeItems(app.state.fridge, now), found, job.removed), now));
+  // A photo shows all there is; words only add.
+  const there = fridgeItems(app.state.fridge, now);
+  const next = images.length ? photographed(there, found, job.removed, now) : addItems(there, found, job.removed);
+  app.put('fridge', fridgeDay(next, now));
   app.announce('Die Zutaten sind erkannt.');
 }
 
@@ -414,7 +466,11 @@ function apply(sent, { value, failure }, { heard, pictured }) {
   const sources = sourcesOf(app.state);
   // Spoken words are known only now.
   const text = heard ? joinSaid(meal.input, answer.said) : job.input ?? meal.input;
-  const items = answer.items.map(ownNames(app.state.profile.foods, text)).map((item) => resolveItem(item, sources));
+  const resolved = answer.items.map(ownNames(app.state.profile.foods, text, app.state.foods))
+    .map((item) => resolveItem(item, sources));
+  // Named without an amount: as much as the person usually has.
+  const others = app.state.meals.filter((other) => other.id !== meal.id);
+  const { items, assumption } = withUsual({ items: resolved, text, assumption: answer.assumption }, others, sources);
   // A name given by hand stays. Other changes by hand are gone with the old values.
   const retext = job.input !== undefined;
   const renamed = meal.name !== sent.name || !!sent.named;
@@ -422,7 +478,7 @@ function apply(sent, { value, failure }, { heard, pictured }) {
   // With another text the name follows it, unless somebody gave it.
   const name = renamed || (sent.byHand && !retext) ? meal.name : answer.name;
   const next = {
-    ...rest, name, items, assumption: answer.assumption, state: 'estimated', byHand: renamed,
+    ...rest, name, items, assumption, state: 'estimated', byHand: renamed,
     ...(renamed && { nameOnly: true }),
     ...(retext && { input: job.input, ...(meal.source === 'voice' && { typed: true }) }),
   };

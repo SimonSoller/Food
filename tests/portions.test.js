@@ -124,7 +124,7 @@ test('an ingredient stays between half and one and a half', () => {
   assert.equal(adapt([tofu()], 100).changed, false);
 });
 
-test('rounding to 5 g, below 20 g to 1 g, never over a limit', () => {
+test('rounding to 5 g, below 20 g to 1 g, below 5 g to 0.1 g, never over a limit', () => {
   assert.deepEqual(grams(adapt([pasta(62)], 62 * 1.1)), [70]);
   assert.deepEqual(grams(adapt([pasta(18)], 18 * 0.8)), [14]);
   // 1.25 × 62 = 77.5: 80 would break the limit.
@@ -132,8 +132,8 @@ test('rounding to 5 g, below 20 g to 1 g, never over a limit', () => {
   // 0.75 × 62 = 46.5: 45 would break the limit.
   assert.deepEqual(grams(adapt([pasta(62)], 0)), [50]);
   // A small amount stays within half of its own even after rounding.
-  assert.deepEqual(grams(adapt([tofu(1000), pasta(3)], 9999)), [1000, 4]);
-  assert.deepEqual(grams(adapt([tofu(1000), pasta(1)], 0)), [1000, 1]);
+  assert.deepEqual(grams(adapt([tofu(1000), pasta(3)], 9999)), [1000, 4.5]);
+  assert.deepEqual(grams(adapt([tofu(1000), pasta(1)], 0)), [1000, 0.5]);
 });
 
 test('rounding never goes against the direction', () => {
@@ -155,6 +155,18 @@ test('scaling for several portions', () => {
   assert.deepEqual(scaleItems(items, 3).map((i) => i.grams), [185, 18]);
   assert.deepEqual(scaleItems(items, 1), items);
   assert.equal(items[0].grams, 62);
+});
+
+test('small amounts keep a decimal and, counted anew, their unit', () => {
+  const spice = { ...item('Testgewürz', 0.6, 0), count: 2, unit: 'Prise' };
+  assert.deepEqual(scaleItems([spice], 2)[0], { ...spice, grams: 1.2, count: 4 });
+  assert.deepEqual(scaleItems([spice], 10)[0], { ...spice, grams: 6, count: 20 });
+  assert.equal(scaleItems([item('Testöl', 1.4, 900)], 3)[0].grams, 4.2);
+  assert.equal(scaleItems([item('Testöl', 2.3, 900)], 3)[0].grams, 7);
+  // From 5 g on: whole grams as before, and the unit goes.
+  const spoon = { ...item('Testöl', 12, 900), count: 1, unit: 'EL' };
+  assert.deepEqual(scaleItems([spoon], 2)[0], { ...item('Testöl', 25, 900) });
+  assert.deepEqual(mixPortions([spice], [spice], 1, 1)[0], { ...spice, grams: 1.2, count: 4 });
 });
 
 test('the default shares are the start values', () => {

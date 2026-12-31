@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { excluded, inFridge, needIdeas, rank, reasonFor, score, suggestions } from '../suggest.js';
+import { excluded, inFridge, mainOf, needIdeas, rank, reasonFor, recentMains, score, suggestions } from '../suggest.js';
 
 const item = (name, grams = 100, kcal100 = 100, protein100 = 5) => ({ name, grams, kcal100, protein100 });
 const dish = (id, names, extra = {}) => ({
@@ -390,4 +390,57 @@ test('the example fridge and profile of the plan', () => {
   const shown = ids(suggestions(dishes, context));
   assert.deepEqual(shown, ['Spaghetti Bolognese', 'Shakshuka', 'Zucchini-Nudeln']);
   assert.ok(!ids(rank(dishes, context)).includes('Pilzrisotto'));
+});
+
+const food = (name, grams, protein100, kcal100 = 100) => ({ name, grams, kcal100, protein100 });
+const made = (id, items, extra) => ({ id, name: id, minutes: 20, origin: 'own', items, ...extra });
+const salmon = () => [food('Lachs, roh', 140, 20), food('Kartoffeln, roh', 250, 2)];
+const chicken = () => [food('Hähnchenbrust, roh', 150, 23), food('Reis, roh', 60, 8, 350)];
+
+test('the main ingredient: the heaviest source of protein, else the filling side', () => {
+  assert.equal(mainOf(salmon()), 'fisch');
+  assert.equal(mainOf(chicken()), 'gefluegel');
+  assert.equal(mainOf([food('Rote Linsen, trocken', 60, 23), food('Parmesan', 10, 35)]), 'linsen');
+  assert.equal(mainOf([food('Tofu', 180, 15), food('Sojasoße', 15, 8)]), 'soja');
+  // Too little protein to lead, and no false friends.
+  assert.equal(mainOf([food('Nudeln, roh', 90, 4, 350), food('Ei, roh', 30, 13)]), 'nudeln');
+  assert.equal(mainOf([food('Reis, roh', 70, 8, 350), food('Eiweißbrot', 100, 23, 220)]), 'reis');
+  assert.equal(mainOf([food('Gurke', 100, 1)]), null);
+  // The group of the food table decides what counts as protein.
+  const side = { group: () => 'side' };
+  assert.equal(mainOf([food('Lachssoße', 200, 20), food('Reis', 60, 8, 350)], side), 'reis');
+});
+
+test('recent mains: what was eaten today and on the two days before, not what waits', () => {
+  const meal = (at, items, state = 'estimated') => ({ at: `${at}T12:00:00`, state, items });
+  assert.deepEqual(recentMains([
+    meal('2027-01-17', chicken()), meal('2027-01-18', salmon()), meal('2027-01-20', chicken(), 'waiting'),
+  ], now), ['fisch']);
+});
+
+test('the same main ingredient counts less than the same dish, „muss weg“ and a full fridge', () => {
+  const fish = made('fish', salmon());
+  const lately = ctx({ recentMains: ['fisch'] });
+  assert.equal(score(fish, lately) - score(fish, ctx()), -12);
+  assert.equal(score(fish, { ...lately, prep: true }), score(fish, ctx({ prep: true })));
+  const other = made('other', chicken());
+  assert.ok(gain(fish, other, ctx({ recentMains: ['fisch'], mustGo: ['Lachs'] })) > 0);
+  assert.ok(gain(fish, other, ctx({ recentMains: ['fisch'], fridge: ['Lachs', 'Kartoffeln'] })) > 0);
+});
+
+test('three of a kind: an equally good other one stands in, a much worse one does not', () => {
+  const three = [made('a', salmon()), made('b', salmon()), made('c', salmon())];
+  const near = made('d', chicken(), { minutes: 40 });
+  const liked = profile({ dishes: { a: { rating: 1 }, b: { rating: 1 }, c: { rating: 1 } } });
+  assert.deepEqual(ids(suggestions([...three, near], ctx())), ['a', 'b', 'd']);
+  assert.deepEqual(ids(suggestions([...three, near], ctx({ profile: liked, maxMinutes: 30 }))), ['a', 'b', 'c']);
+});
+
+test('a list of earlier days orders, but hides nothing', () => {
+  const fish = made('fish', salmon());
+  const other = made('other', chicken());
+  const fridge = ['Lachs', 'Kartoffeln'];
+  assert.deepEqual(ids(suggestions([fish, other], ctx({ fridge }))), ['fish']);
+  assert.deepEqual(ids(suggestions([fish, other], ctx({ fridge, fridgeAge: 1 }))), ['fish', 'other']);
+  assert.ok(score(fish, ctx({ fridge })) > score(fish, ctx({ fridge, fridgeAge: 3 })));
 });

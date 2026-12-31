@@ -4,9 +4,11 @@
 /**
  * @typedef {{ name: string, grams: number, kcal100: number | null, protein100: number | null,
  *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine' | 'label' | 'shared', unsure?: true,
- *   count?: number, unit?: string }} Item
+ *   assumed?: boolean, usual?: true, count?: number, unit?: string }} Item
  *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food;
- *   `shared`: from a message of somebody else (sharing.js).
+ *   `shared`: from a message of somebody else (sharing.js);
+ *   `assumed`: nobody gave the amount (false: said, seen or typed; older items have none); `usual`: taken from earlier meals
+ *   (habits.js).
  */
 
 /**
@@ -35,11 +37,13 @@
  *   looked?: number }[] }} BackgroundJob see jobs.js; `snapshot`: the meals to check, see check.js */
 
 /** @typedef {{ check: BackgroundJob | null, ideas: BackgroundJob | null, checks: number[], lastIdeas: number | null,
- *   lastChange: number | null, gone: string[], tried?: { id: string, print: string, at: number }[] }} Background
+ *   lastChange: number | null, gone: string[], tried?: { id: string, print: string, at: number }[], overload?: number | null }} Background
  *   `checks`: when the checks of this quota day were started; `tried`: the meals sent in the last hour, not to be
- *   sent again as they were; `lastIdeas`: when the last ideas job was started; `lastChange`: when a meal was last added or changed; `gone`: models Google answered 404 for */
+ *   sent again as they were; `lastIdeas`: when the last ideas job was started; `lastChange`: when a meal was last added or changed; `gone`: models Google answered 404 for; `overload`: when a check last
+ *   brought nothing as Google was overloaded */
 
-/** @typedef {{ day: string, items: { name: string, mustGo?: boolean }[] }} Fridge what is there on `day` */
+/** @typedef {{ day: string, items: { name: string, mustGo?: boolean, added?: string }[] }} Fridge what is there; `day`: when it
+ *   was stored, `added`: when the thing came (without it: on `day`) */
 
 /** @typedef {{ id: string, name: string, minutes: number, reheats: boolean, items: Item[], steps: string[],
  *   origin: 'starter' | 'own' | 'idea', why?: string, createdAt?: number }} Dish
@@ -101,6 +105,7 @@
  * @property {number | null} lastBackup
  * @property {number | null} snoozed when the reminder of a backup was put off
  * @property {boolean} hinted whether it was said that the AI can be switched on
+ * @property {number | null} wiped when everything was last deleted or replaced by a file: copies of before are not used
  * @property {Fridge | null} fridge not in the backup
  * @property {'likes' | 'done' | null} intro the step of the start of the profile; null: the first
  * @property {ReturnType<typeof import('./foods.js').createFoods>} foods the food table
@@ -132,7 +137,8 @@
  * @property {(entry: Prepared) => void} savePrepared new or changed; with nothing left it goes
  * @property {(id: string) => void} removePrepared
  * @property {(ai: { on: boolean, key: string }) => void} saveAi
- * @property {(data: object) => Promise<boolean>} replaceAll restores a backup
+ * @property {(data: object, options?: { fromCopy?: boolean }) => Promise<boolean>} replaceAll restores a backup, or a copy
+ *   kept on the device
  * @property {() => Promise<boolean>} deleteAll
  * @property {(text: string) => void} announce to screen readers
  * @property {() => void} installUpdate

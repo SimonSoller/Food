@@ -209,6 +209,66 @@ export async function generate(key, task, options, thinking = true) {
   return value ? { value, requests: 1 } : { failure: failure('busy', candidate?.finishReason), requests: 1 };
 }
 
+/**
+ * Asks the models one after the other while the earlier ones still run: the next joins once `after` ms have passed
+ * since the last was asked, or as soon as that one brought nothing and `instead(outcome, model)` says so. The first
+ * outcome with a `value` wins, the other requests are aborted. `ask(model, signal, index)` sends one and resolves with
+ * what became of it, { value } | { failure } | { error }, or with null if nothing was sent. Resolves with
+ * { winner: outcome | null, ended: [[model, outcome]] }.
+ */
+export function race(models, { after = Infinity, signal, instead = () => true }, ask) {
+  return new Promise((resolve, reject) => {
+    const controllers = [];
+    const ended = [];
+    let open = 0;
+    let done = false;
+    let timer;
+    const finish = (winner) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      for (const controller of controllers) controller.abort();
+      resolve({ winner, ended: [...ended] });
+    };
+    const abort = () => finish(null);
+    const next = () => {
+      clearTimeout(timer);
+      if (done || controllers.length >= models.length) return;
+      const index = controllers.length;
+      const model = models[index];
+      const controller = new AbortController();
+      controllers.push(controller);
+      open += 1;
+      if (after < Infinity) timer = setTimeout(next, after);
+      ask(model, controller.signal, index).then((outcome) => {
+        open -= 1;
+        if (done) return;
+        if (outcome) ended.push([model, outcome]);
+        if (outcome?.value) {
+          finish(outcome);
+          return;
+        }
+        const last = index === controllers.length - 1;
+        // Nothing sent, or nothing the next one could mend: it does not follow.
+        if (!outcome || !instead(outcome, model)) {
+          if (last) clearTimeout(timer);
+        } else if (last || !open) next();
+        if (!open) finish(null);
+      }, (error) => {
+        finish(null);
+        reject(error);
+      });
+    };
+    if (signal?.aborted || !models.length) {
+      finish(null);
+      return;
+    }
+    signal?.addEventListener('abort', abort);
+    next();
+  });
+}
+
 // It goes into an address: nothing that could lead elsewhere.
 const isId = (id) => typeof id === 'string' && /^(?!\.+$)[\w.=-]{1,1000}$/.test(id);
 const address = (id) => {

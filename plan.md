@@ -62,6 +62,8 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 - **Danach antippen:** Zutaten und Gramm ändern, Portion ½ / 1 / 1½ / 2 oder in Schritten von ⅛ (⅛ bis 4). Unsichere Annahmen stehen dabei („2 Brötchen, 40 g Käse angenommen“).
 - **Ohne Netz oder bei Überlastung** bleibt die Mahlzeit stehen und wird später geschätzt. Von Hand eintragen geht immer.
 - **Ganz ohne KI:** Favoriten, „nochmal wie …“, Vorgekochtes und **einfache Einträge**: „2 Eier“, „250 g Magerquark, 2 Scheiben Mischbrot und eine Banane“. Auch „Magerquark 250 g“. Das geht nur, wenn die App jeden Teil sicher versteht und ein Gewicht dafür kennt. Sonst fragt sie die KI.
+- **Übliche Menge:** Nennt der Text ein Lebensmittel ohne Menge („Magerquark“) und wurde die Menge nur angenommen, nimmt die App, was du sonst davon hast, und schreibt „320 g Magerquark, wie sonst“. Gezählt werden die letzten 10 Mengen desselben Lebensmittels (eigenes, sonst derselbe Eintrag der Tabelle; roh und gekocht sind zwei) aus 90 Tagen, die du genannt, getippt oder geändert hast, oder die im Bild zu sehen waren; bei älteren Mahlzeiten nur von Hand Eingetragenes und getippte Zahlen. Es braucht mindestens 3, und zwei Drittel liegen höchstens 30 % um ihren Median. Angenommene zählen nie. Zutaten eines Gerichts, die du nicht nennst, bleiben. Die Nachprüfung ändert „wie sonst“ nicht.
+- **Ähnliche Einträge** werden wie derselbe wiedererkannt: dieselben Teile (getrennt durch „und“, „mit“, „plus“, „dazu“, Komma) mit denselben Mengen in anderer Reihenfolge, „ein Kaffee“ wie „Kaffee“. Nicht bei „ohne“, „kein“, „oder“ oder einer Menge, die allein steht. Der wortgleiche Eintrag geht vor.
 - **Sprache:** Knopf „Sprechen“ neben „Foto“, auch beim Kühlschrank. Antippen, reden, „Fertig“, dann liegt die Aufnahme im Eingabefeld (beim Kühlschrank geht sie gleich ab); nach 60 s hört die Aufnahme von selbst auf. Die App wandelt sie in WAV um (16 kHz, mono), weil Google dieses Format sicher annimmt. Mit der Schätzung kommt zurück, was verstanden wurde. Das steht danach als Text in der Mahlzeit, und die Aufnahme wird sofort gelöscht.
 - Berichte nennen wiederholte Nachfragen nach dem Mikrofon und Ausfälle in Apps vom Startbildschirm. Klappt es am iPhone nicht, bleibt die Diktiertaste der Tastatur.
 - **Fotos:** über die Kamera-Auswahl des Telefons, ohne Dauererlaubnis. Vor dem Senden auf etwa 1.024 px verkleinert und neu gespeichert, damit Ort und andere Angaben nicht mitgehen. Keine Personen fotografieren. Ein Tipp auf ein Foto, im Eingabefeld oder in der Mahlzeit, zeigt es bildschirmfüllend zum Hineinzoomen (zwei Finger, Doppeltipp).
@@ -92,9 +94,13 @@ Welcher Wert pro 100 g gilt:
 4. die Nährwerttabelle in der App,
 5. der Wert der KI, wenn er plausibel ist: 0 bis 900 kcal, Eiweiß höchstens 100 g, und Eiweiß × 4 nicht mehr als die Kalorien (kleine Rundung erlaubt). Sonst „unsicher“.
 
+**Passen die Kalorien zu den Nährstoffen?** 4 × Eiweiß + 4 × Kohlenhydrate + 9 × Fett, bei Werten der KI und von Packungen. Ist die Angabe etwa 4,2-mal so hoch, sind es kJ, und die App rechnet um. Liegt sie mehr als 80 kcal und 40 % darüber (außer bei Alkohol) oder mehr als 50 kcal darunter und unter 60 %, gilt die Tabelle, wenn sie das Lebensmittel kennt; sonst bleibt der Wert, als „unsicher“. Alle Einträge der Tabelle bestehen die Prüfung.
+
 **Meine Lebensmittel** (unter „Mehr“): deine Werte pro 100 g und deine Gewichte. Änderst du in einer Mahlzeit die Gramm von „2 Scheiben …“, merkt sich die App das Gewicht einer Scheibe und sagt es, mit „Nur diesmal“. Eine Zutat lässt sich auch ganz als eigenes Lebensmittel merken, und die Nährwerttabelle einer Packung lässt sich fotografieren: Das füllt nur das Formular, speichern musst du.
 
 **Eigene Produkte wiedererkennen:** Kommt der Name eines eigenen Lebensmittels (oder ein Zweitname, „Auch genannt“) im Text vor, bittet die App die KI, genau diesen Namen zu nehmen. An Google geht damit nichts, was nicht schon im Text steht. Antwortet die KI mit einem längeren Namen, ordnet die App ihn selbst zu. Das gilt nur für Lebensmittel mit Werten: Ein Eintrag, der nur ein Gewicht kennt („Brot“), würde sonst „Vollkornbrot“ verdrängen. Mit der echten KI noch nicht gemessen.
+
+**Eigene Sorte ohne Worte:** Meint der Name der KI („Kuhmilch“, „Milch 3,5 %“) einen Tabelleneintrag, dessen Name oder Zweitname auch dein Lebensmittel trägt („Milch“), gilt deines. Nicht, wenn du eine andere Sorte nennst („Vollmilch“, „3,5“, „fettarm“), bei Werten von einer Packung, wenn zwei eigene passen oder wo die Tabelle roh und gekocht trennt.
 
 **Häufige Produkte:** Kommt eine Zutat in drei verschiedenen Mahlzeiten vor, ohne dass die Tabelle oder „Meine Lebensmittel“ sie genau kennt, schlägt die App auf „Heute“ einmal vor, die Packung zu fotografieren. „Nicht mehr fragen“ gilt für diese Zutat für immer. „Nochmal“, Favoriten (`again`), Vorgekochtes und Geteiltes zählen nicht mit.
 
@@ -134,11 +140,15 @@ Welcher Wert pro 100 g gilt:
 3. Was immer da ist (Öl, Nudeln, Gewürze), steht in einer eigenen Vorratsliste.
 4. **Die App sucht selbst** passende Gerichte, ohne KI und sofort.
 
+**Die Liste merkt sich, was da ist.** Jede Zutat bleibt 4 Tage (den Tag des Hinzufügens mitgezählt); noch einmal genannt oder gesehen, zählt sie neu. Ein neues Foto zeigt alles: Von früheren Tagen bleibt nur, was wieder zu sehen ist (samt „muss weg“); was heute dazukam, bleibt. Gesprochenes und Getipptes ergänzt nur. Nach „Gegessen“ oder „Aufheben“ bei „Koche ich“ verlassen die verbrauchten frischen Zutaten die Liste, „Rückgängig“ holt sie zurück. Was man selten ganz verbraucht, bleibt (Eier, Milch, Butter, Käse, Joghurt, Würzsoßen, Öl, Trockenwaren, Zwiebeln, Knoblauch, Kartoffeln). Ist heute nichts dazugekommen, ordnet die Liste nur noch, je älter desto schwächer, und blendet kein Gericht aus.
+
 **Drei Vorschläge:** zwei bekannte und ein neues, mit einem Satz, warum es passt. Neue Gerichte kommen aus einem Vorrat an Ideen. Den füllt ein großes Modell im Hintergrund nach: 5 bis 10 auf einmal, wenn weniger als 5 passende übrig sind, höchstens einmal am Tag. Ist er leer oder passt nichts, fragt die App das schnelle Modell (etwa 3 s).
 
 **Reihenfolge** (einfache Punkte, in einem eigenen getesteten Modul):
 - Plus: Beliebtheit (gekocht, 👍/👎), viele Zutaten da, „muss weg“, passt zum kcal-Anteil dieser Mahlzeit und zum restlichen Eiweiß von heute, Zeit. Bei „Abnehmen“ wiegt „über dem Anteil“ stärker als Abzug, bei „Zunehmen“ „unter dem Anteil“, bei „Halten“ beides gleich.
 - Abzug: war in den letzten 4 Tagen dran.
+- Kleinerer Abzug (12 Punkte): gleiche Hauptzutat wie etwas, das heute oder an den 2 Tagen davor gegessen wurde, egal woher. „Muss weg“ und ein voller Kühlschrank wiegen mehr. Beim Vorkochen zählt das nicht.
+- **Hauptzutat:** die Eiweißquelle (Gruppe `protein` der Tabelle, mindestens 8 g Eiweiß) mit dem meisten Eiweiß: Geflügel, Fleisch, Fisch, Soja, Linsen, Kichererbsen, Bohnen, Ei, Quark, Käse. Sonst die Beilage mit den meisten kcal (Nudeln, Reis, Kartoffeln, Couscous, Brot, Hafer). Hätten alle drei Vorschläge dieselbe, tritt ein fast gleich gutes anderes Gericht an die Stelle eines davon (höchstens 10 Punkte weniger).
 - Ausgeschlossen: was nicht zur Ernährung (vegetarisch, vegan) passt, Unverträglichkeiten und „mag ich nicht“. Die App prüft jede Idee der KI selbst dagegen, bevor sie in den Vorrat oder auf den Bildschirm kommt.
 
 ### Portionsgröße: „Mein Ziel“
@@ -209,7 +219,7 @@ Was heute übrig ist, wird auf die Mahlzeiten verteilt, die noch kommen: Rest ×
   - `side` (wird angepasst): Nudeln, Reis, Kartoffeln, Brot, Soßen, Fette, Nüsse, Obst, Milch, Joghurt.
 - Nur für Zutaten, die **nicht** in der Tabelle stehen, gelten Schwellen: `protein` ab 20 % der kcal aus Eiweiß **und** mindestens 10 g Eiweiß pro 100 g, `veg` unter 60 kcal pro 100 g, sonst `side`.
 - Jede Zutat bleibt zwischen ½ und 1½ ihrer normalen Menge. Reicht das nicht, bleibt es bei dem, was so erreichbar ist.
-- Gerundet wird auf 5 g, unter 20 g auf 1 g.
+- Gerundet wird auf 5 g, unter 20 g auf 1 g, unter 5 g auf 0,1 g. Das gilt auch beim Hochrechnen auf mehrere Portionen; eine Menge unter 5 g behält dabei ihre Einheit (aus 2 Prisen werden 4).
 - Die Schwellen sind unsere Empfehlung und stehen als benannte Konstanten im reinen Modul.
 
 Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie dann etwas anderes vor.
@@ -227,6 +237,7 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 
 ## 7. Vorkochen
 - „Koche ich“ zeigt ohne Schritte nur die Zutaten. Der Knopf „Schritte vorschlagen“ fragt das schnelle Modell (eine Anfrage).
+- Was beim Kochen verbraucht wird, verlässt die Liste „Was ist da?“ (Kapitel 5).
 - „Vorkochen“ am Gericht: Portionen „Für mich“ (Standard 3) und „Für andere“ (Standard 0) wählen, die Mengen rechnen sich für den ganzen Topf hoch. „Aufheben für später“ merkt sich deine Portionen.
 - Auf „Heute“ ganz oben: „Chili, noch 2 Portionen“ mit „Gegessen“ (in Schritten von ⅛).
 - Am dritten Tag steht dort „heute aufessen“. Danach fragt die App „Noch da?“: aufgegessen, weggeworfen, noch da.
@@ -246,35 +257,40 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 ## 8. Gemini: welche Aufgabe, welches Modell, wann
 | Aufgabe | Modell | Wann | Du wartest? |
 |---|---|---|---|
-| Mahlzeit schätzen (Text, Foto, Ton) | Flash-Lite | beim Eintragen | kurz |
-| Kühlschrankfoto lesen | Flash-Lite | beim Fotografieren | kurz |
-| Vorschlag, wenn der Ideenvorrat nicht reicht | Flash-Lite | nur dann | kurz |
-| Schritte zu einem eigenen Gericht | Flash-Lite | Knopf „Schritte vorschlagen“ | kurz |
-| Nährwerttabelle einer Packung lesen | Flash-Lite | beim Fotografieren in „Meine Lebensmittel“ | kurz |
-| Schätzungen nachprüfen | Helium, sonst Hydrogen | kurz nach dem Eintragen, sonst beim nächsten Öffnen | nein |
+| Mahlzeit schätzen (Text, Foto, Ton) | Flash-Lite, dann Hydrogen | beim Eintragen | kurz |
+| Kühlschrankfoto lesen | Flash-Lite, dann Hydrogen | beim Fotografieren | kurz |
+| Vorschlag, wenn der Ideenvorrat nicht reicht | Flash-Lite, dann Hydrogen | nur dann | kurz |
+| Schritte zu einem eigenen Gericht | Flash-Lite, dann Hydrogen | Knopf „Schritte vorschlagen“ | kurz |
+| Nährwerttabelle einer Packung lesen | Flash-Lite, dann Hydrogen | beim Fotografieren in „Meine Lebensmittel“ | kurz |
+| Schätzungen nachprüfen | nur Helium | kurz nach dem Eintragen, sonst beim nächsten Öffnen | nein |
 | Ideen auffüllen | Helium, sonst Hydrogen | höchstens 1× am Tag | nein |
 
 - Modellnamen fest: `gemini-3.5-flash-lite`, `gemini-helium`, `gemini-4-hydrogen`. Nie bezahlte Modelle. Laut Googles Preisseite haben alle drei eine kostenlose Stufe.
-- **Flash-Lite:** direkte Anfrage (`generateContent`), Abbruch nach 15 s, mit Bildern oder Aufnahme nach 30 s. Fehlversuche wiederholt die App frühestens nach 60 s, beim nächsten Öffnen oder wenn das Netz wieder da ist.
+- **Schnelle Anfragen** (du wartest): direkt (`generateContent`, Denkstufe `low`), Abbruch nach 15 s, mit Bildern oder Aufnahme nach 30 s. Reihenfolge je Versuch (eine Konstante in `quota.js`): Flash-Lite; scheitert es (503, unbrauchbar, 429) oder kommt nach der Wartezeit nichts, dazu Hydrogen; bringt Hydrogen nach einer weiteren Wartezeit nichts, noch einmal Flash-Lite. Wartezeit 5 s, mit Bildern oder Aufnahme 12 s. Die erste brauchbare Antwort gewinnt, die anderen werden abgebrochen. Höchstens diese drei Anfragen, jede für ihr Modell gezählt. Ist Flash-Lite verbraucht, geht eine an Hydrogen allein, mit 55 s; ist Hydrogen verbraucht, eine an Flash-Lite. Ohne Netz oder mit abgelehntem Schlüssel folgt nichts. Ist die App verdeckt, kommt keine weitere dazu. Fehlversuche wiederholt die App frühestens nach 60 s, beim nächsten Öffnen oder wenn das Netz wieder da ist.
+- Text, Bild und Ton mit fester Antwortform und Denkstufe `low` kann `gemini-4-hydrogen` laut Googles Modellseite (geprüft am 31.12.2026). Gemessene Zeiten: `messungen.md`.
 - **Alle Anfragen:** Basis `https://generativelanguage.googleapis.com/v1beta`, Denkstufe `low`, JSON-Schema. Bilder als base64 (`image/jpeg`) in der Anfrage, zusammen unter 20 MB. Hintergrund-Wiederholungen nach 60 s und 3 min, wie in der Schwester-App.
 - **Helium/Hydrogen:** `POST /interactions` mit `background: true`, Nummer speichern, später abholen, dann bei Google löschen. Kein Header `Api-Revision` (der Browser wird sonst abgewiesen).
-- Hydrogen kommt dazu, wenn Helium überlastet ist oder nach 3 Minuten nichts da ist. Die erste brauchbare Antwort gewinnt.
+- Nachprüfen macht nur Helium, höchstens 3 Versuche. Bringt eine Prüfung wegen Überlastung nichts, ruht das Prüfen 2 Stunden, und bis eine wieder klappt, gibt es an diesem Google-Tag nur noch je einen Versuch. Die Mahlzeit bleibt „schnell geschätzt“.
+- Reihenfolge beim Prüfen (je Prüfung höchstens 15 Mahlzeiten): zuerst, was seit einem Tag wartet (die ältesten zuerst, so bleibt nichts liegen), dann unsichere Zutaten, dann mit Bild, dann ab 600 kcal, der Rest zuletzt; bei Gleichstand die neuesten.
+- Bei Ideen kommt Hydrogen dazu, wenn Helium überlastet ist oder nach 3 Minuten nichts da ist. Die erste brauchbare Antwort gewinnt.
+- Bilder sind höchstens 1024 px lang. Das Foto einer Nährwerttabelle (wird nicht gespeichert) geht mit 1600 px raus.
 - **Aufträge an die KI** sind deutsch. Mahlzeit: in Zutaten mit Gramm zerlegen (roh oder wie genannt), je Zutat Werte pro 100 g, fehlende Menge als in Deutschland übliche Portion annehmen und in `assumption` nennen. Gerichte: Gramm für eine Portion, nur vorhandene Zutaten und Vorräte, Liste „nicht verwenden“, Zeit. Keine Summen.
 - Die Schwester-App benutzt nie Flash-Lite (für ihre Texte zu schwach). Hier ist es Absicht: Es geht um Tempo, und die App rechnet nach.
 
 ### Kontingent
 20 Anfragen je Modell und Tag (bestätigt). Neustart um Mitternacht Pazifikzeit, in Mitteleuropa meist 9 Uhr. Wer also vor 9 Uhr fragt, verbraucht noch vom Vortag. Es zählt je Google-Projekt, also zusammen mit anderen eigenen Programmen mit demselben Google-Projekt. Auch Fehlversuche zählen.
 
-**Feste Grenzen, auf dem Gerät mitgezählt:** höchstens 12 Helium, 12 Hydrogen und 18 Flash-Lite am Tag. Höchstens 3 Versuche je Hintergrund-Aufgabe, über beide Modelle zusammen.
+**Feste Grenzen, auf dem Gerät mitgezählt:** höchstens 12 Helium, 12 Hydrogen und 18 Flash-Lite am Tag. Höchstens 3 Anfragen je Hintergrund-Aufgabe, über beide Modelle zusammen.
 
-| Helium/Hydrogen pro Tag | normal | schlecht |
-|---|---|---|
-| Nachprüfen | 4 | 9 |
-| Ideen | 1 | 3 |
-| Andere eigene Programme mit demselben Google-Projekt | 2 | 4 |
-| **Zusammen (von 20)** | **7** | **16** |
+| Pro Tag | normal Flash-Lite | normal Hydrogen | normal Helium | schlecht Flash-Lite | schlecht Hydrogen | schlecht Helium |
+|---|---|---|---|---|---|---|
+| Schnelle Anfragen | 4–6 | 0–2 | – | 18 | 9 | – |
+| Nachprüfen | – | – | 4 | – | – | 9 |
+| Ideen | – | 0 | 1 | – | 3 | 3 |
+| Andere eigene Programme mit demselben Google-Projekt | – | 1 | 1 | – | 2 | 2 |
+| **Zusammen (von 20)** | **4–6** | **1–3** | **6** | **18** | **14** | **14** |
 
-Nachprüfen und Ideen kommen zusammen nie über die Grenze von 12 je Modell. Selbst wenn alles auf ein Modell fällt, bleibt Luft. Flash-Lite braucht an einem normalen Tag 4 bis 6. Die App sieht die Anfragen der anderen Programme nicht. Sie zählt nur ihre eigenen.
+Die App zählt nur ihre eigenen Anfragen und hört bei 18, 12 und 12 auf. Auch bei Überlastung bleibt so bei Google Luft.
 
 ### Fehlerfälle
 | Was passiert | Was die App tut |
@@ -330,9 +346,13 @@ Zähler      {"day":"2027-01-05","flashLite":4,"helium":1,"hydrogen":0}
 
 (Alle Werte erfunden. `direction`: `lose`, `keep` oder `gain`. `items` hier gekürzt. `day` ist der Tag nach Pazifikzeit.)
 
+Kühlschrank (nicht in der Sicherung): `{"day":"2027-01-05","items":[{"name":"Lauch","added":"2027-01-04","mustGo":true}]}`. Ohne `added` gilt `day`.
+
 Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`, `shared` (von jemandem geteilt). `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`, `mine` („Meine Lebensmittel“), `label` (von der Packung), `shared`. Eine Zutat kann `count` und `unit` tragen; werden die Gramm hochgerechnet, fallen sie weg. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt), `again` (Kopie mit „nochmal“). Vorgekochtes kann tragen: `others` (Portionen für andere), `given` (von jemandem bekommen). „Berichtigt“ (`corrections`) ist das Protokoll für „Tabelle verbessern“, höchstens 200 Einträge; `ref` verlässt das Gerät nie. Im Profil: `days` (Tag → alles eingetragen, ja oder nein), `goalFit` (Unterschied zur Formel). Was im Eingabefeld gesammelt ist, liegt bei den Fotos unter `draft-today` oder `draft-<Tag>`, mit dem Text. Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
 
 **Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem und Profil. **Ohne** Schlüssel, Fotos, Aufträge, Zähler und das Protokoll der Berichtigungen. Ältere Versionen der App lesen Sicherungen mit Geteiltem nicht. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran. Die Fotos gibt es nur auf diesem Gerät: Geht es verloren, sind sie auch mit Sicherung weg. Die App sagt das bei der Sicherung.
+
+**Tageskopie auf dem Gerät:** Kurz nach dem ersten Öffnen eines Tages legt die App, was in einer Sicherung stünde, in einer zweiten Datenbank `food-copies` ab. Die letzten 3 Tage bleiben. Nichts wird geschrieben, wenn nichts da ist, wenn weniger als halb so viele Einträge da sind wie in einer der Kopien, oder wenn über 20 Millionen Zeichen zusammenkämen. Startet die App ganz ohne Daten (oder lassen sie sich nicht lesen) und gibt es eine Kopie, bietet sie einmal an, diesen Stand zurückzuholen, wie bei einer Sicherung. Wer ablehnt, wird nicht wieder gefragt. „Alles löschen“ und das Wiederherstellen aus einer Datei löschen die Kopien. **Die Kopien ersetzen keine Sicherung:** Wird die App gelöscht oder räumt iOS die Daten der Seite, sind auch sie weg.
 
 ## 10. Datenschutz und Bedingungen
 - Der Schlüssel liegt nur auf dem Gerät und geht nur in den Header `x-goog-api-key`. Nie in Dateien, Adressen, Fehlermeldungen.

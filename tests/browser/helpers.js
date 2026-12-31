@@ -87,7 +87,10 @@ export const KEY = 'invented-test-key';
 export const mealAnswer = (name, parts, assumption = '') => ({
   name,
   assumption,
-  items: parts.map(([item, grams, kcal100, protein100]) => ({ name: item, grams, kcal100, protein100, carbs100: 10, fat100: 5 })),
+  // Carbs that fit the calories: values that cannot be true are marked as unsure (nutrition.js).
+  items: parts.map(([item, grams, kcal100, protein100]) => ({
+    name: item, grams, kcal100, protein100, carbs100: Math.max(0, Math.round((kcal100 - 4 * protein100 - 45) / 4)), fat100: 5,
+  })),
 });
 
 const generated = (value) => ({

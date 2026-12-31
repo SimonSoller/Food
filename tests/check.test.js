@@ -1,7 +1,8 @@
 process.env.TZ = 'Europe/Berlin';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyChecks, checkDue, checkState, confirmReview, needsCheck, originOf, snapshot, undoReview } from '../check.js';
+import { applyChecks, checkDue, checkOrder, checkState, confirmReview, needsCheck, originOf, OVERLOAD_PAUSE_MS, snapshot,
+  undoReview } from '../check.js';
 import { setPortion } from '../nutrition.js';
 
 const at = (text) => Date.parse(`${text}+01:00`);
@@ -36,8 +37,10 @@ test('at once, but a change has to settle for 5 seconds', () => {
 
 test('any hour, today and earlier days alike', () => {
   const meals = [meal('a'), meal('b', { at: '2027-01-06T07:00:00+01:00' })];
-  for (const time of ['07:30', '12:00', '23:59']) {
-    assert.deepEqual(due({ meals, now: at(`2027-01-06T${time}:00`) }), ['b', 'a']);
+  assert.deepEqual(due({ meals, now: at('2027-01-06T07:30:00') }), ['b', 'a']);
+  // Changed on purpose: what has waited a day goes first.
+  for (const time of ['12:00', '23:59']) {
+    assert.deepEqual(due({ meals, now: at(`2027-01-06T${time}:00`) }), ['a', 'b']);
   }
 });
 
@@ -83,15 +86,47 @@ test('the reset follows summer and winter time', () => {
   }
 });
 
-test('no job while neither model may be asked', () => {
-  const counter = { day: '2027-01-05', flashLite: 0, helium: 12, hydrogen: 11, empty: [] };
+test('no job while Helium may not be asked: Hydrogen does not check', () => {
+  const counter = { day: '2027-01-05', flashLite: 0, helium: 11, hydrogen: 0, empty: [] };
   assert.deepEqual(due({ counter }), ['a']);
-  assert.equal(due({ counter: { ...counter, hydrogen: 12 } }), null);
-  assert.equal(due({ counter: { ...counter, hydrogen: 0, empty: ['hydrogen'] } }), null);
-  // Also in the last hours: the limits of the models stay.
-  const full = { ...counter, hydrogen: 12 };
+  assert.equal(due({ counter: { ...counter, helium: 12 } }), null);
+  assert.equal(due({ counter: { ...counter, empty: ['helium'] } }), null);
+  // Also in the last hours: the limit of the model stays.
+  const full = { ...counter, helium: 12 };
   assert.equal(due({ counter: full, now: at('2027-01-06T08:00:00') }), null);
   assert.deepEqual(due({ counter: full, now: at('2027-01-06T09:00:00') }), ['a']);
+});
+
+test('after a check that found Google overloaded the next one waits two hours', () => {
+  assert.equal(due({ overload: NOW - OVERLOAD_PAUSE_MS + 1, opened: true }), null);
+  assert.deepEqual(due({ overload: NOW - OVERLOAD_PAUSE_MS }), ['a']);
+});
+
+test('the order of checking: what gains most first, newest among equals', () => {
+  const big = [item(700)];
+  const meals = [
+    meal('small', { at: '2027-01-05T18:00:00+01:00' }),
+    meal('big', { at: '2027-01-05T10:00:00+01:00', items: big }),
+    meal('picture', { at: '2027-01-05T09:00:00+01:00', photo: 'p' }),
+    meal('unsure', { at: '2027-01-05T08:00:00+01:00', items: [item(100, { unsure: true })] }),
+    meal('only-picture', { at: '2027-01-05T07:00:00+01:00', items: [], photo: 'p' }),
+    meal('small-older', { at: '2027-01-05T11:00:00+01:00' }),
+  ];
+  assert.deepEqual(checkOrder(meals, NOW).map((m) => m.id),
+    ['only-picture', 'unsure', 'picture', 'big', 'small', 'small-older']);
+  assert.equal(meals[0].id, 'small');
+});
+
+test('the order of checking: a meal that has waited a day goes before all newer ones, oldest first', () => {
+  const meals = [
+    meal('new-unsure', { items: [item(100, { unsure: true })] }),
+    meal('old', { at: '2027-01-04T19:00:00+01:00' }),
+    meal('older', { at: '2027-01-02T12:00:00+01:00' }),
+  ];
+  assert.deepEqual(checkOrder(meals, NOW).map((m) => m.id), ['older', 'old', 'new-unsure']);
+  // More than fit into one check: the old ones are among them.
+  const many = Array.from({ length: 20 }, (_, i) => meal(`n${i}`, { items: [item(900)], photo: 'p' }));
+  assert.ok(due({ meals: [...many, meals[2]] }).includes('older'));
 });
 
 test('what was sent without a result waits an hour, unless the meal changed', () => {
@@ -203,8 +238,9 @@ test('what is said about the check of a meal never promises what will not happen
   }
   assert.equal(say({ at: '2026-12-20T12:00:00+01:00' }), 'quick');
   assert.equal(say({}, { possible: false }), 'quick');
-  assert.equal(say({}, { background: { ...idle, gone: ['gemini-helium'] } }), 'due');
-  assert.equal(say({}, { background: { ...idle, gone: ['gemini-helium', 'gemini-4-hydrogen'] } }), 'quick');
+  // Changed on purpose: only Helium checks.
+  assert.equal(say({}, { background: { ...idle, gone: ['gemini-helium'] } }), 'quick');
+  assert.equal(say({}, { background: { ...idle, gone: ['gemini-4-hydrogen'] } }), 'due');
   // Asked right now, unless it has been changed since.
   const [was] = snapshot([meal('a')]);
   const check = { snapshot: [was], requests: [{ result: null }] };

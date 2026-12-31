@@ -142,6 +142,8 @@ const item = record({
   fat100: nullable(0, MAX_PER_100G),
   from: oneOf(['hand', 'table', 'ai', 'mine', 'label', 'shared']),
   unsure: mark,
+  assumed: maybe((value, path, fail) => (typeof value === 'boolean' ? value : bad(fail, path, undefined))),
+  usual: mark,
   count: maybe(above(MAX_UNITS)),
   unit: maybe((value, path, fail) => (UNITS.includes(value) ? value : bad(fail, path, undefined))),
 });

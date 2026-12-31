@@ -43,21 +43,23 @@ Concept, rules and data formats: [plan.md](plan.md). Read the part you change; c
 Pure modules (no DOM, no storage; tested):
 
 - `nav.js` back navigation (history is passed in)
+- `habits.js` the usual amount of a food and when two typed texts name the same meal
 - `nutrition.js` sums, plausible values, changes by hand; `foods.js` lookup in the food table (`data/foods.json`)
 - `units.js` amounts in units and their grams; `mine.js` „Meine Lebensmittel“ (`profile.foods`),
   their other names and which of them a text names; `simple.js` reads simple entries without the AI
 - `tablereport.js` the log of corrections, the text of „Tabelle verbessern“, the product whose pack is worth a photo
 - `packs.js` the products of photographed packs that are offered to be remembered as own foods
-- `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile
+- `days.js` days, weeks, favorites, repeating; `backup.js` the backup file and the profile; `copies.js` the daily copies
+  on the device (database `food-copies`): which to write and which to offer
 - `dishes.js` own dishes, starter dishes, new ideas and their use; `prepared.js` what was cooked ahead
-- `fridge.js` the day list of what is there, words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
+- `fridge.js` the list of what is there (each thing for some days), words typed into lists; `suggest.js` which dishes to suggest; `diet.js`
   the diet and everything somebody does not eat; `portions.js` how large a portion
 - `goal.js` the daily goal, calculated or typed by hand, and its history
 - `stats.js` what „Auswertung“ shows and the report for an AI says: averages, the estimated need, patterns
 - `complete.js` which days look incomplete and count in nothing until answered; whole days only through `countedMeals()`
-- `quota.js` requests per day; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
+- `quota.js` requests per day, order and hedge times of the models of a quick request; `estimate.js` what is asked when (meals, steps, fridge, ideas) and whether an answer is wanted
 - `check.js` which meals the large model checks and how its answer is taken over; `jobs.js` the life of a background job
-- `gemini.js` requests to Google (fetch is passed in); `tasks.js` what is asked and how answers are read
+- `gemini.js` requests to Google (fetch is passed in) and `race()` of a quick request; `tasks.js` what is asked and how answers are read
 - `upkeep.js` reminder of a backup; what stays of pictures and recordings
 - `usual.js` what is often eaten at this time of day („Wie immer?“)
 - `aireport.js` the text „Für KI teilen“
@@ -73,6 +75,8 @@ Rest:
 - `types.js` JSDoc typedefs (nothing imports it at runtime)
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
+- `scripts/measure.js` measures Google's models with invented examples only; every measurement, also one by hand, is
+  noted in `messungen.md` (time, tasks, results; nothing personal, of photos only numbers)
 - `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`,
   `suggestion` (a suggested dish), `myfoods` („Meine Lebensmittel“), `stats` („Auswertung“), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation, `follow` for redraws), `parts` (groups, rows, title bar,
@@ -128,6 +132,8 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
   meal from the AI; `nameOnly` says that only its name is the person's.
 - „Auswertung“ and the report for an AI compute with the same functions of `stats.js`: change a value there, never in
   one of the two.
+- A usual amount comes only from amounts somebody gave (`assumed` on an item), never from assumed ones; a changed
+  amount clears `usual` (habits.js).
 - The AI never adds up: the app computes every sum from the ingredients, and the grams of an amount in units
   (`measure()`). The own foods go into no request. Where grams change other than by hand, `count` and `unit` go.
 - A dish from the AI is checked with `excluded()` before it is stored or shown (`newIdeas`), and suggestions are checked
@@ -141,7 +147,10 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
   (`imagesFor()`).
 - Meals are only entered by „Eintragen“: a picture, a recording and Enter send nothing. Drafts in `photos` have ids
   beginning `draft-`; take them for nothing else.
-- There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second.
+- There is one queue for quick requests (`ui/estimate.js`): extend it, do not build a second. One job may have up to
+  three requests under way (`quickModels()`); each is counted before it is sent.
+- Only Helium checks estimates; Hydrogen stands in for ideas only.
+- Whatever deletes all data on purpose sets `wiped` and drops the copies, or they are offered again.
 - Before data is replaced or deleted, drop the jobs under way with Google, or a late answer would bring it back.
 - Of the own foods, only names that the person typed or said in this very text go into a request (`namedIn()` in
   `mine.js`, checked again in `tasks.js`). The answer is mapped with `ownNames()`, for estimates and checks alike.

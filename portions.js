@@ -1,6 +1,7 @@
 // How large a portion should be („Mein Ziel“, plan.md chapter 5). Only suggestions and cooking use this.
 import { addDays, dayKey } from './days.js';
 import { sums } from './nutrition.js';
+import { MAX_COUNT } from './units.js';
 
 export const SLOTS = ['breakfast', 'lunch', 'dinner'];
 export const DEFAULT_SHARES = { breakfast: 25, lunch: 35, dinner: 40 };
@@ -25,7 +26,9 @@ const PROTEIN_MIN_GRAMS100 = 10;
 const VEG_MAX_KCAL100 = 60;
 const KCAL_PER_PROTEIN_GRAM = 4;
 
-// Amounts are rounded to 5 g, below 20 g to 1 g.
+// Amounts are rounded to 5 g, below 20 g to 1 g, below 5 g to 0.1 g.
+const SMALL_BELOW = 5;
+const SMALL_STEP = 0.1;
 const FINE_BELOW = 20;
 const COARSE_STEP = 5;
 const EPSILON = 1e-9;
@@ -104,12 +107,15 @@ export function groupOf(item, foods) {
   return kcal100 !== null && kcal100 < VEG_MAX_KCAL100 ? 'veg' : 'side';
 }
 
-const step = (grams) => (grams < FINE_BELOW ? 1 : COARSE_STEP);
-const roundGrams = (grams) => Math.round(grams / step(grams)) * step(grams);
-const floorGrams = (grams) => Math.floor(grams / step(grams) + EPSILON) * step(grams);
-const ceilGrams = (grams) => Math.ceil(grams / step(grams) - EPSILON) * step(grams);
-const nextUp = (grams) => ceilGrams(grams + 0.5);
-const nextDown = (grams) => floorGrams(grams - 0.5);
+const step = (grams) => (grams < SMALL_BELOW ? SMALL_STEP : grams < FINE_BELOW ? 1 : COARSE_STEP);
+// To a whole number of steps, without a tail like 1.2000000000000002.
+const stepped = (grams, round, ease = 0) => Math.round(round(grams / step(grams) + ease) * step(grams) * 10) / 10;
+const roundGrams = (grams) => stepped(grams, Math.round);
+const floorGrams = (grams) => stepped(grams, Math.floor, EPSILON);
+const ceilGrams = (grams) => stepped(grams, Math.ceil, -EPSILON);
+const nudged = (grams) => (grams < SMALL_BELOW ? SMALL_STEP / 2 : 0.5);
+const nextUp = (grams) => ceilGrams(grams + nudged(grams));
+const nextDown = (grams) => floorGrams(grams - nudged(grams));
 
 // The rounded amount of one ingredient: never against the direction and never outside ½ to 1½.
 function scaled(grams, factor) {
@@ -120,11 +126,13 @@ function scaled(grams, factor) {
   return value >= low - EPSILON && value <= high + EPSILON ? { value, low, high } : { value: grams, low, high };
 }
 
-// An ingredient with other grams: an amount in units would not be true any more.
+// An ingredient with other grams: an amount in units would not be true any more. A small one („2 Prisen“) keeps its
+// unit, counted anew.
 function weighing(item, grams) {
   if (item.grams === grams) return { ...item };
   const { count, unit, ...rest } = item;
-  return { ...rest, grams };
+  const scaledCount = count && unit && item.grams < SMALL_BELOW ? Math.round(count * grams / item.grams * 100) / 100 : 0;
+  return { ...rest, grams, ...(scaledCount > 0 && scaledCount <= MAX_COUNT && { count: scaledCount, unit }) };
 }
 
 /**

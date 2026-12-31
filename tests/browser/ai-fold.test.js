@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { cutOff, KEY, mealAnswer, onBoth, until, visibility } from './helpers.js';
 
 const NOON = '2027-01-05T12:00:00+01:00';
-const SHORT = 'Heute genutzt: 0 von 18 schnellen Anfragen, 0 von 24 im Hintergrund.';
+const SHORT = 'Heute genutzt: Flash-Lite 0 von 18, Hydrogen 0 von 12, Helium 0 von 12.';
 const ai = (app) => app.db('getValue', 'ai');
 const field = (page) => page.getByLabel('Schlüssel', { exact: true });
 const fold = (app) => app.page.getByRole('button', { name: /^Schlüssel und Hinweise/ });
@@ -33,7 +33,7 @@ onBoth('a tested key folds away and stays so; another key opens it again', { ai:
   await folded(app);
   await fold(app).click();
   await page.getByText('An Google gehen').waitFor();
-  await page.getByText('Heute verbraucht: 0 von 18 schnellen Anfragen.').waitFor();
+  await page.getByText('Heute verbraucht: Flash-Lite 0 von 18, Hydrogen 0 von 12, Helium 0 von 12.').waitFor();
   await app.tab('Heute');
   await app.tab('Mehr');
   assert.equal(await field(page).count(), 1); // still open
