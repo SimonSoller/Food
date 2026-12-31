@@ -70,7 +70,7 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 - **Text korrigieren:** „Verstanden: …“ oder „Eingegeben: …“ lässt sich in der Mahlzeit ändern. Die App schätzt dann neu (eine Anfrage) oder nimmt eine frühere Angabe mit demselben Text. Die alten Werte bleiben, bis die neuen da sind.
 - **Kleines Süßes und Gebäck:** „ein“ meint ein Stück, nicht die Packung. Die Anleitung nennt dafür Richtwerte. In einem Versuch mit 8 erfundenen Beispielen kamen stimmige Gewichte heraus.
 - **Googeln lassen geht nicht:** Die Google-Suche gibt es bei unseren Modellen nur in der bezahlten Stufe, und Suchergebnisse dürfen nicht ausgewertet werden (nachgelesen am 30.12.2026).
-- **Marke, Sorte und Geschmack** gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist. „Mit …“ ist eine eigene Zutat. Das gilt auch für die Nachprüfung. Noch nicht gemessen.
+- **Marke, Sorte und Geschmack** gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist. „Mit …“ ist eine eigene Zutat. Das gilt auch für die Nachprüfung. Gemessen am 31.12.2026 mit erfundenen Beispielen: drei von drei Einträgen richtig aufgeteilt, und die Nachprüfung berichtigte zwei von zwei falsch aufgeteilten und ließ den richtigen stehen (je ein Durchlauf).
 
 ### Die KI rechnet nicht
 Sie liefert nur Zutaten, Menge und Werte pro 100 g. **Die App rechnet die Summe selbst.** Grund: Addieren ist etwas genauer und vor allem nachvollziehbar. Bei Mahlzeiten ist der Unterschied klein, bei Gerichten größer: Im Test wich die genannte Summe bis zu 25 % von den eigenen Zutaten ab. Eine Bolognese mit 300 g Hackfleisch bekam 660 kcal statt gut 1.100.
@@ -78,7 +78,7 @@ Sie liefert nur Zutaten, Menge und Werte pro 100 g. **Die App rechnet die Summe 
 Welches Gewicht gilt:
 1. dein eigenes für diese Einheit („Meine Lebensmittel“),
 2. genannte Gramm,
-3. das übliche Gewicht aus der Nährwerttabelle, mal Anzahl. Fehlt die Einheit dort, nimmt die App eine verwandte (ein „Stück“ von etwas in Scheiben ist eine Scheibe, `weightOf()` in `units.js`),
+3. das übliche Gewicht aus der Nährwerttabelle, mal Anzahl. Fehlt die Einheit dort, nimmt die App eine verwandte (ein „Stück“ von etwas in Scheiben ist eine Scheibe, `weightOf()` in `units.js`). Weicht so ein verwandtes Gewicht um mehr als das 2,5-Fache von der Schätzung ab, gilt die Schätzung ohne Einheit („1 Schüssel“ Milch im Kaffee sind 50 g, keine Portion von 250 g),
 4. die Gramm, die die KI schätzt.
 
 Dafür nennt die KI je Zutat Anzahl und Einheit („2“, „Scheibe“). Grund: Sie erkennt gut, was es ist, schätzt aber Gewichte kleiner Dinge oft viel zu hoch.

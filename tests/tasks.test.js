@@ -218,6 +218,7 @@ test('said: cleaned and capped, and joined with what was typed', () => {
 test('meals and checks are asked for count and unit, dishes are not', () => {
   for (const task of [mealTask({ text: 'Testbrot' }), checkTask([{ ref: 1, name: 'A', input: 'a', items: [] }])]) {
     assert.match(task.prompt, /Anzahl und Einheit je Zutat:[\s\S]*klein 0,75, groß 1,3[\s\S]*unit „g“, count = grams/);
+    assert.match(task.prompt, /Kleine Beigaben ohne Menge \(Milch im Kaffee, Butter auf dem Brot\): unit „g“, count = grams\./);
     assert.match(JSON.stringify(task.schema), /"count":\{"type":"number"\},"unit":\{"type":"string","enum":\["Stück","Scheibe"[^\]]*"Portion","g"\]/);
   }
   const dishes = dishesTask({ count: 1 });

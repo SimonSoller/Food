@@ -32,6 +32,7 @@ export const COUNTABLE = [...PIECES, 'Zehe', 'Blatt'];
 const VESSELS = { Becher: 250, Tasse: 200, Glas: 250 };
 const PLATES = { Teller: 'Schüssel', Schüssel: 'Teller' };
 const MEAL_SIZED = 100; // a portion this heavy without pieces is a dish or a drink
+const APART = 2.5; // a stand-in this many times off the estimate is not believed
 
 /**
  * The grams of one `unit` of a food with these weights, also where only a related one is known; else undefined.
@@ -51,8 +52,9 @@ export function weightOf(units, unit) {
 
 /**
  * The grams of an ingredient: the own weight of this food and unit, else the weight of the table (or of a unit that
- * stands in for it, weightOf()), else the estimate `grams` (which for the unit „g“ is the amount itself). Nonsense
- * falls back to the estimate, without a unit.
+ * stands in for it, weightOf()), else the estimate `grams` (which for the unit „g“ is the amount itself). Nonsense,
+ * and a stand-in that is far from the estimate (a „Schüssel“ of milk that is a whole portion), fall back to the
+ * estimate, without a unit.
  * @param {{ grams: number, count?: number, unit?: string }} raw
  * @param {{ units?: object } | null | undefined} own the person's food of this name
  * @param {{ units?: object } | null | undefined} food the entry of the table
@@ -60,7 +62,10 @@ export function weightOf(units, unit) {
  */
 export function measure({ grams, count, unit }, own, food) {
   if (!isCounted(count, unit)) return { grams };
-  const each = weightOf({ ...food?.units, ...own?.units }, unit);
+  const units = { ...food?.units, ...own?.units };
+  const each = weightOf(units, unit);
   const weighed = each > 0 ? tenth(count * each) : grams;
+  const doubted = !(units[unit] > 0) && grams > 0 && (weighed > grams * APART || grams > weighed * APART);
+  if (doubted) return { grams };
   return weighed > 0 && weighed <= MAX_GRAMS ? { grams: weighed, count, unit } : { grams };
 }
