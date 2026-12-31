@@ -54,6 +54,7 @@ const AMOUNTS = `Mengen:
 const COUNTED = `Anzahl und Einheit je Zutat:
 - Was die Person nennt oder im Bild zu zählen ist („2 Scheiben“, „ein Glas“, „eine Handvoll“): als count und unit.
 - Nennt sie etwas ohne Menge: count 1 und die passende Einheit, meist „Stück“ oder „Portion“.
+- Kleine Beigaben ohne Menge (Milch im Kaffee, Butter auf dem Brot): unit „g“, count = grams.
 - „Klein“ oder „groß“ steckt in count: klein 0,75, groß 1,3.
 - Genannte Gramm oder ml, aus dem Bild geschätzte Mengen und Zutaten eines Gerichts, die sie nicht selbst nennt: unit „g“, count = grams.
 - grams bleibt immer deine Schätzung in Gramm.`;

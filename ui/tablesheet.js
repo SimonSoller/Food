@@ -33,8 +33,9 @@ export function tableSheet(app) {
         return left.length > 0 && h('section', { 'data-key': title },
           h('h3', { class: 'group-title' }, title),
           h('ul', { class: 'rows report' }, left.map(({ key, name, detail }) => h('li', { 'data-key': key },
-            h('span', null, name, // The unit stays with its number.
-            h('small', { class: 'muted' }, detail.replaceAll('/100 g', '/100\u00a0g'))),
+            h('span', null, name,
+            // The unit stays with its number.
+            h('small', { class: 'muted' }, detail.replace(/(\d) (?=(kcal|g)\b)/g, '$1\u00a0').replaceAll('/100 g', '/100\u00a0g'))),
             h('button', {
               type: 'button', class: 'btn remove', 'aria-label': `${name} herausnehmen`,
               onclick: () => { out.add(key); sheet.redraw(); },

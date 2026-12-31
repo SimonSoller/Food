@@ -75,7 +75,7 @@ Rest:
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
 - `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`,
   `suggestion` (a suggested dish), `myfoods` („Meine Lebensmittel“), `stats` („Auswertung“), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
-- `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation), `parts` (groups, rows, title bar,
+- `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation, `follow` for redraws), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
   `album` (the stored pictures as a whole:
@@ -107,6 +107,10 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - iOS says `change` for a date field as soon as the picker opens and with every turn of the wheel: never navigate, save
   what cannot be, or write the field there.
 - Scripted animations go through `animate()` in `ui/motion.js`, which respects reduced motion.
+  At most 250 ms, only `transform` and `opacity`, and never something an action waits for. `follow()` lets the page slide
+  to its new places on every redraw: do not animate cards or rows by hand.
+- What lies behind a dialog is darkened by one element (`.shade` in `ui/dom.js`), not by `::backdrop`. The toast and the
+  error banner move into the topmost dialog and back (`layers()`): find them by id, never by their parent.
 - Every new file of the app goes into the precache list in `sw.js`.
 - **The origin is shared with the sister app** (`workout-tracker…`, `restEndsAt`, `restTotal`): the database is `food`,
   caches and localStorage keys begin with `food-`. `sw.js` deletes and searches only caches with its own prefix.

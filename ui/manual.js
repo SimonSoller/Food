@@ -144,7 +144,7 @@ export function manualSheet(app, { title, ok, several = false, done }) {
           h('small', { class: 'muted' }, [amountText(item), `${plain(item.grams)} g`, `${whole(sums([item]).kcal)} kcal`]
             .filter(Boolean).join(' · '))),
         h('button', {
-          type: 'button', class: 'btn quiet', 'aria-label': `${item.name} entfernen`,
+          type: 'button', class: 'btn quiet danger-quiet', 'aria-label': `${item.name} entfernen`,
           onclick: () => { items.splice(i, 1); sheet.redraw(); },
         }, 'Entfernen')))),
       h('label', { class: 'name-field', 'data-key': 'name' },
@@ -197,7 +197,8 @@ export function manualSheet(app, { title, ok, several = false, done }) {
       several && button('Weitere Zutat', () => add(sheet), 'quiet add'),
       actions(button('Abbrechen', sheet.close, 'cancel'), button(ok, () => confirm(sheet), 'primary')),
     ];
-  }, { fields: true });
+    // Suggestions and fields come and go while typing: the buttons must not travel with them.
+  }, { fields: true, steady: true });
 }
 
 const pick = ({ kcal100, protein100, carbs100, fat100 }) => ({

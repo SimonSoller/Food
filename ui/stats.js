@@ -18,9 +18,9 @@ import { chevron, dayName, emptyScreen, segmented } from './parts.js';
 
 // While there is less than the shortest period, everything is shown and called so.
 const YOUNG = 'seit dem Start';
-const PERIODS = [['month', '4 Wochen'], ['quarter', '3 Monate'], ['year', '1 Jahr']];
+const PERIODS = [['month', '4 Wochen'], ['quarter', '3\u00a0Monate'], ['year', '1 Jahr']];
 const LENGTHS = { month: 28, quarter: 91, year: 365 };
-const SPOKEN = { month: 'in 4 Wochen', quarter: 'in 3 Monaten', year: 'in 1 Jahr' };
+const SPOKEN = { month: 'in 4 Wochen', quarter: 'in 3\u00a0Monaten', year: 'in 1 Jahr' };
 const NUTRIENTS = [['protein', 'Eiweiß'], ['carbs', 'Kohlenhydrate'], ['fat', 'Fett']];
 const AVERAGE = `Schnitt der letzten ${WINDOW} Tage`;
 const SINCE = 'Schnitt seit dem Start';
@@ -50,20 +50,24 @@ const legend = (one, average, goal, faint) => h('ul', { class: 'legend', 'data-k
   goal && h('li', null, MARKS.goal(), 'Ziel'));
 const note = (key, text, muted = true) => h('p', { class: `note${muted ? ' muted' : ''}`, 'data-key': key }, text);
 
-// The number on top of a card: the average, or what counted on the chosen day.
-const figure = (value, unit, ...lines) => h('div', { class: 'figure', 'data-key': 'figure' },
+// The number on top of a card: the average, or what counted on the chosen day. With `most`, the longest that a chosen
+// day can say, the lines keep that height while one day after another is looked at: style.css draws it unseen.
+const figure = (value, unit, lines, most) => h('div', { class: 'figure', 'data-key': 'figure' },
   h('p', { class: 'hero' }, h('strong', null, value), unit && h('span', { class: 'muted' }, `\u00a0${unit}`)),
-  lines.filter(Boolean).map((line, i) => h('p', { class: i ? 'sub muted' : 'sub' }, line)));
+  h('div', { class: 'lines', 'data-most': most?.join('\n') },
+    h('div', null, lines.filter(Boolean).map((line, i) => h('p', { class: i ? 'sub muted' : 'sub' }, line)))));
+// Weekday and date at their longest.
+const LONG_DAY = 'Mo., 30.12.';
 
 /** Picks a day, or none; the chart stays where it is on the screen although the cards above change their height. */
 function choose(app, day, chart, key) {
   if (day === picked && (day === null || key === pickedIn)) return;
   const main = document.getElementById('main');
-  const top = chart.getBoundingClientRect().top;
+  const top = chart?.getBoundingClientRect().top;
   picked = day;
   pickedIn = day === null ? null : key;
   app.render();
-  if (chart.isConnected) main.scrollTop += chart.getBoundingClientRect().top - top;
+  if (chart?.isConnected) main.scrollTop += chart.getBoundingClientRect().top - top;
 }
 
 const picker = (app, key) => (day, chart) => {
@@ -81,13 +85,13 @@ function dayRows(app, key) {
       h('span', { class: 'row-label' }, `${dayName(day)} mit Mahlzeiten ansehen`), chevron()),
     h('button', {
       type: 'button', class: 'nav-row', 'data-key': 'clear',
-      onclick: () => {
-        picked = null;
-        pickedIn = null;
-        app.render();
-      },
+      // The chart stays in place, as when choosing.
+      onclick: (e) => choose(app, null, e.currentTarget.closest('.stat').querySelector('svg.chart[role="img"]'), key),
     }, h('span', { class: 'row-label muted' }, 'Auswahl aufheben')));
 }
+
+const NO_WEIGHT_AVERAGE = 'Für diesen Tag gibt es keinen Schnitt.';
+const APART = 'Zählt nicht mit: Der Tag ist unvollständig.';
 
 function weightCard(app, { weights, today, days, young }) {
   const all = [...days, today];
@@ -105,9 +109,10 @@ function weightCard(app, { weights, today, days, young }) {
   return card('weight',
     head('Gewicht', shown === 1 ? '1 Wert' : `${shown} Werte`),
     chosen
-      ? figure(chosen.value ?? 'nicht gewogen', chosen.value && 'kg', dayName(picked),
-        chosen.average === null ? 'Für diesen Tag gibt es keinen Schnitt.' : `${AVERAGE}: ${kg(chosen.average)} kg`)
-      : figure(kg(now.value), 'kg', name, change),
+      ? figure(chosen.value ?? 'nicht gewogen', chosen.value && 'kg', [dayName(picked),
+        chosen.average === null ? NO_WEIGHT_AVERAGE : `${AVERAGE}: ${kg(chosen.average)} kg`],
+      [LONG_DAY, [NO_WEIGHT_AVERAGE, `${AVERAGE}: 000,0 kg`].sort((a, b) => b.length - a.length)[0]])
+      : figure(kg(now.value), 'kg', [name, change]),
     shown ? dayChart({
       name: 'weight', days: all, values: weights, average, picked, minSpan: 2, format: (tick) => tick.toLocaleString('de-DE'),
       label: `Gewicht, ${periodName(young)}: ${shown === 1 ? '1 Wert' : `${shown} Werte`}. ${name}: ${kg(now.value)} kg. ${change}`,
@@ -135,12 +140,15 @@ function eatenChart(app, { key, values, faint, days, unit, format, goal, title, 
     average: average[at] ?? null,
     goal: goal && at >= 0 ? goals[at] : null,
   };
+  // The second line of a chosen day, and the longest it can be.
+  const second = (mean, target) => [mean === null ? 'Kein Schnitt' : `${AVERAGE}: ${format(mean)}`,
+    target !== null && `Ziel an dem Tag: ${whole(target)}`].filter(Boolean).join(' · ');
+  const highest = (list) => (list.some((value) => value !== null) ? Math.max(...list.filter((value) => value !== null)) : null);
   const top = chosen
-    ? figure(chosen.value ?? (picked < dayKey(new Date()) ? 'keine Angabe' : 'zählt noch nicht'), chosen.value && unit, dayName(picked),
-      [chosen.average === null ? 'Kein Schnitt' : `${AVERAGE}: ${format(chosen.average)}`,
-        chosen.goal !== null && `Ziel an dem Tag: ${whole(chosen.goal)}`].filter(Boolean).join(' · '),
-      apart && 'Zählt nicht mit: Der Tag ist unvollständig.')
-    : now && figure(format(now.value), `${unit} am Tag`, name);
+    ? figure(chosen.value ?? (picked < dayKey(new Date()) ? 'keine Angabe' : 'zählt noch nicht'), chosen.value && unit,
+      [dayName(picked), second(chosen.average, chosen.goal), apart && APART],
+      [LONG_DAY, second(highest(average), goals ? highest(goals) : null), days.some((day) => faint.has(day)) && APART].filter(Boolean))
+    : now && figure(format(now.value), `${unit} am Tag`, [name]);
   if (!shown) return [top, note('none', 'Für diesen Zeitraum gibt es dazu keine Angaben.')];
   return [
     top,
@@ -332,7 +340,7 @@ export function renderStats(app) {
     })),
     h('p', { class: 'muted coverage', 'data-key': 'coverage' }, young
       ? `${counted} · ${weighed === 1 ? '1 Gewicht' : `${weighed} Gewichte`} · heute zählt beim Essen nicht`
-      : `${counted} · heute zählt nicht`),
+      : `${counted} · heute zählt\u00a0nicht`),
     leftRow(app, judgeDays(app.state, now), days),
     weights.size > 0 && weightCard(app, data),
     all.size > 0 && kcalCard(app, data),

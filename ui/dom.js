@@ -91,6 +91,8 @@ function syncValue(prev, next) {
 function present(el, sheet) {
   if (sheet) el.classList.add('sheet');
   let beside = false;
+  let stood = null; // where it was when it was closed
+  let unfollow = null;
   // The backdrop belongs to the dialog: only the place tells a tap beside it apart.
   const outside = ({ clientX, clientY }) => {
     const { left, right, top, bottom } = el.getBoundingClientRect();
@@ -101,35 +103,124 @@ function present(el, sheet) {
     if (beside && sheet && e.target === el && outside(e)) el.close();
     beside = false;
   });
+  const gone = () => {
+    unfollow?.();
+    leave(el, stood);
+  };
   el.close = () => {
     if (!el.open) return;
+    stood = whereabouts(el);
     HTMLDialogElement.prototype.close.call(el);
-    leave(el);
+    gone();
   };
-  el.addEventListener('close', () => leave(el)); // the Escape key closes without close()
+  // The Escape key closes without close(). A file input inside fires `cancel` too.
+  el.addEventListener('cancel', (e) => { if (e.target === el) stood = whereabouts(el); });
+  el.addEventListener('close', gone);
+  // What is still on its way out would show through the new one.
+  for (const old of document.querySelectorAll('dialog.leaving')) old.remove();
   document.body.append(el);
   el.showModal();
+  if (el.classList.contains('form')) unfollow = followKeyboard(el);
+  layers();
+}
+
+// An iPhone's keyboard lies over the page without making it smaller: a form is then fitted into what is left to see.
+function followKeyboard(el) {
+  const view = window.visualViewport;
+  if (!view) return null;
+  const place = (e) => {
+    const covered = window.innerHeight - view.height > 100;
+    el.classList.toggle('keyboard', covered);
+    if (!covered) return;
+    el.style.setProperty('--visible', `${view.height}px`);
+    el.style.setProperty('--offset', `${view.offsetTop}px`);
+    const field = document.activeElement;
+    if (e?.type === 'resize' && el.contains(field) && field.matches('input, textarea')) field.scrollIntoView({ block: 'nearest' });
+  };
+  view.addEventListener('resize', place);
+  view.addEventListener('scroll', place);
+  place();
+  return () => {
+    view.removeEventListener('resize', place);
+    view.removeEventListener('scroll', place);
+  };
+}
+
+const whereabouts = (el) => {
+  const { top, left, width, height } = el.getBoundingClientRect();
+  return { box: { top, left, width, height }, scroll: el.scrollTop, opacity: getComputedStyle(el).opacity };
+};
+
+// The shade behind the dialogs is one element of its own: it can fade, and several dialogs do not darken twice.
+let shade = null;
+
+function dim(on) {
+  const leaving = shade?.classList.contains('out');
+  if (on && shade?.isConnected && !leaving) return;
+  if (!on && (!shade?.isConnected || leaving)) return;
+  if (on && !shade?.isConnected) {
+    shade = h('div', { class: 'shade', 'aria-hidden': 'true' });
+    document.body.append(shade);
+    animate(shade, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, id: 'shade' });
+    return;
+  }
+  const el = shade;
+  const from = getComputedStyle(el).opacity; // from where it is
+  el.classList.toggle('out', !on);
+  const animation = animate(el, [{ opacity: from }, { opacity: on ? 1 : 0 }], { duration: on ? 200 : 180, id: 'shade', fill: 'forwards' });
+  if (on) return;
+  const remove = () => { if (el.classList.contains('out')) el.remove(); };
+  if (!animation) return remove();
+  animation.onfinish = remove;
+  setTimeout(remove, 500);
+}
+
+// Outside a modal dialog nothing is seen or tapped: the toast and the error banner go into the topmost one, and back.
+function layers() {
+  const open = [...document.querySelectorAll('dialog[open]')];
+  const top = open.at(-1);
+  for (const el of open) el.classList.toggle('under', el !== top);
+  dim(!!top);
+  const banner = document.getElementById('error');
+  const box = document.getElementById('toast');
+  host(banner, !banner.hidden && top, document.body);
+  host(box, box.classList.contains('visible') && top, document.getElementById('bottom'));
+  box.classList.toggle('low', !!top && !banner.hidden); // the banner has the top
+}
+
+function host(el, dialog, home) {
+  const to = dialog || home;
+  if (el.parentNode === to) return;
+  if (dialog) dialog.append(el);
+  else home.prepend(el);
 }
 
 /** Shows a modal dialog that fills the screen and closes only by its button, Escape or back. */
 export const showFull = (el) => present(el, false);
 
-// The dialog is closed at once. For the animation it stays as a picture that nothing can find or touch.
-function leave(el) {
+// The dialog is closed at once. For the animation it stays as a picture, where it stood, that nothing can find or touch.
+function leave(el, stood) {
   if (!el.isConnected || el.classList.contains('leaving')) return;
-  if (reducedMotion()) {
+  layers(); // takes the toast and the banner out of it
+  if (!stood || reducedMotion()) {
     el.remove();
     return;
   }
+  for (const [name, value] of Object.entries(stood.box)) el.style.setProperty(`--${name}`, `${value}px`);
+  el.classList.remove('keyboard');
   el.classList.add('leaving');
+  el.scrollTop = stood.scroll;
   el.setAttribute('inert', '');
   el.setAttribute('aria-hidden', 'true');
   el.removeAttribute('aria-labelledby');
   for (const node of el.querySelectorAll('[id]')) node.removeAttribute('id'); // the next dialog uses them
   if (el.contains(document.activeElement)) document.activeElement.blur();
+  // A sheet goes down, a form back up, the viewer only fades.
+  const away = el.classList.contains('sheet') ? 'translateY(calc(100% + 8px))'
+    : el.classList.contains('zoom') ? 'none' : 'translateY(-12px)';
   const animation = animate(el, [
-    { transform: 'none', opacity: 1 },
-    { transform: el.classList.contains('sheet') ? 'translateY(calc(100% + 8px))' : 'translateY(12px)', opacity: 0 },
+    { transform: 'none', opacity: stood.opacity },
+    { transform: away, opacity: 0 },
   ], { duration: 180, easing: 'ease-in', fill: 'forwards' });
   const gone = () => el.remove();
   if (!animation) {
@@ -172,25 +263,46 @@ export function dialog({ title, text, items, ok = 'OK', cancel = 'Abbrechen', da
 
 /**
  * A dialog whose content changes while it is open. `draw(sheet)` returns its nodes, which are patched in on every
- * `sheet.redraw()`.
+ * `sheet.redraw()`. An error among them is put with the buttons, which stay in sight.
  * @param {string} title
  * @param {(sheet: { redraw: () => void, close: () => void }) => Node[]} draw
- * @param {{ fields?: boolean, closed?: () => void }} [options] with fields it stands at the top, where the keyboard
- *   does not cover it; `closed`: once it is closed, however
+ * @param {{ fields?: boolean, steady?: boolean, closed?: () => void }} [options] with fields it stands at the top,
+ *   where the keyboard does not cover it; `steady`: with a height of its own, so that the buttons stay where they are
+ *   while what is above them changes; `closed`: once it is closed, however
  */
-export function openSheet(title, draw, { fields = false, closed } = {}) {
+export function openSheet(title, draw, { fields = false, steady = false, closed } = {}) {
   const body = h('div', { class: 'sheet-body' });
-  const el = h('dialog', { 'aria-labelledby': 'dialog-title', class: fields ? 'form' : '' },
+  const el = h('dialog', { 'aria-labelledby': 'dialog-title', class: [fields && 'form', steady && 'steady'].filter(Boolean).join(' ') },
     h('h2', { id: 'dialog-title', tabindex: '-1', autofocus: true }, title),
     body);
   const sheet = {
-    redraw: () => patch(body, draw(sheet).filter(Boolean)),
+    redraw: () => {
+      const slides = el.open && el.classList.contains('sheet');
+      const before = slides && el.getBoundingClientRect().top;
+      patch(body, withButtons(draw(sheet).filter(Boolean)));
+      if (slides) slide(el, before);
+    },
     close: () => el.close(),
   };
   sheet.redraw();
   if (closed) el.addEventListener('close', closed);
   present(el, !fields);
   return sheet;
+}
+
+function withButtons(nodes) {
+  const actions = nodes.find((node) => node.classList.contains('dialog-actions'));
+  if (!actions) return nodes;
+  const errors = nodes.filter((node) => node.classList.contains('field-error'));
+  actions.append(...errors); // last, so that the buttons keep their place among their siblings
+  return nodes.filter((node) => !errors.includes(node));
+}
+
+// A sheet stands on the lower edge: when its height changes, its upper edge slides to the new place.
+function slide(el, before) {
+  for (const animation of el.getAnimations?.() ?? []) if (animation.id === 'grow') animation.cancel();
+  const by = before - el.getBoundingClientRect().top;
+  if (Math.abs(by) > 1) animate(el, [{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 200, id: 'grow' });
 }
 
 /** For the back gesture: closes the topmost dialog. False without one. */
@@ -207,19 +319,34 @@ export function showError(message, error) {
   const detail = error?.message ? ` (${error.message})` : '';
   box.querySelector('span').textContent = message + detail;
   box.hidden = false;
+  layers();
 }
 
 export function hideError() {
   document.getElementById('error').hidden = true;
+  layers();
 }
 
+const ARMED = 350; // until then a tap was meant for what was there before
 let toastTimer;
 
 function hideToast() {
   clearTimeout(toastTimer);
   const box = document.getElementById('toast');
+  for (const animation of box.getAnimations?.() ?? []) animation.cancel();
   box.classList.remove('visible', 'actionable', 'two');
   box.textContent = '';
+  layers();
+}
+
+// Its time is up: it goes down and fades.
+function fadeToast() {
+  const box = document.getElementById('toast');
+  const animation = animate(box, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(8px)', opacity: 0 }],
+    { duration: 160, easing: 'ease-in', fill: 'forwards', id: 'toast' });
+  if (!animation) return hideToast();
+  animation.onfinish = hideToast;
+  toastTimer = setTimeout(hideToast, 500);
 }
 
 /**
@@ -230,22 +357,27 @@ function hideToast() {
 export function toast(message, ...actions) {
   hideToast();
   const box = document.getElementById('toast');
+  const buttons = actions.map((action) => h('button', {
+    type: 'button',
+    class: 'btn quiet',
+    'aria-disabled': 'true',
+    onclick: (e) => {
+      if (e.currentTarget.hasAttribute('aria-disabled')) return;
+      const hadFocus = e.currentTarget === document.activeElement;
+      hideToast();
+      action.run(hadFocus);
+    },
+  }, action.label));
   box.append(h('span', null, message));
-  for (const action of actions) {
-    box.append(h('button', {
-      type: 'button',
-      class: 'btn quiet',
-      onclick: (e) => {
-        const hadFocus = e.currentTarget === document.activeElement;
-        hideToast();
-        action.run(hadFocus);
-      },
-    }, action.label));
-  }
+  if (buttons.length) box.append(h('div', { class: 'toast-actions' }, buttons));
+  setTimeout(() => { for (const button of buttons) button.removeAttribute('aria-disabled'); }, ARMED);
   box.classList.add('visible');
   box.classList.toggle('actionable', actions.length > 0);
   box.classList.toggle('two', actions.length > 1);
-  toastTimer = setTimeout(hideToast, [3000, 6000, 10_000][actions.length]);
+  layers();
+  // The one that replaces another rises anew, so that the change is seen.
+  animate(box, [{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, id: 'toast' });
+  toastTimer = setTimeout(fadeToast, [3000, 6000, 10_000][actions.length]);
 }
 
 /** Takes away a toast whose action no longer fits what has happened since. */

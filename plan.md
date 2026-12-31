@@ -48,6 +48,14 @@ Eine Web-App arbeitet nur, solange sie offen ist. Google rechnet die Prüfung we
 
 Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale Sprache. Ein Hinweis sagt, dass alle Werte Schätzungen sind.
 
+### Bewegung
+- Höchstens eine Viertelsekunde, ruhig, ohne Federn. Nur das kurze Leuchten eines neuen Eintrags dauert knapp eine Sekunde. Mit „Bewegung reduzieren“ bewegt sich nichts.
+- Ein Tipp zählt sofort. Die Bewegung zeigt nur, was schon passiert ist, und hält nichts auf.
+- Kommt oder geht etwas auf der Seite, gleitet der Rest an seinen neuen Platz. Beim Tippen bleibt alles stehen.
+- Ein neuer Eintrag kommt ins Bild und leuchtet kurz auf. Die Tastatur geht dafür zu.
+- Fenster schließen dort, wo sie stehen. Die Knöpfe bleiben beim Tippen am selben Platz, und ein Fehler steht direkt über ihnen.
+- Hinweise wie „Rückgängig“ liegen immer obenauf, auch über einem offenen Fenster. In den ersten 0,35 s zählt ein Tipp darauf nicht: Er galt dem, was vorher dort war.
+
 ## 4. Eintragen und Rechnen
 - **Nur „Eintragen“ schickt ab.** Fotos (höchstens 6), eine Aufnahme und Text sammeln sich im Eingabefeld, in beliebiger Reihenfolge, und werden zusammen eine Mahlzeit. Jedes Teil hat ein ✕. Die Eingabetaste schließt nur die Tastatur. Fotos und Aufnahme bleiben mit ihrem Text auch dann, wenn das Telefon die App schließt, höchstens 7 Tage.
 - **Sofort sichtbar:** Die Mahlzeit steht gleich in der Liste („wird geschätzt …“). Bei Text kommt der Wert nach etwa 2 s. Fotos sind noch nicht gemessen.
@@ -62,7 +70,7 @@ Ton der App: kein Rot, keine Strafe beim Überschreiten, keine Serien, neutrale 
 - **Text korrigieren:** „Verstanden: …“ oder „Eingegeben: …“ lässt sich in der Mahlzeit ändern. Die App schätzt dann neu (eine Anfrage) oder nimmt eine frühere Angabe mit demselben Text. Die alten Werte bleiben, bis die neuen da sind.
 - **Kleines Süßes und Gebäck:** „ein“ meint ein Stück, nicht die Packung. Die Anleitung nennt dafür Richtwerte. In einem Versuch mit 8 erfundenen Beispielen kamen stimmige Gewichte heraus.
 - **Googeln lassen geht nicht:** Die Google-Suche gibt es bei unseren Modellen nur in der bezahlten Stufe, und Suchergebnisse dürfen nicht ausgewertet werden (nachgelesen am 30.12.2026).
-- **Marke, Sorte und Geschmack** gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist. „Mit …“ ist eine eigene Zutat. Das gilt auch für die Nachprüfung. Noch nicht gemessen.
+- **Marke, Sorte und Geschmack** gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist. „Mit …“ ist eine eigene Zutat. Das gilt auch für die Nachprüfung. Gemessen am 31.12.2026 mit erfundenen Beispielen: drei von drei Einträgen richtig aufgeteilt, und die Nachprüfung berichtigte zwei von zwei falsch aufgeteilten und ließ den richtigen stehen (je ein Durchlauf).
 
 ### Die KI rechnet nicht
 Sie liefert nur Zutaten, Menge und Werte pro 100 g. **Die App rechnet die Summe selbst.** Grund: Addieren ist etwas genauer und vor allem nachvollziehbar. Bei Mahlzeiten ist der Unterschied klein, bei Gerichten größer: Im Test wich die genannte Summe bis zu 25 % von den eigenen Zutaten ab. Eine Bolognese mit 300 g Hackfleisch bekam 660 kcal statt gut 1.100.
@@ -70,7 +78,7 @@ Sie liefert nur Zutaten, Menge und Werte pro 100 g. **Die App rechnet die Summe 
 Welches Gewicht gilt:
 1. dein eigenes für diese Einheit („Meine Lebensmittel“),
 2. genannte Gramm,
-3. das übliche Gewicht aus der Nährwerttabelle, mal Anzahl. Fehlt die Einheit dort, nimmt die App eine verwandte (ein „Stück“ von etwas in Scheiben ist eine Scheibe, `weightOf()` in `units.js`),
+3. das übliche Gewicht aus der Nährwerttabelle, mal Anzahl. Fehlt die Einheit dort, nimmt die App eine verwandte (ein „Stück“ von etwas in Scheiben ist eine Scheibe, `weightOf()` in `units.js`). Weicht so ein verwandtes Gewicht um mehr als das 2,5-Fache von der Schätzung ab, gilt die Schätzung ohne Einheit („1 Schüssel“ Milch im Kaffee sind 50 g, keine Portion von 250 g),
 4. die Gramm, die die KI schätzt.
 
 Dafür nennt die KI je Zutat Anzahl und Einheit („2“, „Scheibe“). Grund: Sie erkennt gut, was es ist, schätzt aber Gewichte kleiner Dinge oft viel zu hoch.

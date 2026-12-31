@@ -7,6 +7,7 @@ import { composer } from './add.js';
 import { createBackup } from './backup.js';
 import { yesterdayCard } from './complete.js';
 import { h } from './dom.js';
+import { reducedMotion } from './motion.js';
 import { canAsk, quotaUsed, resetTime } from './estimate.js';
 import { foodSheet, redrawFoodForm } from './foodform.js';
 import { packCard } from './packs.js';
@@ -66,11 +67,16 @@ function productCard(app) {
         'Packung fotografieren')));
 }
 
+// To the card that says why meals wait.
+const toTrouble = () => document.querySelector('#main [data-key$=":trouble"]')
+  ?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+
 /** @param {App} app */
 export function renderToday(app) {
   redrawFoodForm();
   const meals = mealsOf(app.state.meals, dayKey(new Date()));
   const open = (meal) => app.nav.open({ detail: meal.id });
+  const stands = trouble(app, app.state.meals.filter((meal) => meal.state === 'waiting'));
   return [
     h('h1', { 'data-key': 'title' }, 'Heute'),
     updateOffer(app),
@@ -78,11 +84,11 @@ export function renderToday(app) {
     reviewCard(app),
     // One question at a time; the next comes once this one is answered.
     packCard(app) || yesterdayCard(app) || productCard(app),
-    eaten(app, meals, weightRow(app)),
+    eaten(app, meals, { below: weightRow(app), why: stands && toTrouble }),
     composer(app, null),
     // Below the field: it never pushes that down.
     usualGroup(app),
-    trouble(app, app.state.meals.filter((meal) => meal.state === 'waiting')),
+    stands,
     meals.length > 0 && group('meals', null, meals.map((meal) => mealRow(app, meal, open))),
     reminder(app),
     h('p', { class: 'muted footnote', 'data-key': 'note' }, 'Alle Werte sind Schätzungen.'),

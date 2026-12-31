@@ -1,7 +1,7 @@
 // A photo full screen, to read what is small on it: pinch, drag, double tap, wheel and keys. The viewer keeps the
 // pictures it was opened with, and renders of the app behind it do not reach it.
 import { h, showFull, svg } from './dom.js';
-import { animate } from './motion.js';
+import { animate, reducedMotion } from './motion.js';
 
 export const MAX_SCALE = 5;
 const DOUBLE_SCALE = 2.5;
@@ -63,7 +63,13 @@ export function openViewer(pictures, start, opener) {
   let gesture = null; // { from, at, moved, pinched } of the fingers that are down
   let lastTap = null;
 
-  const image = h('img', { draggable: 'false' });
+  let turns = 0;
+  const picture = () => {
+    const img = h('img', { draggable: 'false' });
+    img.addEventListener('load', () => { if (img === image) place(); }); // without touching a motion under way
+    return img;
+  };
+  let image = picture();
   const stage = h('div', { class: 'zoom-stage' }, image);
   const count = h('span', { class: 'zoom-count', 'aria-live': 'polite' });
   const arrow = (label, path, step) => h('button', {
@@ -87,12 +93,17 @@ export function openViewer(pictures, start, opener) {
   };
   const transform = () => `translate(-50%, -50%) translate(${view.x + swipe}px, ${view.y}px) scale(${view.scale})`;
 
-  function draw(smooth) {
-    const before = smooth && getComputedStyle(image).transform;
-    for (const animation of image.getAnimations?.() ?? []) animation.cancel();
+  function place() {
+    view = clampView(view, fitted(), stageSize());
     const size = fitted();
     for (const [name, value] of [['--w', `${size.width}px`], ['--h', `${size.height}px`], ['--x', `${view.x + swipe}px`],
       ['--y', `${view.y}px`], ['--s', String(view.scale)]]) image.style.setProperty(name, value);
+  }
+
+  function draw(smooth) {
+    const before = smooth && getComputedStyle(image).transform;
+    for (const animation of image.getAnimations?.() ?? []) animation.cancel();
+    place();
     if (before) animate(image, [{ transform: before }, { transform: transform() }], { duration: 200, id: 'zoom' });
   }
 
@@ -106,24 +117,60 @@ export function openViewer(pictures, start, opener) {
   };
   const pan = (dx, dy, smooth) => change({ scale: view.scale, x: view.x + dx, y: view.y + dy }, smooth);
 
-  function show() {
-    view = FITTED;
-    swipe = 0;
-    image.src = `data:image/jpeg;base64,${images[index]}`;
+  const source = (at) => `data:image/jpeg;base64,${images[at]}`;
+  const describe = () => {
     image.alt = many ? `Foto ${index + 1} von ${images.length}` : 'Foto';
     count.textContent = `${index + 1} von ${images.length}`;
+  };
+  const ends = () => {
     previous.setAttribute('aria-disabled', String(index === 0));
     next.setAttribute('aria-disabled', String(index === images.length - 1));
-    draw();
-  }
+  };
 
+  // The old picture stays, where the finger let go of it, until the new one can be drawn: no black in between.
   function turn(step) {
     const to = index + step;
     if (to < 0 || to >= images.length) return;
     index = to;
-    show();
-    animate(image, [{ opacity: 0, transform: `translateX(${step * 24}px) ${transform()}` }, { opacity: 1, transform: transform() }],
-      { duration: 200, id: 'zoom' });
+    ends();
+    const asked = ++turns;
+    const fresh = picture();
+    fresh.src = source(index);
+    fresh.decode().catch(() => {}).then(() => {
+      if (asked === turns && el.open) replace(fresh, step);
+    });
+  }
+
+  function replace(fresh, step) {
+    const width = stage.clientWidth;
+    const dragged = swipe;
+    const from = transform();
+    const old = image;
+    const copy = reducedMotion() ? null : snapshot(old);
+    image = fresh;
+    view = FITTED;
+    swipe = 0;
+    old.replaceWith(fresh);
+    for (const left of stage.querySelectorAll('canvas')) left.remove();
+    describe();
+    place();
+    animate(image, [{ transform: `translateX(${step * width + dragged}px) ${transform()}` }, { transform: transform() }],
+      { duration: 220, id: 'zoom' });
+    if (!copy) return;
+    stage.append(copy);
+    const out = animate(copy, [{ transform: from }, { transform: `translateX(${-step * width - dragged}px) ${from}` }],
+      { duration: 220, fill: 'forwards' });
+    if (!out) return copy.remove();
+    out.onfinish = () => copy.remove();
+    setTimeout(() => copy.remove(), 500);
+  }
+
+  // What leaves is only a drawing of the picture: the viewer has one img.
+  function snapshot(img) {
+    const canvas = h('canvas', { width: img.naturalWidth, height: img.naturalHeight, 'aria-hidden': 'true' });
+    canvas.getContext('2d')?.drawImage(img, 0, 0);
+    for (const name of ['--w', '--h', '--x', '--y', '--s']) canvas.style.setProperty(name, img.style.getPropertyValue(name));
+    return canvas;
   }
 
   function doubleTap(at) {
@@ -216,7 +263,6 @@ export function openViewer(pictures, start, opener) {
     e.preventDefault();
   });
 
-  image.addEventListener('load', () => change(view));
   // Turning the phone changes what fits.
   const resized = () => change(view);
   window.addEventListener('resize', resized);
@@ -226,6 +272,9 @@ export function openViewer(pictures, start, opener) {
   });
 
   showFull(el);
-  show();
+  image.src = source(index);
+  describe();
+  ends();
+  draw();
   animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, id: 'open' });
 }

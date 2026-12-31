@@ -13,6 +13,7 @@ import {
 } from './draft.js';
 import { canAsk, pump } from './estimate.js';
 import { manualSheet } from './manual.js';
+import { highlight, reducedMotion } from './motion.js';
 import { amounts, growing } from './parts.js';
 import { MAX_PICTURES, pickPictures, shrink } from './photos.js';
 import { receiveSheet } from './sharing.js';
@@ -41,6 +42,18 @@ const newMeal = (day, fields) => ({
 });
 
 const detail = (day, meal) => (day ? `${day}/${meal.id}` : meal.id);
+
+// The row of a new meal may lie behind the bars: the page goes as far as needed to show it (style.css keeps the bars
+// free), and marks it for a moment.
+function show(meal) {
+  const row = document.querySelector(`#main .meal-row[data-key="${meal.id}"]`);
+  if (!row) return;
+  row.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  highlight(row);
+}
+
+// Once something is entered the keyboard goes, so that the new row can be seen. The next entry is a tap on the field.
+const rest = (field) => { if (field && document.activeElement === field) field.blur(); };
 
 // Without the AI a meal is kept as it is and opened, to be filled in by hand.
 function openByHand(app, day, meal) {
@@ -113,10 +126,12 @@ function addText(app, day, field) {
   const found = known(app.state, text);
   const ask = !found && canAsk(app.state);
   const meal = newMeal(day, { input: text, name: text, state: ask ? 'waiting' : 'estimated', ...found });
+  // Before the list grows: nothing slides while somebody types.
+  rest(field);
   app.saveMeal(meal);
   if (ask) pump();
   if (!found && !ask) openByHand(app, day, meal);
-  else field.focus();
+  else show(meal);
 }
 
 // What is typed goes along with pictures and a recording, but no shared message: that goes to nobody.
@@ -135,18 +150,24 @@ function collect(app, day, files) {
   const made = files.slice(0, room).map((file) => shrink(file).catch(() => null));
   const entry = { count: before.count + made.length };
   shrinking.set(day, entry);
+  // A place for each at once: making them small takes a while.
+  app.render();
   entry.done = Promise.all([Promise.all(made), before.done]).then(([shrunk]) => {
     const images = shrunk.filter(Boolean);
     const now = shrinking.get(day);
     now.count -= made.length;
     if (!now.count) shrinking.delete(day);
     // Everything was deleted or replaced meanwhile.
-    if (since !== era()) return;
+    if (since !== era()) {
+      app.render();
+      return;
+    }
     if (images.length < shrunk.length) {
       unreadable += 1;
       toast('Das Bild konnte nicht gelesen werden.');
     }
     if (images.length) addPictures(app, day, images);
+    else app.render();
   });
 }
 
@@ -182,8 +203,10 @@ async function enterCollected(app, day, screen) {
     state: ask ? 'waiting' : 'estimated', photo,
   });
   app.saveMeal(meal);
-  if (ask) pump();
-  else openByHand(app, day, meal);
+  if (ask) {
+    pump();
+    show(meal);
+  } else openByHand(app, day, meal);
 }
 
 // „Eintragen“: the only way anything from the field, the camera or the microphone becomes a meal.
@@ -196,7 +219,13 @@ function enter(app, day, field) {
   }
   if (sending.has(day)) return;
   sending.add(day);
-  entering = enterCollected(app, day, field.dataset.voice).finally(() => sending.delete(day));
+  rest(field);
+  entering = enterCollected(app, day, field.dataset.voice).finally(() => {
+    sending.delete(day);
+    app.render();
+  });
+  // While pictures are still being made small, the button says that the tap has counted.
+  if (shrinking.has(day)) app.render();
 }
 
 function addAgain(app, day, earlier) {
@@ -225,9 +254,13 @@ function chooseEarlier(app, day, title, list, empty) {
 function addByHand(app, day) {
   manualSheet(app, {
     title: 'Von Hand', ok: 'Eintragen', several: true,
-    done: (items) => app.saveMeal(newMeal(day, {
-      source: 'hand', name: items.map((item) => item.name).join(', '), items, byHand: true,
-    })),
+    done: (items) => {
+      const meal = newMeal(day, {
+        source: 'hand', name: items.map((item) => item.name).join(', '), items, byHand: true,
+      });
+      app.saveMeal(meal);
+      show(meal);
+    },
   });
 }
 
@@ -245,7 +278,8 @@ function takeOut(index, remove) {
 function shots(app, day) {
   const pictures = picturesFor(day);
   const audio = audioFor(day);
-  if (!pictures.length && !audio) return null;
+  const coming = shrinking.get(day)?.count ?? 0;
+  if (!pictures.length && !audio && !coming) return null;
   const cross = (label, index, remove) => h('button', {
     type: 'button', class: 'shot-remove', 'aria-label': label, onclick: () => takeOut(index, remove),
   }, h('span', { 'aria-hidden': 'true' }, '✕'));
@@ -256,6 +290,9 @@ function shots(app, day) {
         onclick: (e) => openViewer(pictures, i, e.currentTarget),
       }, h('img', { src: `data:image/jpeg;base64,${image}`, alt: `Foto ${i + 1}` })),
       cross(`Foto ${i + 1} entfernen`, i, () => removePicture(app, day, image)))),
+    // The same keys as the pictures that take their places.
+    Array.from({ length: coming }, (_, i) => h('li', { class: 'shot coming', 'data-key': `shot-${pictures.length + i}` },
+      h('span', { class: 'sr-only' }, 'Foto wird vorbereitet'))),
     audio && h('li', { class: 'shot recorded', 'data-key': 'recorded' },
       h('span', null, `Aufnahme ${clock(wavSeconds(audio) * 1000)}`),
       cross('Aufnahme entfernen', pictures.length, () => removeRecording(app, day))));
@@ -273,6 +310,7 @@ export function composer(app, day) {
   // One recording at a time: it is taken out before another is made.
   const mic = micButton(speak, !!audioFor(day));
   const full = picturesFor(day).length + (shrinking.get(day)?.count ?? 0) >= MAX_PICTURES;
+  const waiting = sending.has(day) && shrinking.has(day);
   return h('section', { class: 'composer', 'data-key': 'composer', 'aria-label': 'Eintragen' },
     h('div', { class: 'card' },
       growing({
@@ -305,7 +343,8 @@ export function composer(app, day) {
           },
         }, icon(CAMERA), 'Foto'),
         mic,
-        h('button', { type: 'button', class: 'btn primary', onclick: (e) => enter(app, day, field(e)) }, 'Eintragen'))),
+        h('button', { type: 'button', class: 'btn primary', 'aria-busy': waiting && 'true', onclick: (e) => enter(app, day, field(e)) },
+          waiting ? 'Moment …' : 'Eintragen'))),
     h('div', { class: 'chips' },
       chip('Favoriten', () => chooseEarlier(app, day, 'Favoriten', favorites,
         'Noch keine Favoriten. Tippe in einer Mahlzeit oben auf den Stern.')),

@@ -15,8 +15,8 @@ export function renderSuggestion(app, dish, mode, up) {
   const planned = plan(app, dish, mode);
   const { mine, others, ahead, ctx, portion, changed } = planned;
   const steps = dish.steps.filter((step) => step.trim());
-  let per = mine === 1 && !others ? '' : ' je Portion für dich';
-  if (ahead) per = ' je Portion';
+  // Said from the start: the line must not grow, and move the counters, on the first tap.
+  const per = others && !ahead ? ' je Portion für dich' : ' je Portion';
   const facts = [dish.minutes > 0 && `${dish.minutes} Min.`, `${amounts(sums(portion.items))}${per}`]
     .filter(Boolean).join(' · ');
   return [

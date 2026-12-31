@@ -172,6 +172,23 @@ test('grams: own weight, then grams, then the table, then the estimate', () => {
   assert.equal(UNITS.at(-1), 'Portion');
 });
 
+test('a stand-in far from the estimate is not believed', () => {
+  // A bowl of milk that only has a portion: 50 g were meant, not 250.
+  const milk = { units: { Portion: 250, Glas: 250 } };
+  assert.deepEqual(measure({ grams: 50, count: 1, unit: 'Schüssel' }, null, milk), { grams: 50 });
+  assert.deepEqual(measure({ grams: 700, count: 1, unit: 'Schüssel' }, null, milk), { grams: 700 });
+  // Up to 2.5 times either way it stands.
+  for (const grams of [100, 250, 625]) {
+    assert.deepEqual(measure({ grams, count: 1, unit: 'Schüssel' }, null, milk), { grams: 250, count: 1, unit: 'Schüssel' }, `${grams}`);
+  }
+  // A weight for exactly this unit corrects the estimate, however far off: of the table or the own food.
+  assert.deepEqual(measure({ grams: 50, count: 1, unit: 'Glas' }, null, milk), { grams: 250, count: 1, unit: 'Glas' });
+  assert.deepEqual(measure({ grams: 50, count: 1, unit: 'Schüssel' }, { units: { Schüssel: 300 } }, milk),
+    { grams: 300, count: 1, unit: 'Schüssel' });
+  // Without an estimate there is nothing to hold against it.
+  assert.deepEqual(measure({ grams: 0, count: 1, unit: 'Schüssel' }, null, milk), { grams: 250, count: 1, unit: 'Schüssel' });
+});
+
 test('amounts are said with their plural', () => {
   const texts = [[2, 'Scheibe'], [1, 'Scheibe'], [2, 'Glas'], [3, 'Dose'], [2, 'Stück'], [2, 'EL'], [0.75, 'Portion'],
     [1.5, 'Tasse'], [1.3, 'Stück'], [2, 'Blatt'], [0.5, 'Schüssel']].map(([count, unit]) => amountText({ count, unit }));
@@ -256,17 +273,18 @@ test('the check weighs with the same function and does not flag another guess of
 });
 
 test('a unit that is missing is stood in for by a related one', () => {
-  const grams = (units, unit) => measure({ grams: 7, count: 1, unit }, null, { units }).grams;
+  // Without an estimate, so that only the weights are looked at.
+  const grams = (units, unit) => measure({ grams: 0, count: 1, unit }, null, { units }).grams;
   const cases = [
-    [{ Scheibe: 25 }, 'Stück', 25], [{ Riegel: 20 }, 'Stück', 20], [{ Scheibe: 25, Kugel: 60 }, 'Stück', 7],
-    [{ Portion: 100 }, 'Stück', 100], [{ Portion: 99 }, 'Stück', 7], [{ Zehe: 4, Portion: 150 }, 'Stück', 7],
+    [{ Scheibe: 25 }, 'Stück', 25], [{ Riegel: 20 }, 'Stück', 20], [{ Scheibe: 25, Kugel: 60 }, 'Stück', 0],
+    [{ Portion: 100 }, 'Stück', 100], [{ Portion: 99 }, 'Stück', 0], [{ Zehe: 4, Portion: 150 }, 'Stück', 0],
     [{ Teller: 450, Portion: 400 }, 'Schüssel', 450], [{ Schüssel: 300 }, 'Teller', 300], [{ Portion: 400 }, 'Teller', 400],
-    [{ Glas: 300 }, 'Becher', 250], [{ Glas: 300 }, 'Tasse', 200], [{ Becher: 150 }, 'Glas', 250], [{ Portion: 200 }, 'Glas', 7],
-    [{ Stück: 50 }, 'Portion', 7], [{ Stück: 50 }, 'Scheibe', 7],
+    [{ Glas: 300 }, 'Becher', 250], [{ Glas: 300 }, 'Tasse', 200], [{ Becher: 150 }, 'Glas', 250], [{ Portion: 200 }, 'Glas', 0],
+    [{ Stück: 50 }, 'Portion', 0], [{ Stück: 50 }, 'Scheibe', 0],
   ];
   for (const [units, unit, expected] of cases) assert.equal(grams(units, unit), expected, `${unit} of ${JSON.stringify(units)}`);
   // An own weight counts for the fallback too.
-  assert.equal(measure({ grams: 7, count: 2, unit: 'Stück' }, { units: { Scheibe: 30 } }, {}).grams, 60);
+  assert.equal(measure({ grams: 0, count: 2, unit: 'Stück' }, { units: { Scheibe: 30 } }, {}).grams, 60);
   assert.deepEqual(said('eine Testpaella'), ['1 Portion Testpaella 400']);
   assert.deepEqual(said('2 Testwurstteller'), ['2 Portion Testwurstteller 700']);
   assert.deepEqual(said('1 Schüssel Testpaella'), ['1 Schüssel Testpaella 450']);
