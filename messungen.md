@@ -113,3 +113,14 @@ Fotofall A: Nachprüfen noch einmal für die drei Eingaben, bei denen Helium ebe
 | helium | Fall A, foto, nachgeprüft | 14,7 s | nein | Fehler 503 |
 | helium | Fall A, foto+packung, nachgeprüft | 120 s | nein | Kalorien −25 % → −16 %, Eiweiß −16 % → −12 %, 4 → 4 von 6 Zutaten, 0 → 0 zu viel, Mengen im Mittel 13 % → 3 % daneben, Packungswerte 8 → 8 von 8 |
 | helium | Fall A, alles, nachgeprüft | 47,8 s | ja | nichts geändert |
+
+### 31.12.2026, 14:55 Uhr
+Fotofall A mit den Anweisungen von Version 13 (Gewicht von der Packung, ein Sprühstoß Bratfett). Flash-Lite war für diesen Tag verbraucht.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| helium | Fall A, alles, nachgeprüft | 116,7 s | ja | Kalorien −7 % → +2 %, Eiweiß +4 % → +8 %, 6 → 6 von 6 Zutaten, 0 → 0 zu viel, Öl dazu nein → ja, Mengen im Mittel 11 % → 1 % daneben, Packungswerte 8 → 8 von 8 |
+| helium | Fall A, alle Packungen, nachgeprüft | 95,2 s | ja | Kalorien −14 % → −5 %, Eiweiß −11 % → −7 %, 6 → 6 von 6 Zutaten, 0 → 0 zu viel, Öl dazu nein → ja, Mengen im Mittel 6 % → 1 % daneben, Packungswerte 12 → 12 von 12 |
+| helium | Fall A, foto+packung, nachgeprüft | 20,3 s | nein | Fehler 503 |
+| hydrogen | Fall A, foto+packung | 60 s | nein | keine Antwort in 60 s |
+| hydrogen | Fall A, alles | 60 s | nein | keine Antwort in 60 s |
