@@ -21,7 +21,9 @@ const UNIT_WORDS = {
   riegel: 'Riegel', kugel: 'Kugel', kugeln: 'Kugel', zehe: 'Zehe', zehen: 'Zehe', blatt: 'Blatt', blätter: 'Blatt',
   becher: 'Becher', dose: 'Dose', dosen: 'Dose', flasche: 'Flasche', flaschen: 'Flasche', fl: 'Flasche', glas: 'Glas',
   gläser: 'Glas', tasse: 'Tasse', tassen: 'Tasse', teller: 'Teller', schüssel: 'Schüssel', schüsseln: 'Schüssel',
-  handvoll: 'Handvoll', el: 'EL', esslöffel: 'EL', essl: 'EL', tl: 'TL', teelöffel: 'TL', teel: 'TL', packung: 'Packung',
+  handvoll: 'Handvoll', el: 'EL', esslöffel: 'EL', essl: 'EL', tl: 'TL', teelöffel: 'TL', teel: 'TL', sprühstoß: 'Sprühstoß',
+  sprühstöße: 'Sprühstoß', sprühstößen: 'Sprühstoß', sprühstoss: 'Sprühstoß', sprühstösse: 'Sprühstoß',
+  sprühstössen: 'Sprühstoß', sprüher: 'Sprühstoß', sprühern: 'Sprühstoß', packung: 'Packung',
   packungen: 'Packung', pkg: 'Packung', pck: 'Packung', pack: 'Packung', portion: 'Portion', portionen: 'Portion',
   port: 'Portion',
 };

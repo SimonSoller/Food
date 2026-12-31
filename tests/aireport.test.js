@@ -146,3 +146,8 @@ test('a profile from before gets no invented day; bad entries of a backup are le
   assert.deepEqual(cleanProfile({ weights: [{ day: 'x', kg: 65 }, { day: '2027-01-01', kg: 900 }, null, { day: '2027-01-01', kg: 65 }] }).weights,
     [{ day: '2027-01-01', kg: 65 }]);
 });
+
+test('under a gram is not reported as nothing', () => {
+  const oil = item({ name: 'Testöl', grams: 0.3 });
+  assert.match(aiReport({ meals: [meal(TODAY, { items: [oil] })], profile: profile({}) }, NOW), /Testöl 0,3 g/);
+});

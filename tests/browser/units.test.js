@@ -403,3 +403,35 @@ onBoth('a weight is learned once when the screen is left while its field still h
   await toast(app).getByRole('button', { name: 'Nur diesmal' }).click();
   await until(async () => (await mine(app)).length === 0, 'learned only once, so taken back whole');
 });
+
+onBoth('a weight of one’s own for a spray of oil, then typed without asking, whole at 320 px', { ai: true }, async (app) => {
+  const { page } = app;
+  await openMine(app);
+  await app.button('Hinzufügen').click();
+  await sheet(app).getByRole('textbox', { name: 'Name' }).fill('Olivenöl');
+  await sheet(app).getByRole('textbox', { name: 'Auch genannt' }).fill('Öl');
+  await sheet(app).getByRole('combobox', { name: 'Gewicht hinzufügen' }).selectOption('Sprühstoß');
+  await sheet(app).getByRole('textbox', { name: '1 Sprühstoß' }).fill('0,3');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await app.settle();
+  assert.deepEqual(await cutOff(page), []);
+  await sheet(app).getByRole('button', { name: 'Speichern' }).click();
+  await page.getByText('Sprühstoß 0,3 g').waitFor();
+  await page.locator('dialog').waitFor({ state: 'detached' });
+
+  await app.tab('Heute');
+  await app.settle();
+  await app.enter('2 Sprüher Öl');
+  await app.meal('Olivenöl').getByText(/nach Tabelle/).waitFor();
+  assert.equal(app.google.requests.length, 0);
+  await open(app, 'Olivenöl');
+  assert.match(await page.locator('.item-open small').innerText(), /^2 Sprühstöße · 5 kcal/);
+  const grams = page.getByRole('textbox', { name: 'Olivenöl, Gramm' });
+  assert.equal(await grams.inputValue(), '0,6');
+  assert.deepEqual(await cutOff(page), []);
+
+  // A lighter weight than other units can have is learned too.
+  await grams.fill('0,4');
+  await grams.blur();
+  await toast(app).getByText('Gemerkt: 1 Sprühstoß Olivenöl = 0,2 g').waitFor();
+});

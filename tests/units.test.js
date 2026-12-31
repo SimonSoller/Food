@@ -6,7 +6,7 @@ import { byName, learnWeight, putFood, rememberFood, removeFood, unlearnWeight }
 import { resolveItem, setItem, sourcesOf } from '../nutrition.js';
 import { adaptPortion, scaleItems } from '../portions.js';
 import { parseSimple } from '../simple.js';
-import { amountText, measure, UNITS } from '../units.js';
+import { amountText, measure, UNITS, weightOf } from '../units.js';
 
 // Invented foods with invented weights.
 const food = (name, units, extra = {}) => ({
@@ -310,4 +310,38 @@ test('one name for several foods: the first of the table where they are alike, e
   assert.equal(several.find('Testkloß'), null, 'what the AI names is not chosen without its calories');
   // A state that is only similar stays uncertain.
   assert.equal(found('1 Testmus hell, gebraten'), null);
+});
+
+test('a spray of oil: said in many ways, weighed finely, a weight of its own, nothing stands in', () => {
+  const oil = createFoods([food('Testöl', { EL: 10, TL: 4, Sprühstoß: 0.5, Portion: 10 }, { aliases: ['Öl'] }),
+    food('Testbutter', { Portion: 10 })]);
+  const sprayed = (text, mine = []) => parseSimple(text, { foods: oil, mine: byName(mine) })
+    ?.map(({ name, grams, count, unit }) => `${count} ${unit} ${name} ${grams}`) ?? null;
+  for (const text of ['2 Sprühstöße Öl', '2 Sprühstösse Öl', '2 Sprüher Öl', 'zwei Sprüher Testöl', 'Öl 2 Sprühstöße',
+    '2 Sprühstößen Öl']) assert.deepEqual(sprayed(text), ['2 Sprühstoß Testöl 1'], text);
+  assert.deepEqual(sprayed('1 Sprühstoß Öl'), ['1 Sprühstoß Testöl 0.5']);
+  assert.deepEqual(sprayed('ein Sprühstoss Testöl'), ['1 Sprühstoß Testöl 0.5']);
+  assert.equal(sprayed('2 Spritzer Öl'), null);
+  assert.equal(sprayed('2 Sprüher Testbutter'), null);
+  assert.equal(sprayed('2 Testöl'), null, 'a spray is not what a bare number means');
+
+  const own = [{ id: 'f1', name: 'Olivenöl', aliases: ['Öl'], units: { Sprühstoß: 0.3 } }];
+  const both = createFoods([food('Olivenöl', { Sprühstoß: 0.5, Portion: 10 }, { kcal100: 899 })]);
+  const items = parseSimple('2 Sprüher Öl', { foods: both, mine: byName(own) })
+    .map((part) => resolveItem(part, sourcesOf({ foods: both, meals: [], profile: { foods: own } })));
+  assert.deepEqual(items.map(({ name, grams, count, unit, kcal100 }) => [name, grams, count, unit, kcal100]),
+    [['Olivenöl', 0.6, 2, 'Sprühstoß', 899]]);
+
+  assert.deepEqual(['Stück', 'TL', 'Portion', 'EL'].map((unit) => weightOf({ Sprühstoß: 0.5 }, unit)),
+    [undefined, undefined, undefined, undefined]);
+  assert.equal(weightOf({ TL: 4, Portion: 10 }, 'Sprühstoß'), undefined);
+  assert.deepEqual([amountText({ count: 1, unit: 'Sprühstoß' }), amountText({ count: 2, unit: 'Sprühstoß' })],
+    ['1 Sprühstoß', '2 Sprühstöße']);
+});
+
+test('a spray of oil: a light weight is learned', () => {
+  const item = { name: 'Testöl', grams: 1, count: 2, unit: 'Sprühstoß' };
+  assert.equal(learnWeight([], item, 0.6).each, 0.3);
+  assert.equal(learnWeight([], item, 0.08), null);
+  assert.equal(learnWeight([], { ...item, unit: 'TL' }, 0.6), null);
 });

@@ -83,6 +83,8 @@ Welches Gewicht gilt:
 
 Dafür nennt die KI je Zutat Anzahl und Einheit („2“, „Scheibe“). Grund: Sie erkennt gut, was es ist, schätzt aber Gewichte kleiner Dinge oft viel zu hoch.
 
+**Sprühstoß** ist eine eigene Einheit für Öl aus dem Sprüher: In der Tabelle wiegt er bei Speiseölen 0,5 g; dein Sprüher kann anders sein, trag sein Gewicht unter „Meine Lebensmittel“ ein. Ohne Anzahl nimmt die KI 2 Stöße.
+
 Welcher Wert pro 100 g gilt:
 1. deiner unter „Meine Lebensmittel“,
 2. der von der Packung, die für diese Mahlzeit fotografiert wurde (`label`),
