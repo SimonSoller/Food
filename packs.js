@@ -7,7 +7,7 @@ import { addDays } from './days.js';
 import { normalize } from './foods.js';
 import { findMine, hasValues, MAX_ALIASES, namedIn, putFood, rememberFood, removeFood } from './mine.js';
 import { plausible } from './nutrition.js';
-import { unitName, UNITS } from './units.js';
+import { tenth, unitName, UNITS } from './units.js';
 
 // Somebody else's or something repeated was not photographed here.
 const OTHERS = ['shared', 'prepared'];
@@ -64,14 +64,15 @@ function withShortNames(meal, mine, foods, packs) {
 }
 
 /**
- * The ingredients of this meal to offer, each product once; their values only, never a weight. `short` is what the
+ * The ingredients of this meal to offer, each product once; their values, and the weight of one unit only where it was
+ * read from the pack (`units`). `short` is what the
  * meal's text called it (shortName()), to be taken as another name only if the person agrees; `shortOff`: not unless
  * they tick it. `generic`: the table knows the name, so the person has to give one.
  * @param {object} meal
  * @param {{ mine?: object[], dismissed?: string[], foods?: { has(name: string): boolean } }} options `mine`: the own
  *   foods; `dismissed`: profile.noPack; `foods`: the food table
  * @returns {{ key: string, name: string, kcal100: number, protein100: number, short?: string, shortOff?: true,
- *   generic?: true }[]}
+ *   units?: object, generic?: true }[]}
  */
 export function packsOf(meal, { mine = [], dismissed = [], foods }) {
   // Without a picture of its own it is a copy.
@@ -86,6 +87,7 @@ export function packsOf(meal, { mine = [], dismissed = [], foods }) {
     if (!generic && dismissed.includes(key)) continue;
     found.set(key, {
       key, name: item.name, ...Object.fromEntries(VALUES.map((value) => [value, item[value] ?? null])),
+      ...(item.weighed && item.unit && item.count > 0 && { units: { [item.unit]: tenth(item.grams / item.count) } }),
       ...(generic && { generic }),
     });
   }
@@ -118,7 +120,8 @@ export function rememberPacks(list, packs) {
   let next = list;
   const undo = packs.map(({ key, short, shortOff, generic, ...fields }) => {
     const before = findMine(next, fields.name);
-    next = rememberFood(next, fields);
+    // A weight the person has already wins over the one of the pack.
+    next = rememberFood(next, fields.units ? { ...fields, units: { ...fields.units, ...before?.units } } : fields);
     if (short) {
       const food = findMine(next, fields.name);
       next = putFood(next, { ...food, aliases: [...food.aliases ?? [], short] });

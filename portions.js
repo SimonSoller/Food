@@ -130,7 +130,7 @@ function scaled(grams, factor) {
 // unit, counted anew.
 function weighing(item, grams) {
   if (item.grams === grams) return { ...item };
-  const { count, unit, ...rest } = item;
+  const { count, unit, weighed, ...rest } = item;
   const scaledCount = count && unit && item.grams < SMALL_BELOW ? Math.round(count * grams / item.grams * 100) / 100 : 0;
   return { ...rest, grams, ...(scaledCount > 0 && scaledCount <= MAX_COUNT && { count: scaledCount, unit }) };
 }

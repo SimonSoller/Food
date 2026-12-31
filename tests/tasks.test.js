@@ -244,14 +244,22 @@ test('amounts in units are read for meals and checks only, and nonsense is left 
 
 test('sprayed oil is asked for as sprays, a light amount is kept and said', () => {
   for (const task of [mealTask({ text: 'Testsalat' }), checkTask([{ ref: 1, name: 'A', input: 'a', items: [] }])]) {
-    assert.match(task.prompt, /1 Sprühstoß Öl 0,5 g/);
-    assert.match(task.prompt, /unit „Sprühstoß“ \(nicht „g“\), grams 0,5 je Stoß; ohne Anzahl 2 Stöße/);
+    assert.match(task.prompt, /unit „Sprühstoß“ \(nicht „g“\), grams 0,5 je Stoß; ohne Anzahl 2\./);
+    assert.match(task.prompt, /nur bei Pfannengebratenem[^\n]*Weder genannt noch klar zu sehen: „Pflanzenöl“, 1 „Sprühstoß“, 0,5 g/);
+    assert.match(task.prompt, /Restaurant, Imbiss, Lieferung wie üblich\. Sonst \([^)]*Frittiertes[^)]*\) keins/);
     assert.match(JSON.stringify(task.schema), /"Sprühstoß"/);
   }
   const oil = { name: 'Rapsöl', grams: 0.3, kcal100: 900, protein100: 0, carbs100: 0, fat100: 100, count: 1, unit: 'Sprühstoß' };
   const [read] = readMeal({ name: 'x', items: [oil] }).items;
   assert.deepEqual([read.grams, read.count, read.unit], [0.3, 1, 'Sprühstoß']);
   assert.match(stepsTask({ name: 'A', items: [{ name: 'Rapsöl', grams: 0.3 }] }).prompt, /Rapsöl 0\.3 g/);
+});
+
+test('the check does not raise an assumed spray by itself; dishes know nothing of the rule', () => {
+  const { prompt } = checkTask([{ ref: 1, name: 'A', input: 'a', items: [] }]);
+  assert.match(prompt, /angenommener Sprühstoß Bratfett bleibt, außer Angabe oder Bild zeigen mehr/);
+  assert.doesNotMatch(prompt, /verstecktes Fett|mehr Öl/);
+  assert.doesNotMatch(dishesTask({ count: 1 }).prompt, /Sprühstoß/);
 });
 
 test('a table of values is read into the form, unreadable values as null', () => {
