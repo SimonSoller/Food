@@ -5,6 +5,7 @@ Protokoll: Jede Messung wird hier mit Datum, Uhrzeit (Berlin) und Ergebnis angeh
 - **Nur Erfundenes:** Texte, Stimme und Packungen sind ausgedacht. Von Messungen mit Fotos stehen hier nur Zahlen, nie was zu sehen ist.
 - **Immer gleich:** `scripts/measure.js` stellt dieselben Aufgaben mit dem Auftrag der App, Denkstufe `low`, eine nach der anderen, und rechnet die Kalorien wie die App.
 - **„im Rahmen“** heißt: Die Kalorien liegen im erwarteten Bereich (in Klammern), und die Besonderheit der Aufgabe stimmt, etwa höchstens 1,5 g Öl bei zwei Sprühstößen.
+- **Fotofälle:** echte Mahlzeiten (`fall/…` mit `case=<Ordner>`). Fotos und Beschreibung bleiben außerhalb des Repositorys. Hier stehen nur Abweichungen in Prozent und Zählungen. Die Vergleichswerte sind aus Packungen und üblichen Mengen berechnet, nicht gewogen, wenn nichts anderes dabeisteht. „im Rahmen“ heißt hier: Kalorien höchstens 15 % daneben. Helium hat 170 s Zeit (bis zu 3 Anfragen zugleich), die anderen 60 s.
 - **Grenze:** Gemessen wird über einen anderen Zugang (`/openai/chat/completions`) als den der App. Die Dauer am Telefon kann abweichen.
 - **Kontingent:** 20 Anfragen je Modell und Tag und Google-Projekt. Gemessen wird über ein anderes Projekt als das der App, ihr Kontingent bleibt unberührt. Neustart ist meist um 9 Uhr: Abends und am nächsten Morgen davor zählt es zusammen.
 
