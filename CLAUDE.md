@@ -75,8 +75,9 @@ Rest:
 - `types.js` JSDoc typedefs (nothing imports it at runtime)
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
-- `scripts/measure.js` measures Google's models with invented examples only; every measurement, also one by hand, is
-  noted in `messungen.md` (time, tasks, results; nothing personal, of photos only numbers)
+- `scripts/measure.js` measures Google's models with invented examples, or with a real meal from a folder outside the
+  repository (`case=`, scored by `scripts/score.js`); every measurement, also one by hand, is noted in `messungen.md`
+  (time, tasks, results; nothing personal, of photos and real meals only deviations and counts)
 - `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`,
   `suggestion` (a suggested dish), `myfoods` („Meine Lebensmittel“), `stats` („Auswertung“), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
 - `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation, `follow` for redraws), `parts` (groups, rows, title bar,

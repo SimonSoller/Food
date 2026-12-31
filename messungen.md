@@ -5,6 +5,7 @@ Protokoll: Jede Messung wird hier mit Datum, Uhrzeit (Berlin) und Ergebnis angeh
 - **Nur Erfundenes:** Texte, Stimme und Packungen sind ausgedacht. Von Messungen mit Fotos stehen hier nur Zahlen, nie was zu sehen ist.
 - **Immer gleich:** `scripts/measure.js` stellt dieselben Aufgaben mit dem Auftrag der App, Denkstufe `low`, eine nach der anderen, und rechnet die Kalorien wie die App.
 - **„im Rahmen“** heißt: Die Kalorien liegen im erwarteten Bereich (in Klammern), und die Besonderheit der Aufgabe stimmt, etwa höchstens 1,5 g Öl bei zwei Sprühstößen.
+- **Fotofälle:** echte Mahlzeiten (`fall/…` mit `case=<Ordner>`). Fotos und Beschreibung bleiben außerhalb des Repositorys. Hier stehen nur Abweichungen in Prozent und Zählungen. Die Vergleichswerte sind aus Packungen und üblichen Mengen berechnet, nicht gewogen, wenn nichts anderes dabeisteht. „im Rahmen“ heißt hier: Kalorien höchstens 15 % daneben. Helium hat 170 s Zeit (bis zu 3 Anfragen zugleich), die anderen 60 s. „nachgeprüft“: Helium prüft wie in der App die letzte Schätzung von Flash-Lite, gezeigt wird vorher → nachher (auch Änderungen ab 15 %, die in der App offen bleiben).
 - **Grenze:** Gemessen wird über einen anderen Zugang (`/openai/chat/completions`) als den der App. Die Dauer am Telefon kann abweichen.
 - **Kontingent:** 20 Anfragen je Modell und Tag und Google-Projekt. Gemessen wird über ein anderes Projekt als das der App, ihr Kontingent bleibt unberührt. Neustart ist meist um 9 Uhr: Abends und am nächsten Morgen davor zählt es zusammen.
 
@@ -55,3 +56,60 @@ Hydrogen als schnelles Modell, verglichen mit Flash-Lite. Beide Reihen liefen gl
 | flashLite | ton | 2,3 s | nein | 298 kcal (270–520): Ei 110 g; Toastbrot 25 g; Butter 10 g |
 | flashLite | label1024 | 1,2 s | ja | 4 von 4 Werten richtig |
 | flashLite | label1600 | 1,9 s | ja | 4 von 4 Werten richtig |
+
+### 31.12.2026, 14:32 Uhr
+Fotofall A mit fünf Eingaben. Alle Modelle gleichzeitig. „alles“ ist Foto, zwei Packungen und Text. Ein Vergleichswert kam erst danach dazu (dritte Packung), bewertet sind die gespeicherten Antworten.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| flashLite | Fall A, foto | 2,1 s | nein | Kalorien −46 %, Eiweiß −55 %, 3 von 6 Zutaten, 1 zu viel, Mengen im Mittel 20 % daneben |
+| flashLite | Fall A, text | 1,5 s | ja | Kalorien −13 %, Eiweiß −43 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+text | 1,9 s | ja | Kalorien −11 %, Eiweiß −24 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+packung | 2,4 s | nein | Kalorien −25 %, Eiweiß −16 %, 4 von 6 Zutaten, 0 zu viel, Mengen im Mittel 13 % daneben, Packungswerte 8 von 8 |
+| flashLite | Fall A, alles | 1,6 s | ja | Kalorien −7 %, Eiweiß +4 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 11 % daneben, Packungswerte 8 von 8 |
+| flashLite | Fall A, foto | 1,5 s | nein | Kalorien −46 %, Eiweiß −55 %, 3 von 6 Zutaten, 1 zu viel, Mengen im Mittel 20 % daneben |
+| flashLite | Fall A, text | 1,6 s | ja | Kalorien +3 %, Eiweiß −43 %, 6 von 6 Zutaten, 1 zu viel, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+text | 1,6 s | ja | Kalorien −14 %, Eiweiß −24 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+packung | 2,1 s | nein | Kalorien −25 %, Eiweiß −16 %, 4 von 6 Zutaten, 0 zu viel, Mengen im Mittel 13 % daneben, Packungswerte 8 von 8 |
+| flashLite | Fall A, alles | 2,1 s | ja | Kalorien −7 %, Eiweiß +4 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 11 % daneben, Packungswerte 8 von 8 |
+| hydrogen | Fall A, foto | 13,3 s | nein | Kalorien −52 %, Eiweiß −77 %, 3 von 6 Zutaten, 0 zu viel, Mengen im Mittel 7 % daneben |
+| hydrogen | Fall A, text | 4,4 s | ja | Kalorien −1 %, Eiweiß −14 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 22 % daneben |
+| hydrogen | Fall A, foto+text | 5,3 s | ja | Kalorien +2 %, Eiweiß −9 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 9 % daneben |
+| hydrogen | Fall A, foto+packung | 6,5 s | ja | Kalorien −10 %, Eiweiß −13 %, 4 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 11 % daneben, Packungswerte 8 von 8 |
+| hydrogen | Fall A, alles | 8,1 s | ja | Kalorien +10 %, Eiweiß +8 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 13 % daneben, Packungswerte 8 von 8 |
+| helium | Fall A, foto | 24,3 s | nein | Kalorien −29 %, Eiweiß −52 %, 3 von 6 Zutaten, 1 zu viel, Mengen im Mittel 8 % daneben |
+| helium | Fall A, text | 43,2 s | ja | Kalorien +9 %, Eiweiß −9 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
+| helium | Fall A, foto+packung | 85,2 s | ja | Kalorien −4 %, Eiweiß −12 %, 4 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 3 % daneben, Packungswerte 8 von 8 |
+| helium | Fall A, alles | 75,5 s | nein | Fehler 503 |
+| helium | Fall A, foto+text | 149,4 s | ja | Kalorien −3 %, Eiweiß −10 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 16 % daneben |
+
+### 31.12.2026, 14:35 Uhr
+Fotofall A mit allen drei Packungen und Text, dazu „alles“ noch einmal für Helium.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| flashLite | Fall A, alle Packungen | 2,7 s | ja | Kalorien −14 %, Eiweiß −11 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 6 % daneben, Packungswerte 12 von 12 |
+| hydrogen | Fall A, alle Packungen | 6,9 s | ja | Kalorien +10 %, Eiweiß +3 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 1 % daneben, Packungswerte 12 von 12 |
+| helium | Fall A, alles | 40,2 s | ja | Kalorien +2 %, Eiweiß +8 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 1 % daneben, Packungswerte 8 von 8 |
+| helium | Fall A, alle Packungen | 139,4 s | ja | Kalorien +1 %, Eiweiß +3 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 1 % daneben, Packungswerte 12 von 12 |
+
+### 31.12.2026, 14:38 Uhr
+Fotofall A: Helium prüft die neueste Schätzung von Flash-Lite nach, je Eingabe eine Anfrage.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| helium | Fall A, foto, nachgeprüft | 9,9 s | nein | Fehler 503 |
+| helium | Fall A, text, nachgeprüft | 68,4 s | ja | nichts geändert |
+| helium | Fall A, foto+text, nachgeprüft | 104,5 s | ja | nichts geändert |
+| helium | Fall A, foto+packung, nachgeprüft | 3,3 s | nein | Fehler 503 |
+| helium | Fall A, alles, nachgeprüft | 16,1 s | nein | Fehler 503 |
+| helium | Fall A, alle Packungen, nachgeprüft | 71,3 s | ja | nichts geändert |
+
+### 31.12.2026, 14:41 Uhr
+Fotofall A: Nachprüfen noch einmal für die drei Eingaben, bei denen Helium eben überlastet war.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| helium | Fall A, foto, nachgeprüft | 14,7 s | nein | Fehler 503 |
+| helium | Fall A, foto+packung, nachgeprüft | 120 s | nein | Kalorien −25 % → −16 %, Eiweiß −16 % → −12 %, 4 → 4 von 6 Zutaten, 0 → 0 zu viel, Mengen im Mittel 13 % → 3 % daneben, Packungswerte 8 → 8 von 8 |
+| helium | Fall A, alles, nachgeprüft | 47,8 s | ja | nichts geändert |
