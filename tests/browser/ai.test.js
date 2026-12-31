@@ -1,6 +1,6 @@
 // Estimating with the faked Google: the answer, waiting for the network, overload, quota and a refused key.
 import assert from 'node:assert/strict';
-import { KEY, mealAnswer, onBoth } from './helpers.js';
+import { KEY, mealAnswer, onBoth, until } from './helpers.js';
 
 const QUARK = mealAnswer('Quark mit Banane', [['Magerquark', 250, 67, 12], ['Zauberpulver', 10, 400, 20]], '1 kleine Portion');
 const NOON = '2027-01-05T12:00:00+01:00';
@@ -24,7 +24,7 @@ onBoth('a text is shown at once and gets its values from the answer', { ai: true
   assert.equal(await counted(app), 1);
   await app.tab('Mehr');
   await app.unfoldKey();
-  await page.getByText('Heute verbraucht: 1 von 18 schnellen Anfragen.').waitFor();
+  await page.getByText('Heute verbraucht: Flash-Lite 1 von 18, Hydrogen 0 von 12, Helium 0 von 12.').waitFor();
 });
 
 onBoth('without a network the meal waits, and is asked about once when it is back', { ai: true }, async (app) => {
@@ -41,7 +41,7 @@ onBoth('without a network the meal waits, and is asked about once when it is bac
 
 onBoth('after an overload it is asked again after a minute, three times at most', { ai: true, clock: NOON }, async (app) => {
   const { google, page } = app;
-  google.answers = [503, 503, 503, QUARK];
+  google.answers = [...Array(9).fill(503), QUARK];
   const asked = async (n) => {
     await page.waitForFunction(async (want) => {
       const db = await import(new URL('db.js', location.href).href);
@@ -52,15 +52,16 @@ onBoth('after an overload it is asked again after a minute, three times at most'
   await app.enter('Quark und Banane');
   await asked(1);
   await page.clock.fastForward('00:30');
-  assert.equal(google.requests.length, 1);
+  assert.equal(google.requests.length, 3);
   await page.clock.fastForward('00:31');
   await asked(2);
   await page.clock.fastForward('01:01');
   await asked(3);
   await page.clock.fastForward('10:00');
   await app.meal('Quark und Banane').getByText('Schätzen hat nicht geklappt').waitFor();
-  assert.equal(google.requests.length, 3);
-  assert.equal(await counted(app), 3);
+  assert.equal(google.requests.length, 9);
+  assert.equal(await counted(app), 6);
+  assert.equal((await app.db('getValue', 'counter')).hydrogen, 3);
   await app.meal('Quark und Banane').dispatchEvent('click');
   await app.button('Nochmal versuchen').dispatchEvent('click');
   await page.getByRole('region', { name: 'Summe' }).getByText('Angenommen: 1 kleine Portion').waitFor();
@@ -68,14 +69,14 @@ onBoth('after an overload it is asked again after a minute, three times at most'
 
 onBoth('after a 429 nothing is asked until Google\'s day begins again', { ai: true, clock: NOON }, async (app) => {
   const { google, page } = app;
-  google.answers = [429, QUARK];
+  google.answers = [429, 429, QUARK]; // Flash-Lite and Hydrogen
   await app.enter('Quark und Banane');
   await app.meal('Quark und Banane').getByText('wartet bis morgen früh').waitFor();
   await page.getByText('Ab 9 Uhr geht es weiter.').waitFor();
   await app.enter('Kuchen vom Fest');
   await app.meal('Kuchen vom Fest').getByText('wartet bis morgen früh').waitFor();
   await page.clock.fastForward('05:00:00');
-  assert.equal(google.requests.length, 1);
+  assert.equal(google.requests.length, 2);
   await page.clock.fastForward('16:00:00'); // 9:00 the next day, past midnight in Los Angeles
   await page.clock.runFor(5000);
   await app.tab('Verlauf');
@@ -105,3 +106,31 @@ onBoth('a refused key is said once and not tried again until it is right', { ai:
   await app.meal('Quark mit Banane').nth(1).waitFor();
   assert.ok(!(await page.locator('body').innerHTML()).includes(KEY));
 });
+
+const models = (app) => app.google.requests.map((made) => made.url.match(/models\/(.+):/)[1]);
+
+onBoth('when Flash-Lite is overloaded, Hydrogen answers at once', { ai: true }, async (app) => {
+  app.google.answers = [503, QUARK];
+  await app.enter('Quark und Banane');
+  await app.meal('Quark mit Banane').getByText(/kcal/).waitFor();
+  assert.deepEqual(models(app), ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']);
+  const { flashLite, hydrogen } = await app.db('getValue', 'counter');
+  assert.deepEqual([flashLite, hydrogen], [1, 1]);
+});
+
+onBoth('without an answer two more are asked, one after the other, and the first answer wins', { ai: true, clock: NOON },
+  async (app) => {
+    const { google, page } = app;
+    const never = { after: new Promise(() => {}) };
+    google.answers = [never, never, QUARK];
+    await app.enter('Quark und Banane');
+    await until(() => google.requests.length === 1, 'the first');
+    await page.clock.fastForward('00:06');
+    await until(() => google.requests.length === 2, 'Hydrogen');
+    await page.clock.fastForward('00:06');
+    await app.meal('Quark mit Banane').getByText(/kcal/).waitFor();
+    assert.deepEqual(models(app), ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']);
+    const { flashLite, hydrogen } = await app.db('getValue', 'counter');
+    assert.deepEqual([flashLite, hydrogen], [2, 1]);
+    assert.equal((await stored(app)).length, 1);
+  });

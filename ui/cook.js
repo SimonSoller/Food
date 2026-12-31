@@ -2,9 +2,11 @@
 import { dayKey } from '../days.js';
 import { countUse, setUse } from '../dishes.js';
 import { isSpent, stepsKey } from '../estimate.js';
+import { fridgeDay, fridgeItems, putBack, useUp } from '../fridge.js';
 import { mixPortions } from '../portions.js';
 import { cook, eat, portionsText } from '../prepared.js';
 import { writeShared } from '../sharing.js';
+import { inFridge } from '../suggest.js';
 import { h, toast } from './dom.js';
 import { askSteps, canAsk, resetTime, stepsStatus } from './estimate.js';
 import { counters, forget, isFitted, plan, portionNote, portionTitle, setFitted } from './fit.js';
@@ -21,6 +23,15 @@ function counted(app, id) {
   return () => app.put('profile', setUse(app.state.profile, id, before));
 }
 
+// Takes the fresh things that were cooked with out of the fridge list and returns how to take that back.
+function usedUp(app, ingredients) {
+  const now = new Date();
+  const { items, gone } = useUp(fridgeItems(app.state.fridge, now), ingredients, (item, name) => inFridge(item, [name]));
+  if (!gone.length) return () => {};
+  app.put('fridge', fridgeDay(items, now));
+  return () => app.put('fridge', fridgeDay(putBack(fridgeItems(app.state.fridge, new Date()), gone), new Date()));
+}
+
 // The confirmation, and where somebody else gets some of the pot, sharing it: a normal portion each.
 function confirm(message, dish, others, undo) {
   const give = () => shareText(writeShared({
@@ -32,12 +43,14 @@ function confirm(message, dish, others, undo) {
 // Eaten now: nothing goes to the stock.
 function eatNow(app, dish, items, portions, others, key) {
   const uncount = counted(app, dish.id);
+  const restore = usedUp(app, items);
   forget(key);
   const { meal } = eat(cook(dish, { items, portions, now: new Date() }), portions);
   app.saveMeal(meal);
   app.nav.back();
   confirm(`${portionsText(portions)} eingetragen`, dish, others, () => {
     uncount();
+    restore();
     app.removeMeal(meal.id);
   });
 }
@@ -45,12 +58,14 @@ function eatNow(app, dish, items, portions, others, key) {
 // Only one's own portions are kept; `others`: the pot held more than these.
 function toStock(app, dish, items, portions, others, key) {
   const uncount = counted(app, dish.id);
+  const restore = usedUp(app, items);
   const entry = cook(dish, { items, portions, shared: others > 0, others, now: new Date() });
   app.savePrepared(entry);
   forget(key);
   app.nav.back();
   confirm(`${portionsText(portions)} aufgehoben`, dish, others, () => {
     uncount();
+    restore();
     app.removePrepared(entry.id);
   });
 }

@@ -1,5 +1,6 @@
 // What a meal contains. The AI only names ingredients; every sum is computed here (plan.md, chapter 4).
 import { normalize } from './foods.js';
+import { similarKey } from './habits.js';
 import { byName, hasValues } from './mine.js';
 import { measure } from './units.js';
 
@@ -13,6 +14,15 @@ const MAX_MACRO100 = 100;
 const KCAL_PER_PROTEIN_GRAM = 4;
 // Rounded label values may put the protein slightly above the calories.
 const PROTEIN_ROUNDING_KCAL = 5;
+// Calories against protein, carbs and fat. Above them: alcohol and fibre. Below them: sugar alcohols.
+const KJ_PER_KCAL = 4.184;
+const KJ_RATIO = [3.7, 4.7];
+const KJ_APART = 50; // kcal; less tells nothing
+const MORE_KCAL = 80;
+const MORE_SHARE = 0.4;
+const FEWER_KCAL = 50;
+const FEWER_FACTOR = 0.6;
+const ALCOHOL = /wein|bier|sekt|secco|schnaps|likoer|wodka|vodka|whisk|\brum\b|\bgin\b|korn\b|brand|brandy|obstler|tequila|cachaca|grappa|ouzo|sherry|wermut|punsch|bowle|cocktail|aperitif|aperol|spritz|amaretto|baileys|caipi|colada|mojito|hugo|kir\b|cognac|alkohol/;
 const VALUES = ['kcal100', 'protein100', 'carbs100', 'fat100'];
 
 const within = (value, max) => Number.isFinite(value) && value >= 0 && value <= max;
@@ -38,6 +48,29 @@ export function plausible({ kcal100, protein100 }) {
     && protein100 * KCAL_PER_PROTEIN_GRAM <= kcal100 + PROTEIN_ROUNDING_KCAL;
 }
 
+const fromMacros = ({ protein100, carbs100, fat100 }) => ([protein100, carbs100, fat100].every(Number.isFinite)
+  ? 4 * protein100 + 4 * carbs100 + 9 * fat100 : null);
+const alcoholic = (name) => ALCOHOL.test(normalize(name));
+
+/** The calories per 100 g of a value from the AI or a pack: kilojoules, told by the macros, are converted. */
+export function kcalOf(value) {
+  const { kcal100, name } = value;
+  const macros = fromMacros(value);
+  if (!(macros > 0) || !(kcal100 - macros > KJ_APART) || alcoholic(name)) return kcal100;
+  const ratio = kcal100 / macros;
+  return ratio >= KJ_RATIO[0] && ratio <= KJ_RATIO[1] ? Math.round(kcal100 / KJ_PER_KCAL) : kcal100;
+}
+
+/** Whether calories and macros can belong together; true where a macro is missing. */
+export function consistent(value) {
+  const macros = fromMacros(value);
+  const { kcal100, name } = value;
+  if (macros === null || !Number.isFinite(kcal100)) return true;
+  const more = kcal100 - macros;
+  if (more > MORE_KCAL && more > MORE_SHARE * kcal100) return alcoholic(name);
+  return !(-more > FEWER_KCAL && kcal100 < FEWER_FACTOR * macros);
+}
+
 const pick = (source) => Object.fromEntries(VALUES.map((key) => [key, source[key] ?? null]));
 
 /**
@@ -53,20 +86,26 @@ export function resolveItem(raw, { foods, own, mine }) {
   // The same entry gives the values and the weights of the units.
   // Under the name of an own food (ownNames()), the table may still know the AI's name.
   const hint = Number.isFinite(raw.kcal100) ? raw.kcal100 : undefined;
-  const food = foods.find(raw.name, hint) ?? (raw.said ? foods.find(raw.said, hint) : null);
-  const item = { name: raw.name, ...measure({ ...raw, grams: within(raw.grams, Infinity) ? raw.grams : 0 }, personal, food) };
+  // Calories that do not fit their own macros must not keep the table from being asked.
+  const food = foods.find(raw.name, hint) ?? (raw.said ? foods.find(raw.said, hint) : null)
+    ?? (consistent(raw) ? null : foods.find(raw.name));
+  const item = {
+    name: raw.name, ...measure({ ...raw, grams: within(raw.grams, Infinity) ? raw.grams : 0 }, personal, food),
+    ...(typeof raw.assumed === 'boolean' && { assumed: raw.assumed }),
+  };
   if (hasValues(personal)) return { ...item, ...pick(personal), from: 'mine' };
   const macro = (value) => (within(value, MAX_MACRO100) ? value : null);
   const given = () => ({
     kcal100: raw.kcal100, protein100: raw.protein100, carbs100: macro(raw.carbs100), fat100: macro(raw.fat100),
   });
   // The pack that was photographed for this meal is closer than an older correction or the table.
-  if (raw.label && plausible(raw)) return { ...item, ...given(), from: 'label' };
+  if (raw.label && plausible(raw) && consistent(raw)) return { ...item, ...given(), from: 'label' };
   const corrected = own.get(key);
   if (corrected) return { ...item, ...corrected, from: 'hand' };
   if (food) return { ...item, ...pick(food), from: 'table' };
   if (!plausible(raw)) return { ...item, ...pick({}), from: 'ai', unsure: true };
-  return { ...item, ...given(), from: 'ai' };
+  // Nothing else is known of it: the values stay, and the person is told that they do not fit.
+  return { ...item, ...given(), from: 'ai', ...(!consistent(raw) && { unsure: true }) };
 }
 
 /** What resolveItem() looks things up in, from what is stored. */
@@ -88,8 +127,12 @@ export function ownValues(meals) {
 export function rememberedMeal(meals, input) {
   const wanted = normalize(input);
   if (!wanted) return null;
-  const meal = newestFirst(meals).find((m) => (m.byHand || m.state === 'checked') && m.state !== 'waiting'
-    && m.items.length && normalize(m.input) === wanted);
+  const usable = newestFirst(meals).filter((m) => (m.byHand || m.state === 'checked') && m.state !== 'waiting'
+    && m.items.length);
+  // The same text first, then the same pieces in another order.
+  const key = similarKey(input);
+  const meal = usable.find((m) => normalize(m.input) === wanted)
+    ?? (key && usable.find((m) => similarKey(m.input) === key));
   if (!meal) return null;
   // The values keep where they come from: what was checked stays so, and what was adjusted by hand still wins.
   return {
@@ -110,6 +153,11 @@ function edited(item, change) {
   if (VALUES.some((key) => key in change && change[key] !== item[key])) {
     next.from = 'hand';
     delete next.unsure;
+  }
+  // An amount typed by hand is the person's own.
+  if ('grams' in change && change.grams !== item.grams) {
+    next.assumed = false;
+    delete next.usual;
   }
   return next;
 }
@@ -139,7 +187,7 @@ export function stepPortion(value, direction, max = MAX_PORTION) {
 }
 
 export function addItem(meal, item) {
-  return changed(meal, { items: [...copies(meal.items), { from: 'hand', ...item }] });
+  return changed(meal, { items: [...copies(meal.items), { from: 'hand', assumed: false, ...item }] });
 }
 
 export function removeItem(meal, index) {

@@ -8,7 +8,7 @@ import { h, openSheet, toast } from './dom.js';
 import { askLabel, canAsk, dropLabel, jobStatus, resetTime, retryJob } from './estimate.js';
 import { parseNumber, plain } from './number.js';
 import { fieldRow } from './parts.js';
-import { pick, shrink } from './photos.js';
+import { LABEL_EDGE, pick, shrink } from './photos.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -136,7 +136,7 @@ export function foodSheet(app, food, { name = '', picture = false } = {}) {
   async function take([file]) {
     shrinking = true;
     open?.redraw();
-    const image = await shrink(file).catch(() => null);
+    const image = await shrink(file, { send: LABEL_EDGE, store: LABEL_EDGE }).catch(() => null);
     shrinking = false;
     if (closed) return;
     if (!image) error = 'Das Bild konnte nicht gelesen werden.';

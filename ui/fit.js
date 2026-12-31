@@ -3,11 +3,12 @@
 // and cooking it all take their amounts from here.
 import { countedMeals } from '../complete.js';
 import { dayKey, mealsOf } from '../days.js';
-import { fridgeItems, sorted } from '../fridge.js';
+import { fridgeAge, fridgeItems, sorted } from '../fridge.js';
 import { goalOf } from '../goal.js';
 import { sums } from '../nutrition.js';
 import { adaptPortion, learnedShares, portionFactor, prepTarget, slotOf, slotTarget } from '../portions.js';
 import { countText, portionsText } from '../prepared.js';
+import { recentMains } from '../suggest.js';
 import { h } from './dom.js';
 import { whole } from './number.js';
 import { stepper } from './stepper.js';
@@ -43,7 +44,11 @@ export function context(app, { slot, prep }, now = new Date()) {
   const restProtein = prep
     ? prepTarget({ goalKcal: goal.protein, slot, shares })
     : slotTarget({ goalKcal: goal.protein, eatenKcal: eaten.protein, slot, shares });
-  return { ...sorted(fridgeItems(fridge, now)), pantry, profile, now, prep, slotKcal, restProtein, direction: goal.direction };
+  const there = fridgeItems(fridge, now);
+  return {
+    ...sorted(there), fridgeAge: fridgeAge(there, now), recentMains: recentMains(meals, now, app.state.foods),
+    foods: app.state.foods, pantry, profile, now, prep, slotKcal, restProtein, direction: goal.direction,
+  };
 }
 
 /**

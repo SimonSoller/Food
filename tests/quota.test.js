@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LIMITS, MODELS, allowed, count, current, exhaust, nextReset, pacificDay, uncount } from '../quota.js';
+import {
+  ALONE_TIMEOUT_MS, HEDGE_MS, LIMITS, MODELS, QUICK_ORDER, allowed, count, current, exhaust, inputOf, nextReset,
+  pacificDay, quickModels, uncount,
+} from '../quota.js';
 
 process.env.TZ = 'Europe/Berlin';
 
@@ -71,4 +74,23 @@ test('a request that never left is given back, on its own day only', () => {
   const counted = count(null, 'flashLite', Date.parse('2027-01-05T12:00:00Z'));
   assert.equal(uncount(counted, 'flashLite', counted.day).flashLite, 0);
   assert.equal(uncount(counted, 'flashLite', '2027-01-04').flashLite, 1);
+});
+
+const NOW = at('2027-01-05T12:00:00+01:00');
+
+test('quick requests: Flash-Lite, then Hydrogen, then Flash-Lite again', () => {
+  assert.deepEqual(QUICK_ORDER, ['flashLite', 'hydrogen', 'flashLite']);
+  assert.deepEqual(HEDGE_MS, { text: 5000, picture: 12_000, audio: 12_000 });
+  assert.ok(ALONE_TIMEOUT_MS < 60_000);
+  assert.deepEqual(quickModels(null, NOW), QUICK_ORDER);
+  assert.equal(inputOf({ images: [], audio: null }), 'text');
+  assert.equal(inputOf({ images: ['x'] }), 'picture');
+  assert.equal(inputOf({ images: ['x'], audio: 'y' }), 'audio');
+});
+
+test('a used up model leaves the other, asked once; both used up leave none', () => {
+  assert.deepEqual(quickModels(exhaust(null, 'hydrogen', NOW), NOW), ['flashLite']);
+  assert.deepEqual(quickModels(exhaust(null, 'flashLite', NOW), NOW), ['hydrogen']);
+  assert.deepEqual(quickModels(exhaust(exhaust(null, 'flashLite', NOW), 'hydrogen', NOW), NOW), []);
+  assert.deepEqual(quickModels({ ...current(null, NOW), hydrogen: LIMITS.hydrogen }, NOW), ['flashLite']);
 });

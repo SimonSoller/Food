@@ -1,0 +1,57 @@
+# Messungen an Googles Modellen
+
+Protokoll: Jede Messung wird hier mit Datum, Uhrzeit (Berlin) und Ergebnis angehängt, auch wenn sie nichts Neues zeigt. Nichts wird nachträglich geändert.
+
+- **Nur Erfundenes:** Texte, Stimme und Packungen sind ausgedacht. Von Messungen mit Fotos stehen hier nur Zahlen, nie was zu sehen ist.
+- **Immer gleich:** `scripts/measure.js` stellt dieselben Aufgaben mit dem Auftrag der App, Denkstufe `low`, eine nach der anderen, und rechnet die Kalorien wie die App.
+- **„im Rahmen“** heißt: Die Kalorien liegen im erwarteten Bereich (in Klammern), und die Besonderheit der Aufgabe stimmt, etwa höchstens 1,5 g Öl bei zwei Sprühstößen.
+- **Grenze:** Gemessen wird über einen anderen Zugang (`/openai/chat/completions`) als den der App. Die Dauer am Telefon kann abweichen.
+- **Kontingent:** 20 Anfragen je Modell und Tag und Google-Projekt. Gemessen wird über ein anderes Projekt als das der App, ihr Kontingent bleibt unberührt. Neustart ist meist um 9 Uhr: Abends und am nächsten Morgen davor zählt es zusammen.
+
+| Aufgabe | Eingabe |
+|---|---|
+| brot | zwei Scheiben Vollkornbrot mit Käse und ein Apfel |
+| kaffee | ein Kaffee mit Milch |
+| sprueher | Pfanne mit Zucchini und zwei Sprühern Öl |
+| nudeln | 125 g trockene Spaghetti mit 50 g Pesto aus dem Glas und 20 g Parmesan |
+| shake | Proteinshake Vanille Kirschkuchen (ein Produkt, kein Kuchen) |
+| hafer | eine Schüssel Haferflocken mit Milch und einer Banane |
+| ton | Computerstimme: „zwei Spiegeleier, nein, drei Spiegeleier, und eine Scheibe Toast“ |
+| label1024, label1600 | gezeichnete Packung mit klein gedruckter Nährwerttabelle, 1024 oder 1600 px breit |
+
+## Frühere Messungen
+Vor diesem Protokoll, zusammengefasst. Die Messungen vom 29.12.2026 stehen in `plan.md`, Kapitel 13.
+
+| Wann | Modell | Was | Dauer | Ergebnis |
+|---|---|---|---|---|
+| 31.12.2026, 7:43 | flashLite | ein Kühlschrankfoto, zweimal | 1,6 und 0,8 s | 10 und 11 Sachen, nichts erfunden |
+| 31.12.2026, 7:43 | helium | dasselbe Foto | 101 s | 10 Sachen, nichts erfunden |
+| 31.12.2026, 7:43 | hydrogen | dasselbe Foto, zweimal | keine Antwort in 150 s; 3,4 s | 10 Sachen, nichts erfunden |
+| 31.12.2026, 7:56 | flashLite | 6 Mahlzeiten als Text, gleichzeitig | 1,2 bis 5,6 s | 5 brauchbar, 1 Fehler 503 |
+| 31.12.2026, 7:56 | helium | 3 Schätzungen nachprüfen | 71 s | 2 falsche berichtigt, 1 richtige gelassen |
+
+## Protokoll
+
+### 31.12.2026, 13:15 Uhr
+Hydrogen als schnelles Modell, verglichen mit Flash-Lite. Beide Reihen liefen gleichzeitig.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| hydrogen | brot | 31,4 s | ja | 398 kcal (350–580): Vollkornbrot 100 g; Schnittkäse 30 g; Apfel 150 g |
+| hydrogen | kaffee | 60 s | nein | keine Antwort in 60 s |
+| hydrogen | sprueher | 60 s | nein | keine Antwort in 60 s |
+| hydrogen | nudeln | 3,9 s | ja | 758 kcal (720–800): Spaghetti, roh 125 g; Pesto 50 g; Parmesan 20 g |
+| hydrogen | shake | 60 s | nein | keine Antwort in 60 s |
+| hydrogen | hafer | 60 s | nein | keine Antwort in 60 s |
+| hydrogen | ton | 60 s | nein | keine Antwort in 60 s |
+| hydrogen | label1024 | 60 s | nein | keine Antwort in 60 s |
+| hydrogen | label1600 | 60 s | nein | keine Antwort in 60 s |
+| flashLite | brot | 2,4 s | ja | 466 kcal (350–580): Vollkornbrot 100 g; Käse 50 g; Apfel 150 g |
+| flashLite | kaffee | 2,7 s | ja | 24 kcal (8–50): Kaffee, schwarz 200 g; Milch, 1,5% Fett 50 g |
+| flashLite | sprueher | 1,5 s | ja | 75 kcal (25–100): Zucchini, roh 300 g; Pflanzenöl 1 g |
+| flashLite | nudeln | 2,4 s | ja | 736 kcal (720–800): Spaghetti, roh 125 g; Pesto aus dem Glas 50 g; Parmesan 20 g |
+| flashLite | shake | 1,1 s | ja | 111 kcal (90–280): Proteinpulver, Vanille Kirschkuchen 30 g; Wasser 300 g |
+| flashLite | hafer | 0,7 s | nein | Fehler 503 |
+| flashLite | ton | 2,3 s | nein | 298 kcal (270–520): Ei 110 g; Toastbrot 25 g; Butter 10 g |
+| flashLite | label1024 | 1,2 s | ja | 4 von 4 Werten richtig |
+| flashLite | label1600 | 1,9 s | ja | 4 von 4 Werten richtig |

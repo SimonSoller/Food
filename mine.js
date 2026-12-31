@@ -64,22 +64,71 @@ export function namedIn(list = [], text = '') {
   return [...found.values()];
 }
 
+const PERCENTAGE = /[\s,]*\d+(?:[.,]\d+)?\s*%(?:\s*fett)?(?:\s*i\.?\s*tr\.?)?/gi;
+const STATED = /, (roh|trocken|gekocht|gebraten|gebacken|geschmort)$/;
+const KIND = /^(fettarm|entrahmt|laktosefrei|vegan|light|leicht|mager|vollfett|griechisch|pflanzlich)/;
+// A percentage, or a decimal that is no amount.
+const GRADE = /(\d+(?:[.,]\d+)?)\s*%|(\d[.,]\d+)(?![\d.,]|\s*(?:kg|g|ml|l|liter)(?!\p{L}))/giu;
+const grades = (value) => [...String(value).matchAll(GRADE)].map((match) => Number((match[1] ?? match[2]).replace(',', '.')));
+
+const ownGrades = (food) => [food.name, ...aliasesOf(food)].flatMap(grades);
+// „Milch 3,5“: the words and the AI's name agree on a percentage that is not the own food's.
+function otherGrade(text, name, food) {
+  const [mine, said] = [ownGrades(food), grades(text)];
+  return grades(name).some((grade) => said.includes(grade) && !mine.includes(grade));
+}
+
+// Whether the person's words name another kind than the own food: „Vollmilch“, „Milch 3,5“, „fettarme Milch“.
+function otherKind(text, food, shared) {
+  const own = [food.name, ...aliasesOf(food)];
+  const ownWords = own.flatMap(wordsOf);
+  const mine = ownGrades(food);
+  if (grades(text).some((grade) => !mine.includes(grade))) return true;
+  return wordsOf(text).some((word) => !ownWords.includes(word)
+    && (KIND.test(word) || shared.some((term) => word.length > term.length && word.endsWith(term))));
+}
+
+// The one own food that has a name of the table entry the AI's name means („Milch“ for „Kuhmilch“ and „Milch 3,5 %“),
+// with the name of that entry. Never where the table tells raw from cooked.
+function sameEntry(list, name, text, foods) {
+  let entries = foods.matches(name);
+  if (!entries.length) entries = foods.matches(name.replace(PERCENTAGE, ''));
+  const hits = new Map();
+  for (const entry of entries) {
+    if (STATED.test(entry.name)) continue;
+    const terms = new Set([entry.name, entry.name.replace(PERCENTAGE, ''), ...entry.aliases].map(normalize));
+    for (const food of list.filter(hasValues)) {
+      const shared = [food.name, ...aliasesOf(food)].map(normalize).filter((term) => terms.has(term));
+      if (shared.length && !hits.has(food)) hits.set(food, { food, said: entry.name, shared });
+    }
+  }
+  // Two own foods would fit: then none is meant for certain.
+  if (hits.size !== 1) return null;
+  const [hit] = hits.values();
+  return otherKind(text, hit.food, hit.shared) ? null : hit;
+}
+
 /**
  * Puts an ingredient of the AI's answer under the name of the own food it means: the one with this name or alias, else
- * one that `text` (typed or said) names and whose words the ingredient's name all has; the longest wins. `said` keeps
- * the AI's name for the weights of the food table.
+ * one that `text` (typed or said) names and whose words the ingredient's name all has; the longest wins. Else, with
+ * `foods`, one that is called like the table entry of that name (sameEntry()). `said` keeps a name for the weights of
+ * the food table.
  * @returns {(item: { name: string }) => object}
  */
-export function ownNames(list = [], text = '') {
+export function ownNames(list = [], text = '', foods = null) {
   const exact = byName(list);
   const terms = namedIn(list, text)
     .flatMap(({ food, said }) => [said, food.name, ...aliasesOf(food)].map((term) => ({ food, words: wordsOf(term) })))
     .sort(longest);
   return (item) => {
     const words = new Set(wordsOf(item.name));
-    const food = exact.get(normalize(item.name))
-      ?? terms.find((term) => term.words.length && term.words.every((word) => words.has(word)))?.food;
-    return food && normalize(food.name) !== normalize(item.name) ? { ...item, name: food.name, said: item.name } : item;
+    let food = exact.get(normalize(item.name))
+      ?? terms.find((term) => term.words.length && term.words.every((word) => words.has(word))
+        && !otherGrade(text, item.name, term.food))?.food;
+    let said = item.name;
+    // What was read from a pack is that pack, not the usual kind.
+    if (!food && foods && !item.label) ({ food, said = item.name } = sameEntry(list, item.name, text, foods) ?? {});
+    return food && normalize(food.name) !== normalize(item.name) ? { ...item, name: food.name, said } : item;
   };
 }
 

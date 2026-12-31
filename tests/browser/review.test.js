@@ -167,15 +167,14 @@ onBoth('„Heute“: the stock stands above what was checked', async (app) => {
 
 onBoth('a model Google no longer has is named in the settings until the key changes', { clock: EVENING }, async (app) => {
   const { google, page } = app;
-  google.background = [{ status: 404 }, {}];
+  google.background = [{ status: 404 }];
   await seed(app, [storedMeal('m1', 'Brei', [['Zauberbrei', 200, 100]])]);
-  await until(() => google.starts.length === 2, 'the stand-in');
+  await until(() => google.starts.length === 1, 'the check');
   await app.tab('Mehr');
   const line = page.getByText('Das Modell Helium gibt es bei Google nicht mehr.');
   await line.waitFor();
   assert.equal(await page.locator('#error').isVisible(), false);
   assert.equal(await page.getByText('Das Modell Hydrogen').count(), 0);
-  await app.unfoldKey();
   await page.getByRole('textbox', { name: 'Schlüssel' }).or(page.locator('input[type="password"]')).fill(`${KEY}2`);
   await line.waitFor({ state: 'detached' });
 });

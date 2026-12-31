@@ -13,51 +13,63 @@ const models = (app) => app.google.starts.map((made) => made.model);
 const ended = (app) => until(async () => !(await jobOf(app)), 'the end of the job');
 const numbered = (app, i = 0) => until(async () => (await jobOf(app))?.requests[i]?.id, 'the number');
 
-onBoth('after an overload the other model stands in; never more than 3 requests', { clock: EVENING }, async (app) => {
-  const { google, page } = app;
-  google.background = [{ status: 503 }];
-  await seedOne(app);
-  await started(app, 2);
-  assert.deepEqual(models(app), ['gemini-helium', 'gemini-4-hydrogen']);
-  await until(async () => (await jobOf(app))?.requests.every((r) => r.result), 'both failed');
-  await page.clock.fastForward('01:01');
-  await started(app, 3);
-  await ended(app);
-  await page.clock.fastForward('10:00');
-  assert.equal(google.starts.length, 3);
-  const { helium, hydrogen } = await counter(app);
-  assert.deepEqual([helium, hydrogen], [2, 1]);
-  assert.equal(await app.page.locator('#error').isVisible(), false);
-});
+onBoth('an overloaded Helium is asked three times, nobody stands in, and the next check waits', { clock: EVENING },
+  async (app) => {
+    const { google, page } = app;
+    google.background = [{ status: 503 }];
+    await seedOne(app);
+    await started(app, 1);
+    await until(async () => (await jobOf(app))?.requests[0]?.result, 'the first failure');
+    await page.clock.fastForward('01:01');
+    await started(app, 2);
+    await until(async () => (await jobOf(app))?.requests[1]?.result, 'the second failure');
+    await page.clock.fastForward('03:01');
+    await started(app, 3);
+    await ended(app);
+    assert.deepEqual(models(app), Array(3).fill('gemini-helium'));
+    const { helium, hydrogen } = await counter(app);
+    assert.deepEqual([helium, hydrogen], [3, 0]);
+    assert.equal((await meal(app)).state, 'estimated');
+    // Also after an hour, when the meal may be sent again, the check waits; then it asks once only.
+    await page.clock.fastForward('01:05:00');
+    await app.reload();
+    await app.settle();
+    assert.equal(google.starts.length, 3);
+    await page.clock.fastForward('01:00:00');
+    await visibility(page, 'visible');
+    await started(app, 4);
+    await ended(app);
+    await page.clock.fastForward('10:00');
+    assert.equal(google.starts.length, 4);
+    assert.equal(await app.page.locator('#error').isVisible(), false);
+  });
 
-onBoth('after a 429 of both nothing more is asked that day', { clock: EVENING }, async (app) => {
+onBoth('after a 429 of Helium nothing more is checked that day', { clock: EVENING }, async (app) => {
   const { google, page } = app;
   google.background = [{ status: 429 }];
   await seedOne(app);
-  await started(app, 2);
+  await started(app, 1);
   await ended(app);
   await app.reload();
   await visibility(page, 'visible');
   await page.clock.fastForward('05:00');
-  assert.equal(google.starts.length, 2);
-  assert.deepEqual((await counter(app)).empty, ['helium', 'hydrogen']);
+  assert.equal(google.starts.length, 1);
+  assert.deepEqual((await counter(app)).empty, ['helium']);
 });
 
-onBoth('a 429 that comes when the answer is fetched ends that model; a gone model too', { clock: EVENING },
-  async (app) => {
-    const { google, page } = app;
-    google.background = [{ failed: 'resource_exhausted' }, { status: 404 }];
-    await seedOne(app);
-    await started(app, 1);
-    await numbered(app);
-    await page.clock.fastForward('00:06');
-    await started(app, 2);
-    await ended(app);
-    assert.deepEqual((await counter(app)).empty, ['helium']);
-    assert.equal(google.starts.length, 2);
-  });
+onBoth('a 429 that comes when the answer is fetched ends the model for the day', { clock: EVENING }, async (app) => {
+  const { google, page } = app;
+  google.background = [{ failed: 'resource_exhausted' }];
+  await seedOne(app);
+  await started(app, 1);
+  await numbered(app);
+  await page.clock.fastForward('00:06');
+  await ended(app);
+  assert.deepEqual((await counter(app)).empty, ['helium']);
+  assert.equal(google.starts.length, 1);
+});
 
-onBoth('after 3 minutes the other model is asked too; the first usable answer wins and the other is dropped', {
+onBoth('a slow check is waited for, nothing else is asked, and the answer is dropped at Google', {
   clock: EVENING,
 }, async (app) => {
   const { google, page } = app;
@@ -65,14 +77,14 @@ onBoth('after 3 minutes the other model is asked too; the first usable answer wi
   await started(app, 1);
   await numbered(app);
   await page.clock.fastForward('03:01');
-  await started(app, 2);
-  await numbered(app, 1);
-  google.starts[1].entry.value = MORE;
+  await app.settle();
+  assert.equal(google.starts.length, 1);
+  google.starts[0].entry.value = MORE;
   await page.clock.fastForward('00:20');
   await ended(app);
   assert.equal((await meal(app)).items[0].grams, 400);
-  await until(() => google.drops.length === 3, 'the drops');
-  assert.deepEqual(google.drops.map((d) => `${d.id} ${d.how}`).sort(), ['i1 cancel', 'i1 delete', 'i2 delete']);
+  await until(() => google.drops.length === 1, 'the drop');
+  assert.deepEqual(google.drops.map((d) => `${d.id} ${d.how}`), ['i1 delete']);
 });
 
 onBoth('without a network nothing is sent, and a look that fails is no failure', { ai: true, clock: EVENING }, async (app) => {

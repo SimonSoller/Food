@@ -24,8 +24,8 @@ onBoth('visible changes are shown with the reason, can be taken back or kept, an
   const { google, page } = app;
   await app.db('putRecord', 'photos', { id: 'f1', at: Date.parse(EVENING), images: ['aW1hZ2U='] });
   google.background = [{ value: checkAnswer(
-    [1, [['Zauberbrei', 300, 100, 5]], 'mehr Öl angenommen'],
-    [2, [['Zaubersuppe', 500, 100, 5]], 'größere Schüssel'],
+    [1, [['Zaubersuppe', 500, 100, 5]], 'größere Schüssel'],
+    [2, [['Zauberbrei', 300, 100, 5]], 'mehr Öl angenommen'],
   ) }];
   await seed(app, [
     storedMeal('m1', 'Brei', BREI),
@@ -33,7 +33,7 @@ onBoth('visible changes are shown with the reason, can be taken back or kept, an
   ]);
   await taken(app);
   assert.deepEqual(google.starts[0].body.input.map((part) => part.type), ['text', 'image']);
-  assert.match(google.starts[0].body.input[0].text, /ref 2: Suppe\nAngabe: suppe\nBilder: Bild 1/);
+  assert.match(google.starts[0].body.input[0].text, /ref 1: Suppe\nAngabe: suppe\nBilder: Bild 1/);
   await look(app);
   // Two: a row each with the values, everything else is in the meal.
   await review(app).getByText('200 → 300 kcal', { exact: true }).waitFor();

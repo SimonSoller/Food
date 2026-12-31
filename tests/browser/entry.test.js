@@ -1,6 +1,6 @@
 // Entering without the AI: exact amounts, remembered meals, favorites and repeating, by hand, goal and sums.
 import assert from 'node:assert/strict';
-import { onBoth } from './helpers.js';
+import { mealAnswer, onBoth } from './helpers.js';
 
 onBoth('exact amounts are computed from the table, without asking', { ai: true }, async (app) => {
   await app.enter('250 g Magerquark, 30 g Haferflocken');
@@ -108,4 +108,22 @@ onBoth('after midnight „Heute“ is empty, and a forgotten meal goes to the da
   await tap(page.locator('.btn.back'));
   await app.heading('Verlauf').waitFor();
   assert.match(await page.locator('.week').innerText(), /Ø \d/);
+});
+
+onBoth('a food named without an amount gets the usual one, and says so', async (app) => {
+  for (const grams of [300, 320, 340]) await app.enter(`${grams} g Magerquark`);
+  await app.enter('Magerquark');
+  await app.meal('Magerquark').nth(3).waitFor();
+  await app.meal('Magerquark').nth(3).dispatchEvent('click');
+  await app.page.getByText('320 g Magerquark, wie sonst').waitFor();
+});
+
+onBoth('an assumed amount of the AI gives way to the usual one', { ai: true }, async (app) => {
+  for (const grams of [300, 320, 340]) await app.enter(`${grams} g Magerquark`);
+  const answer = mealAnswer('Quark mit Obst', [['Magerquark', 250, 67, 12], ['Banane', 120, 90, 1]]);
+  app.google.answers = [{ ...answer, items: answer.items.map((item) => ({ ...item, assumed: true })) }];
+  await app.enter('Magerquark mit Obst');
+  await app.meal('Quark mit Obst').waitFor();
+  await app.meal('Quark mit Obst').dispatchEvent('click');
+  await app.page.getByText('320 g Magerquark, wie sonst').waitFor();
 });

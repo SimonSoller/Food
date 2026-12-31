@@ -59,7 +59,7 @@ onBoth('a meal entered at noon is checked 5 s later; opened again the app shows 
     assert.equal((await app.db('getValue', 'counter')).helium, 1);
     await app.tab('Mehr');
     await app.unfoldKey();
-    await page.getByText('Heute im Hintergrund: Helium 1 von 12, Hydrogen 0 von 12.').waitFor();
+    await page.getByText('Heute verbraucht: Flash-Lite 1 von 18, Hydrogen 0 von 12, Helium 1 von 12.').waitFor();
   });
 
 onBoth('a photo meal is checked with its picture, and the picture stays', { ai: true, clock: NOON },
@@ -196,15 +196,12 @@ onBoth('unusable answers do not loop', { clock: NOON }, async (app) => {
   await seed(app, [storedMeal('m1', 'Brei', BREI)]);
   await numbered(app);
   await page.clock.fastForward('00:06'); // the first model
-  await started(app, 2);
-  await numbered(app);
-  await page.clock.fastForward('00:06'); // the second
-  await ended(app);
+  await ended(app); // only Helium checks
   await page.clock.fastForward('05:00');
   await app.reload();
   await visibility(page, 'visible');
   await page.clock.fastForward('05:00');
-  assert.equal(google.starts.length, 2);
+  assert.equal(google.starts.length, 1);
   assert.equal(await jobOf(app), null);
 });
 

@@ -7,7 +7,9 @@
 // `result`: null while running, 'ok', a failure kind of gemini.js, or the kind of a fatal GeminiError.
 import { allowed, count, current, exhaust, MODELS, pacificDay } from './quota.js';
 
-const BACKGROUND = ['helium', 'hydrogen']; // the first is asked, the second stands in
+// Per kind of job: the first is asked, the second stands in. Only Helium is good enough to check an estimate.
+const ASKED = { check: ['helium'], ideas: ['helium', 'hydrogen'] };
+const ALL = ASKED.ideas; // also for a request the version before has sent for a check
 const MAX_REQUESTS = 3; // per job, over both models: the free quota counts failed ones too
 const RETRY_AFTER = [60_000, 180_000]; // after the first and the second failure of a model that may pass
 const MAY_PASS = ['overloaded', 'lost'];
@@ -16,25 +18,30 @@ const STAND_IN_AFTER = 180_000; // without an answer of the first model this lon
 const LOOK = { soon: 5000, later: 15_000, until: 120_000 };
 const MAX_AGE_MS = 86_400_000; // after a day Google has nothing left of it
 
-const quotaKind = (model) => BACKGROUND.find((kind) => MODELS[kind] === model);
+const quotaKind = (model) => ALL.find((kind) => MODELS[kind] === model);
 const running = (request) => request.result === null;
 const change = (job, model, fields) => ({
   ...job, requests: job.requests.map((r) => (r.model === model && running(r) ? { ...r, ...fields } : r)),
 });
 
-/** @param {'check' | 'ideas'} kind @param {object[]} [snapshot] of the meals to check, from check.js */
-export function newJob(kind, now, snapshot) {
-  return { kind, at: now, ...(snapshot && { snapshot }), requests: [] };
+/**
+ * @param {'check' | 'ideas'} kind
+ * @param {object[]} [snapshot] of the meals to check, from check.js
+ * @param {boolean} [once] a single request without retries: the job before found Google overloaded
+ */
+export function newJob(kind, now, snapshot, once = false) {
+  return { kind, at: now, ...(snapshot && { snapshot }), ...(once && { once }), requests: [] };
 }
 
 // When this model is to be asked next; Infinity: never.
 function askAt(job, counter, kind, now) {
-  if (job.requests.length >= MAX_REQUESTS || !allowed(counter, kind, now)) return Infinity;
+  if (job.requests.length >= (job.once ? 1 : MAX_REQUESTS) || !allowed(counter, kind, now)) return Infinity;
   const own = job.requests.filter((r) => r.model === MODELS[kind]);
   const last = own[own.length - 1];
   if (last) return MAY_PASS.includes(last.result) ? last.ended + RETRY_AFTER[own.length - 1] : Infinity;
-  if (kind === BACKGROUND[0] || !allowed(counter, BACKGROUND[0], now)) return now;
-  const first = job.requests.filter((r) => r.model === MODELS[BACKGROUND[0]]);
+  const lead = ASKED[job.kind][0];
+  if (kind === lead || !allowed(counter, lead, now)) return now;
+  const first = job.requests.filter((r) => r.model === MODELS[lead]);
   if (!first.length) return Infinity; // the first model goes first
   return first.some((r) => !running(r)) ? now : first[0].at + STAND_IN_AFTER;
 }
@@ -61,11 +68,11 @@ export function nextStep(job, counter, now, { online }) {
   if (now - job.at > MAX_AGE_MS) return giveUp('expired');
 
   const busy = job.requests.filter(running);
-  const asks = BACKGROUND.filter((kind) => !busy.some((r) => r.model === MODELS[kind]))
+  const asks = ASKED[job.kind].filter((kind) => !busy.some((r) => r.model === MODELS[kind]))
     .map((kind) => ({ model: MODELS[kind], at: askAt(job, counter, kind, now) }))
     .filter(({ at }) => at < Infinity);
   if (!busy.length && !asks.length) {
-    const offered = BACKGROUND.filter((kind) => !job.requests.some((r) => r.model === MODELS[kind] && r.result === 'model'));
+    const offered = ASKED[job.kind].filter((kind) => !job.requests.some((r) => r.model === MODELS[kind] && r.result === 'model'));
     if (!offered.length) return giveUp('model');
     return giveUp(offered.some((kind) => allowed(counter, kind, now)) ? 'failed' : 'quota');
   }
@@ -155,5 +162,5 @@ export function reload(job, now) {
  */
 export function ideasDue({ needed, lastIdeas, counter, now, job }) {
   return needed && !job && (!lastIdeas || pacificDay(lastIdeas) !== pacificDay(now))
-    && BACKGROUND.some((kind) => allowed(counter, kind, now));
+    && ASKED.ideas.some((kind) => allowed(counter, kind, now));
 }

@@ -229,9 +229,10 @@ onBoth('„Von Hand“ offers the usual amounts of the table and of the own food
   assert.equal(await page.getByRole('dialog').count(), 0);
 });
 
-/** A small picture made in the page. */
+/** A picture made in the page, wider than any that is sent. */
 async function chooseLabel(app) {
-  const data = await app.page.evaluate(() => document.createElement('canvas').toDataURL('image/jpeg').split(',')[1]);
+  const data = await app.page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 2000, height: 1000 })
+    .toDataURL('image/jpeg').split(',')[1]);
   const chooser = app.page.waitForEvent('filechooser');
   await sheet(app).getByRole('button', { name: 'Nährwerttabelle fotografieren' }).click();
   await (await chooser).setFiles({ name: 'label.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(data, 'base64') });
@@ -239,7 +240,7 @@ async function chooseLabel(app) {
 
 onBoth('a photographed table of values only fills the form; the picture is not kept', { ai: true }, async (app) => {
   const { google, page } = app;
-  google.answers = [500, { name: 'Testriegel', kcal100: 412, protein100: 31, carbs100: null, fat100: 14, portionGrams: 45, packGrams: null }];
+  google.answers = [500, 500, 500, { name: 'Testriegel', kcal100: 412, protein100: 31, carbs100: null, fat100: 14, portionGrams: 45, packGrams: null }];
   await openMine(app);
   await app.button('Hinzufügen').click();
   await chooseLabel(app);
@@ -254,11 +255,19 @@ onBoth('a photographed table of values only fills the form; the picture is not k
   assert.equal(await sheet(app).getByRole('textbox', { name: 'Name' }).inputValue(), 'Testriegel');
   assert.equal(await sheet(app).getByRole('textbox', { name: 'Kohlenhydrate je 100 g' }).inputValue(), '');
   assert.equal(await sheet(app).getByRole('textbox', { name: '1 Portion' }).inputValue(), '45');
-  assert.equal(google.requests.length, 2);
-  assert.equal(google.requests[1].body.contents[0].parts[1].inlineData.mimeType, 'image/jpeg');
+  assert.equal(google.requests.length, 4);
+  assert.equal(google.requests[3].body.contents[0].parts[1].inlineData.mimeType, 'image/jpeg');
+  // Small print: a table of values goes with 1600 px on its long edge.
+  const width = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/jpeg;base64,${data}`;
+    await image.decode();
+    return image.naturalWidth;
+  }, google.requests[3].body.contents[0].parts[1].inlineData.data);
+  assert.equal(width, 1600);
   assert.deepEqual(await mine(app), [], 'the person saves');
   assert.deepEqual(await app.db('getAll', 'photos'), []);
-  assert.equal((await app.db('getValue', 'counter')).flashLite, 2);
+  assert.equal((await app.db('getValue', 'counter')).flashLite, 3);
   await sheet(app).getByRole('button', { name: 'Speichern' }).click();
   await until(async () => (await mine(app))[0]?.units?.Portion === 45, 'stored');
 });

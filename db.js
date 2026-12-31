@@ -188,3 +188,56 @@ export async function requestPersistence() {
     return false;
   }
 }
+
+/* Copies of the data, in a database of their own, so that it survives trouble with the other one ------------- */
+
+const COPIES_DB = 'food-copies';
+
+// Opened for each use and apart from the queue above: nothing else ever waits for it.
+function openCopies() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(COPIES_DB, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('days', { keyPath: 'day' });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function onCopies(mode, work) {
+  const db = await openCopies();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('days', mode);
+      let result;
+      tx.oncomplete = () => resolve(result?.());
+      tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
+      result = work(tx.objectStore('days'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export const getCopies = () => onCopies('readonly', (store) => {
+  const request = store.getAll();
+  return () => request.result;
+});
+
+/** The days there are copies of, without reading them. */
+export const getCopyDays = () => onCopies('readonly', (store) => {
+  const request = store.getAllKeys();
+  return () => request.result;
+});
+
+/** Replaces the copies by what `change(copies)` makes of them, in one step; null leaves them. */
+export const changeCopies = (change) => onCopies('readwrite', (store) => {
+  const request = store.getAll();
+  request.onsuccess = () => {
+    const next = change(request.result);
+    if (!next) return;
+    store.clear();
+    for (const copy of next) store.put(copy);
+  };
+});
+
+export const dropCopies = () => onCopies('readwrite', (store) => { store.clear(); });

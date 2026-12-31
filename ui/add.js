@@ -2,6 +2,7 @@
 // for today and, with a day, for forgotten meals. Pictures and a recording are collected first (ui/draft.js): only
 // „Eintragen“ sends.
 import { dayKey, favorites, isoLocal, newId, repeat, repeatables } from '../days.js';
+import { withUsual } from '../habits.js';
 import { byName } from '../mine.js';
 import { rememberedMeal, resolveItem, sourcesOf, sums } from '../nutrition.js';
 import { parseSimple } from '../simple.js';
@@ -71,8 +72,9 @@ export function known({ meals, foods, profile }, text) {
   const parts = parseSimple(text, { foods, mine: byName(profile.foods) });
   if (!parts) return null;
   const sources = sourcesOf({ foods, meals, profile });
-  const items = parts.map((part) => resolveItem(part, sources));
-  return { name: items.map((item) => item.name).join(', '), items, exact: true };
+  const resolved = parts.map((part) => resolveItem(part, sources));
+  const usual = withUsual({ items: resolved, text, simple: true }, meals, sources);
+  return { name: resolved.map((item) => item.name).join(', '), ...usual, exact: true };
 }
 
 const fieldOf = (screen) => document.querySelector(`textarea[data-voice="${screen}"]`);

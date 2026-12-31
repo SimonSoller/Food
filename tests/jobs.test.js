@@ -10,7 +10,9 @@ const T = Date.parse('2027-01-05T20:00:00Z');
 const DAY = 86_400_000;
 const online = { online: true };
 const step = (job, counter, now) => nextStep(job, counter, now, online);
-const job = () => newJob('check', T, [{ id: 'm1', print: 'x' }]);
+// Ideas: the only kind of job with a stand-in. What checks do is at the end.
+const job = () => newJob('ideas', T);
+const checking = (once) => ({ job: newJob('check', T, [{ id: 'm1', print: 'x' }], once), counter: current(null, T) });
 const ask = (state, model, now) => started(state.job, state.counter, model, now);
 const fail = (state, model, kind, now) => failed(state.job, state.counter, model, kind, now);
 const fresh = () => ({ job: job(), counter: current(null, T) });
@@ -162,4 +164,46 @@ test('ideas: only when needed, once a quota day', () => {
   assert.equal(ideasDue({ ...state, lastIdeas: Date.parse('2027-01-05T08:00:00Z') }), false);
   assert.ok(ideasDue({ ...state, lastIdeas: Date.parse('2027-01-05T07:59:59Z') }));
   assert.equal(ideasDue({ ...state, counter: { ...current(null, T), empty: ['helium', 'hydrogen'] } }), false);
+});
+
+test('a check is Helium only: three tries, no stand-in', () => {
+  let s = checking();
+  assert.deepEqual(step(s.job, s.counter, T), { do: 'ask', model: HE });
+  s = ask(s, HE, T);
+  s.job = gotId(s.job, HE, 'i1', T);
+  s.job = looked(s.job, [HE], T + 180_000);
+  assert.equal(step(s.job, s.counter, T + 180_000).do, 'wait');
+  let now = T;
+  s = checking();
+  while (step(s.job, s.counter, now).do !== 'giveUp') {
+    const next = step(s.job, s.counter, now);
+    if (next.do === 'ask') {
+      assert.equal(next.model, HE);
+      s = fail(ask(s, HE, now), HE, 'overloaded', now);
+    } else now = next.until;
+  }
+  assert.deepEqual([s.counter.helium, s.counter.hydrogen], [3, 0]);
+  s = checking();
+  s.counter.empty = ['helium'];
+  assert.deepEqual(step(s.job, s.counter, T), { do: 'giveUp', why: 'quota' });
+});
+
+test('after an overload a check asks once only', () => {
+  let s = checking(true);
+  s = fail(ask(s, HE, T), HE, 'overloaded', T);
+  assert.deepEqual(step(s.job, s.counter, T), { do: 'giveUp', why: 'failed' });
+});
+
+test('a check that the version before sent to Hydrogen still finishes, or is dropped cleanly', () => {
+  let s = checking();
+  s = fail(ask(s, HE, T), HE, 'overloaded', T);
+  s = ask(s, HY, T);
+  s.job = gotId(s.job, HY, 'i2', T);
+  assert.deepEqual(step(s.job, s.counter, T + 5000), { do: 'look', models: [HY] });
+  const won = answered(s.job, HY, T + 6000);
+  assert.deepEqual(step(won, s.counter, T + 6000), { do: 'giveUp', why: 'done' });
+  assert.deepEqual(drops(won), [{ id: 'i2', running: false }]);
+  const lost = fail(s, HY, 'quota', T + 6000);
+  assert.deepEqual(lost.counter.empty, ['hydrogen']);
+  assert.deepEqual(step(lost.job, lost.counter, T + 6000), { do: 'wait', until: T + 60_000 });
 });

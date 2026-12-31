@@ -267,5 +267,8 @@ export function createFoods(entries) {
   // Whether some entry has this whole name or alias, even if several do.
   const has = (name) => exact(wordsOf(name)).length > 0 || !!whole(name);
 
-  return { find, whole, has, group, search };
+  /** Every entry a name may mean. */
+  const matches = (name) => candidates(name).found;
+
+  return { find, whole, has, group, search, matches };
 }

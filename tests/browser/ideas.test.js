@@ -22,7 +22,7 @@ async function type(app, text) {
   await app.button('Dazu').click();
 }
 
-onBoth('typed things become chips that stay for the day; „muss weg“ ranks first', { clock: at('12:00') }, async (app) => {
+onBoth('typed things become chips that stay four days; „muss weg“ ranks first', { clock: at('12:00') }, async (app) => {
   const { page } = app;
   await openIdeas(app);
   await type(app, 'Eier, Feta und Spinat, Kartoffeln, Zwiebel, Lachs, Brokkoli');
@@ -42,6 +42,10 @@ onBoth('typed things become chips that stay for the day; „muss weg“ ranks fi
   await app.button('Rückgängig').click();
   assert.equal(await page.locator('.tag').count(), 6);
   await page.clock.fastForward('24:00:00');
+  await app.reload();
+  await app.tab('Essen');
+  assert.equal(await page.locator('.tag').count(), 6);
+  for (let i = 0; i < 3; i += 1) await page.clock.fastForward('24:00:00');
   await app.reload();
   await app.tab('Essen');
   assert.equal(await page.locator('.tag').count(), 0);

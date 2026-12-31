@@ -123,21 +123,21 @@ onBoth('without AI one line says so and there is no button', { clock: NOON }, as
 
 onBoth('after an overload again a minute later, also after a reload', { ai: true, clock: NOON }, async (app) => {
   const { google, page } = app;
-  google.answers = [503, ANSWER];
+  google.answers = [503, 503, 503, ANSWER];
   await openShort(app);
   await fetchButton(app).click();
   await page.getByText('Google hat nicht geantwortet. Gleich geht es von selbst weiter.').waitFor();
   await app.reload();
   await app.tab('Essen');
-  assert.equal(google.requests.length, 1);
+  assert.equal(google.requests.length, 3);
   await page.clock.fastForward('01:01');
   await card(app, 'Zauberpfanne').waitFor();
-  assert.deepEqual([google.requests.length, (await app.db('getValue', 'counter')).flashLite], [2, 2]);
+  assert.deepEqual([google.requests.length, (await app.db('getValue', 'counter')).flashLite], [4, 3]);
 });
 
 onBoth('without a network it waits; after a 429 it says when it goes on', { ai: true, clock: NOON }, async (app) => {
   const { google, page } = app;
-  google.answers = [429];
+  google.answers = [429]; // both models
   await openShort(app);
   await app.context.setOffline(true);
   await fetchButton(app).click();
@@ -145,7 +145,7 @@ onBoth('without a network it waits; after a 429 it says when it goes on', { ai: 
   assert.equal(google.requests.length, 0);
   await app.context.setOffline(false);
   await page.getByText('Heute sind keine Anfragen mehr frei. Ab 9 Uhr geht es weiter.').waitFor();
-  assert.equal(google.requests.length, 1);
+  assert.equal(google.requests.length, 2);
 });
 
 onBoth('an answer that comes after „Liste leeren“ or „Alles löschen“ brings nothing back', { ai: true, clock: NOON },
