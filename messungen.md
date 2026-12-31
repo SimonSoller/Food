@@ -92,3 +92,15 @@ Fotofall A mit allen drei Packungen und Text, dazu „alles“ noch einmal für 
 | hydrogen | Fall A, alle Packungen | 6,9 s | ja | Kalorien +10 %, Eiweiß +3 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 1 % daneben, Packungswerte 12 von 12 |
 | helium | Fall A, alles | 40,2 s | ja | Kalorien +2 %, Eiweiß +8 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 1 % daneben, Packungswerte 8 von 8 |
 | helium | Fall A, alle Packungen | 139,4 s | ja | Kalorien +1 %, Eiweiß +3 %, 6 von 6 Zutaten, 0 zu viel, Mengen im Mittel 1 % daneben, Packungswerte 12 von 12 |
+
+### 31.12.2026, 14:38 Uhr
+Fotofall A: Helium prüft die neueste Schätzung von Flash-Lite nach, je Eingabe eine Anfrage.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| helium | Fall A, foto, nachgeprüft | 9,9 s | nein | Fehler 503 |
+| helium | Fall A, text, nachgeprüft | 68,4 s | ja | nichts geändert |
+| helium | Fall A, foto+text, nachgeprüft | 104,5 s | ja | nichts geändert |
+| helium | Fall A, foto+packung, nachgeprüft | 3,3 s | nein | Fehler 503 |
+| helium | Fall A, alles, nachgeprüft | 16,1 s | nein | Fehler 503 |
+| helium | Fall A, alle Packungen, nachgeprüft | 71,3 s | ja | nichts geändert |
