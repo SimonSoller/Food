@@ -104,3 +104,12 @@ Fotofall A: Helium prüft die neueste Schätzung von Flash-Lite nach, je Eingabe
 | helium | Fall A, foto+packung, nachgeprüft | 3,3 s | nein | Fehler 503 |
 | helium | Fall A, alles, nachgeprüft | 16,1 s | nein | Fehler 503 |
 | helium | Fall A, alle Packungen, nachgeprüft | 71,3 s | ja | nichts geändert |
+
+### 31.12.2026, 14:41 Uhr
+Fotofall A: Nachprüfen noch einmal für die drei Eingaben, bei denen Helium eben überlastet war.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| helium | Fall A, foto, nachgeprüft | 14,7 s | nein | Fehler 503 |
+| helium | Fall A, foto+packung, nachgeprüft | 120 s | nein | Kalorien −25 % → −16 %, Eiweiß −16 % → −12 %, 4 → 4 von 6 Zutaten, 0 → 0 zu viel, Mengen im Mittel 13 % → 3 % daneben, Packungswerte 8 → 8 von 8 |
+| helium | Fall A, alles, nachgeprüft | 47,8 s | ja | nichts geändert |
