@@ -42,12 +42,14 @@ onBoth('without a network the meal waits, and is asked about once when it is bac
 onBoth('after an overload it is asked again after a minute, three times at most', { ai: true, clock: NOON }, async (app) => {
   const { google, page } = app;
   google.answers = [...Array(9).fill(503), QUARK];
+  // Not waitForFunction(): it takes the promise of an async function for a yes.
   const asked = async (n) => {
-    await page.waitForFunction(async (want) => {
-      const db = await import(new URL('db.js', location.href).href);
-      const job = Object.values(await db.getValue('estimates') ?? {})[0];
-      return job?.tries === want && !!job.error;
-    }, n);
+    for (let i = 0; i < 200; i += 1) {
+      const job = Object.values(await app.db('getValue', 'estimates') ?? {})[0];
+      if (job?.tries === n && job.error) return;
+      await new Promise((done) => { setTimeout(done, 25); });
+    }
+    assert.fail(`try ${n} did not end`);
   };
   await app.enter('Quark und Banane');
   await asked(1);
