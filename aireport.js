@@ -30,6 +30,8 @@ export const aiReportFilename = (now) => `essen-fuer-ki-${dayKey(now)}.txt`;
 const clean = (text) => text.replace(/\s+/g, ' ').replace(/`{3,}/g, "'''").trim();
 const number = (n, digits = 0) => n.toLocaleString('de-DE', { maximumFractionDigits: digits });
 const whole = (n) => number(Math.round(n));
+// Under a gram, as a few sprays of oil are, rounding would say 0 g.
+const weight = (grams) => (grams < 1 ? number(grams, 1) : whole(grams));
 const two = (n) => String(n).padStart(2, '0');
 const date = (day) => day.split('-').reverse().join('.');
 const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -217,7 +219,7 @@ function values(meal) {
   const sum = sums(meal.items, meal.portion);
   return [
     `${whole(sum.kcal)} kcal, ${whole(sum.protein)} g Eiweiß${meal.portion === 1 ? '' : ` (${portionsText(meal.portion)})`}`,
-    meal.items.map((item) => `${clean(item.name)} ${whole(item.grams * meal.portion)} g`).join(', '),
+    meal.items.map((item) => `${clean(item.name)} ${weight(item.grams * meal.portion)} g`).join(', '),
   ];
 }
 

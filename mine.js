@@ -6,6 +6,7 @@ import { MAX_GRAMS, tenth } from './units.js';
 
 const LEARN_FROM = 0.05; // a smaller change of the grams teaches nothing
 const MIN_EACH = 0.5;
+const LIGHT_EACH = { Sprühstoß: 0.1 }; // units that weigh less than that
 export const MAX_ALIASES = 5;
 const FLOAT_SLACK = 1e-9;
 
@@ -121,7 +122,7 @@ export function learnWeight(list, item, grams) {
   if (!unit || !(count > 0) || !(item.grams > 0)) return null;
   if (Math.abs(grams - item.grams) / item.grams < LEARN_FROM - FLOAT_SLACK) return null;
   const each = tenth(grams / count);
-  if (!(each >= MIN_EACH && each <= MAX_GRAMS)) return null;
+  if (!(each >= (LIGHT_EACH[unit] ?? MIN_EACH) && each <= MAX_GRAMS)) return null;
   const before = findMine(list, name)?.units?.[unit];
   return each === before ? null : { list: rememberFood(list, { name, units: { [unit]: each } }), each, before };
 }

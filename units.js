@@ -4,11 +4,11 @@ import { countText } from './prepared.js';
 
 /** The units a food may have a weight for, in this order; `Portion` is what is meant when no amount is said. */
 export const UNITS = ['Stück', 'Scheibe', 'Riegel', 'Kugel', 'Zehe', 'Blatt', 'Becher', 'Dose', 'Flasche', 'Glas', 'Tasse',
-  'Teller', 'Schüssel', 'Handvoll', 'EL', 'TL', 'Packung', 'Portion'];
+  'Teller', 'Schüssel', 'Handvoll', 'EL', 'TL', 'Sprühstoß', 'Packung', 'Portion'];
 
 const PLURALS = {
   Scheibe: 'Scheiben', Kugel: 'Kugeln', Zehe: 'Zehen', Blatt: 'Blätter', Dose: 'Dosen', Flasche: 'Flaschen', Glas: 'Gläser',
-  Tasse: 'Tassen', Schüssel: 'Schüsseln', Packung: 'Packungen', Portion: 'Portionen',
+  Tasse: 'Tassen', Schüssel: 'Schüsseln', Sprühstoß: 'Sprühstöße', Packung: 'Packungen', Portion: 'Portionen',
 };
 
 export const MAX_COUNT = 100;

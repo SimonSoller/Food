@@ -242,7 +242,7 @@ test('kcal agree with protein, carbohydrates and fat', () => {
 const UNITS = {
   Stück: [1, 1500], Scheibe: [3, 400], Riegel: [10, 100], Kugel: [10, 150], Zehe: [2, 10], Blatt: [0.5, 50], Becher: [80, 600],
   Dose: [50, 850], Flasche: [20, 1000], Glas: [20, 900], Tasse: [30, 400], Teller: [100, 600], Schüssel: [30, 500],
-  Handvoll: [5, 80], EL: [3, 45], TL: [1, 12], Packung: [5, 1500], Portion: [5, 700],
+  Handvoll: [5, 80], EL: [3, 45], TL: [1, 12], Sprühstoß: [0.1, 2], Packung: [5, 1500], Portion: [5, 700],
 };
 // Only used as an ingredient: no amount is meant when none is said.
 const NO_PORTION = new Set([
@@ -271,6 +271,13 @@ test('weights: known units in one order, plausible grams, a portion for every fo
       assert.ok((units.Portion * food.kcal100) / 100 <= 1200, food.name);
     }
   }
+});
+
+test('cooking and salad oils are weighed by the spray, nothing else is', () => {
+  const oils = ['Rapsöl', 'Olivenöl', 'Sonnenblumenöl', 'Kokosöl', 'Sesamöl', 'Leinöl', 'Walnussöl', 'Erdnussöl',
+    'Kürbiskernöl', 'Traubenkernöl'];
+  assert.deepEqual(table.foods.filter((food) => food.units?.Sprühstoß).map((food) => food.name).sort(), oils.sort());
+  for (const food of table.foods.filter((one) => oils.includes(one.name))) assert.equal(food.units.Sprühstoß, 0.5, food.name);
 });
 
 test('the weights the estimate takes for granted', () => {

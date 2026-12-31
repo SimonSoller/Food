@@ -3,7 +3,7 @@
 // the caller adds `model` and hands it to gemini.js. A reader trusts nothing: known fields only, numbers checked,
 // texts and lists capped. It never adds up.
 import { dietOf } from './diet.js';
-import { isCounted, UNITS } from './units.js';
+import { isCounted, tenth, UNITS } from './units.js';
 
 const MAX_INPUT = 2000; // characters of what the user typed
 const MAX_NAME = 80;
@@ -45,9 +45,10 @@ const INGREDIENTS = `Zutaten:
 
 const AMOUNTS = `Mengen:
 - Genannte Mengen und Zahlen genau übernehmen. Sichtbare Stücke zählen.
-- Fehlt eine Menge, nimm eine in Deutschland übliche, realistische Portion an. Anhalt: Brötchen 60 g, Scheibe Brot 45 g, Scheibe Käse oder Wurst 25 g, Butter je Brot 10 g, Ei 55 g, Banane 120 g, Apfel 150 g, Nudeln roh 100 g, Reis roh 70 g (gekocht 180 g), Glas 250 g, 1 EL Öl 10 g.
+- Fehlt eine Menge, nimm eine in Deutschland übliche, realistische Portion an. Anhalt: Brötchen 60 g, Scheibe Brot 45 g, Scheibe Käse oder Wurst 25 g, Butter je Brot 10 g, Ei 55 g, Banane 120 g, Apfel 150 g, Nudeln roh 100 g, Reis roh 70 g (gekocht 180 g), Glas 250 g, 1 EL Öl 10 g, 1 Sprühstoß Öl 0,5 g.
 - „Ein“ oder „eine“ bei kleinem Süßem oder Gebäck meint ein einzelnes Stück, nicht die Packung und keine Portion. Anhalt: Praline oder Dominostein 12 g, Keks 8 g, Riegel Schokolade 20 g, Minigebäck 25 g.
 - Bratfett, Öl im Dressing, Soßen und Aufstriche als eigene Zutaten mitzählen, auch wenn man sie nicht sieht.
+- Öl aus dem Sprüher („Sprüher“, „Sprühöl“, „gesprüht“): count Anzahl der Stöße, unit „Sprühstoß“ (nicht „g“), grams 0,5 je Stoß; ohne Anzahl 2 Stöße.
 - Getränke sind eigene Zutaten, auch ohne Kalorien.
 - Pulverprodukt ohne Menge: eine Portion mit 30 g Pulver, Milch dazu nur, wenn genannt.`;
 
@@ -160,7 +161,8 @@ export function fridgeTask({ images = [], text = '', audio = null }) {
 }
 
 const AVOID_RULE = 'Was unter „Nicht verwenden“ steht, kommt nirgends vor, auch nicht als Teil einer Soße, Paste oder Mischung.';
-const ingredientLine = (item) => `${quoted(item.name, MAX_TERM)} ${Math.round(item.grams)} g`;
+// Under a gram, as a few sprays of oil are, rounding would say 0 g.
+const ingredientLine = (item) => `${quoted(item.name, MAX_TERM)} ${item.grams < 1 ? tenth(item.grams) : Math.round(item.grams)} g`;
 const STEP_RULES = '3 bis 7 kurze Schritte in der Du-Form, mit Hitze und Zeit, wo es darauf ankommt. Keine Mengenangaben (die App zeigt sie und rechnet sie um), keine Nummern.';
 
 /** Short cooking steps for one dish. */
