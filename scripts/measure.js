@@ -4,22 +4,25 @@
 //   node scripts/measure.js "<note>" hydrogen:brot,kaffee flashLite:brot [label=<picture outside the repository>]
 //   node scripts/measure.js "<note>" flashLite:fall/foto,fall/text helium:fall/foto case=<folder>
 // The folder (its name, up to three letters or digits, is the case's letter) holds JPEGs and case.json:
-//   { kcal, protein, text, parts: [{ match, grams }], label: [{ match, kcal100, protein100, carbs100, fat100 }],
+//   { kcal, protein, text, parts: [{ match, grams }], label: [{ match, image, kcal100, protein100, carbs100, fat100 }],
 //     inputs: { <name>: { images?: [<file>], text?: true } } }
+// pruefen/<input> (e.g. helium:pruefen/foto) does what the app does when an estimate is checked later: it starts from the
+// newest Flash-Lite answer for that input in answers.jsonl.
 // messungen.md gets deviations and counts only; the full answers go into answers.jsonl in that folder.
 // Each request counts against the free quota (plan.md, chapter 8): preferably shortly before the reset.
 import { execFile, execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
+import { applyChecks, snapshot } from '../check.js';
 import { createFoods } from '../foods.js';
 import { resolveItem, sums } from '../nutrition.js';
 import { MODELS } from '../quota.js';
-import { labelTask, mealTask, readLabel, readMeal } from '../tasks.js';
+import { checkTask, labelTask, mealTask, readChecks, readLabel, readMeal } from '../tasks.js';
 import { score } from './score.js';
 
 const URL_ = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
-const LOG = new URL('../messungen.md', import.meta.url);
+const LOG = process.env.MEASURE_LOG || new URL('../messungen.md', import.meta.url); // elsewhere for a trial
 const seconds_ = (model) => (model === 'helium' ? 170 : 60); // nobody waits longer
 const AT_ONCE = (model) => (model === 'helium' ? 3 : 1);
 const WITHIN = 0.15; // of the reference calories of a Fotofall
@@ -74,8 +77,20 @@ function caseInput(name) {
   return {
     text: input.text ? fall.reference.text : '',
     images: files.map((file) => readFileSync(join(fall.path, file)).toString('base64')),
-    packs: files.some((file) => basename(file).startsWith('pack')),
+    // Of the pack values, those whose picture is sent (`image`; without it, always).
+    label: (fall.reference.label ?? []).filter(({ image }) => !image || files.includes(image)),
   };
+}
+
+const record = (entry) => appendFileSync(join(fall.path, 'answers.jsonl'), `${JSON.stringify(entry)}\n`);
+
+/** The newest estimate of Flash-Lite for an input, as measured before. */
+function estimateOf(name) {
+  const file = join(fall.path, 'answers.jsonl');
+  const found = (existsSync(file) ? readFileSync(file, 'utf8').split('\n') : []).filter(Boolean).map((line) => JSON.parse(line))
+    .findLast((entry) => !entry.kind && entry.model === 'flashLite' && entry.input === name && entry.items);
+  if (!found) throw new Error(`No Flash-Lite estimate for „${name}“ in answers.jsonl: measure flashLite:fall/${name} first.`);
+  return found;
 }
 
 function speak(text) {
@@ -120,33 +135,70 @@ const text = (n, digits = 0) => n.toLocaleString('de-DE', { maximumFractionDigit
 
 const percent = (share) => `${share < 0 ? '−' : '+'}${text(Math.abs(share) * 100)} %`;
 
+const logged = (answer) => (answer.failure ? { failure: answer.failure } : { value: answer.value });
+const full = (items) => items.map((item) => `${item.name} ${text(item.grams, 1)} g (${item.from})`).join('; ');
+const within = (result) => result.kcalOff !== null && Math.abs(result.kcalOff) <= WITHIN;
+const values = (items) => JSON.stringify(items.map((item) =>
+  [item.name, item.grams, item.kcal100, item.protein100, item.carbs100, item.fat100]));
+
+/** A score as numbers only; with `after`, each value before and after. */
+function summary(before, after) {
+  const change = (show) => (after ? `${show(before)} → ${show(after)}` : show(before));
+  const either = (key) => before[key] !== null && (!after || after[key] !== null);
+  return [
+    either('kcalOff') && `Kalorien ${change((r) => percent(r.kcalOff))}`,
+    either('proteinOff') && `Eiweiß ${change((r) => percent(r.proteinOff))}`,
+    `${change((r) => r.found)} von ${before.parts} Zutaten`,
+    `${change((r) => r.extra)} zu viel`,
+    after ? (before.oil || after.oil) && `Öl dazu ${change((r) => (r.oil ? 'ja' : 'nein'))}` : before.oil && 'dazu Öl',
+    either('gramsOff') && `Mengen im Mittel ${change((r) => `${text(r.gramsOff * 100)} %`)} daneben`,
+    before.labelsOf > 0 && `Packungswerte ${change((r) => r.labels)} von ${before.labelsOf}`,
+  ].filter(Boolean).join(', ');
+}
+
 async function measureCase(model, name) {
-  const { packs, ...sent } = caseInput(name);
+  const { label, ...sent } = caseInput(name);
   const answer = await ask(model, mealTask(sent));
   const meal = answer.value && readMeal(answer.value, { pictured: sent.images.length > 0 });
   const items = meal?.items.map((item) => resolveItem(item, sources));
-  const result = items && score(items, fall.reference);
-  appendFileSync(join(fall.path, 'answers.jsonl'), `${JSON.stringify({
+  const result = items && score(items, { ...fall.reference, label });
+  record({
     at: new Date().toISOString(), model, input: name, seconds: answer.seconds,
-    ...(meal ? { name: meal.name, assumption: meal.assumption, items, score: result } : { failure: answer.failure, value: answer.value }),
-  })}\n`);
+    ...(meal ? { name: meal.name, assumption: meal.assumption, items, score: result } : logged(answer)),
+  });
   if (!result) return { ...answer, ok: false, said: answer.failure ?? 'unlesbar' };
-  console.log(`${model} ${name}: ${text(result.kcal)} kcal, ${text(result.protein)} g Eiweiß: ${items
-    .map((item) => `${item.name} ${text(item.grams, 1)} g (${item.from})`).join('; ')}. ${meal.assumption}`);
-  const said = [
-    result.kcalOff !== null && `Kalorien ${percent(result.kcalOff)}`,
-    result.proteinOff !== null && `Eiweiß ${percent(result.proteinOff)}`,
-    `${result.found} von ${result.parts} Zutaten`,
-    `${result.extra} zu viel`,
-    result.oil && 'dazu Öl',
-    result.gramsOff !== null && `Mengen im Mittel ${text(result.gramsOff * 100)} % daneben`,
-    packs && result.labelsOf && `Packungswerte ${result.labels} von ${result.labelsOf}`,
-  ].filter(Boolean).join(', ');
-  return { ...answer, ok: result.kcalOff !== null && Math.abs(result.kcalOff) <= WITHIN, said };
+  console.log(`${model} ${name}: ${text(result.kcal)} kcal, ${text(result.protein)} g Eiweiß: ${full(items)}. ${meal.assumption}`);
+  return { ...answer, ok: within(result), said: summary(result) };
+}
+
+// As ui/jobs.js checks one meal (check.js): the answer only counts where the app would take it over.
+async function measureCheck(model, name) {
+  const { label, text: input, images } = caseInput(name);
+  const estimate = estimates.get(name);
+  const meal = {
+    id: 'fall', name: estimate.name, input, items: estimate.items, assumption: estimate.assumption, state: 'estimated',
+  };
+  const answer = await ask(model, checkTask([{ ...meal, ref: 1, images, products: [] }]));
+  const checks = answer.value && readChecks(answer.value, [1]);
+  const sentAs = snapshot([meal]).map((was) => (images.length ? { ...was, seen: true } : was));
+  const [checked] = checks ? applyChecks([meal], sentAs, checks, (raw) => resolveItem(raw, sources)).updates : [];
+  const reference = { ...fall.reference, label };
+  const before = score(meal.items, reference);
+  const after = score((checked ?? meal).items, reference);
+  record({
+    at: new Date().toISOString(), kind: 'check', model, input: name, seconds: answer.seconds,
+    ...(checks ? { name: (checked ?? meal).name, assumption: (checked ?? meal).assumption, items: (checked ?? meal).items,
+      taken: !!checked, review: !!checked?.review, score: after, value: answer.value } : logged(answer)),
+  });
+  if (!checks) return { ...answer, ok: false, said: answer.failure ?? 'unlesbar' };
+  console.log(`${model} ${name} geprüft: ${text(after.kcal)} kcal, ${text(after.protein)} g Eiweiß: ${full((checked ?? meal).items)}. ${checks[0].reason}`);
+  const changed = checked && values(meal.items) !== values(checked.items);
+  return { ...answer, ok: within(after), said: changed ? summary(before, after) : 'nichts geändert' };
 }
 
 async function measure(model, name) {
   if (name.startsWith('fall/')) return measureCase(model, name.slice(5));
+  if (name.startsWith('pruefen/')) return measureCheck(model, name.slice(8));
   if (name.startsWith('label')) {
     const answer = await ask(model, labelTask({ images: [readFileSync(pictures[name]).toString('base64')] }));
     const found = answer.value && readLabel(answer.value);
@@ -168,10 +220,13 @@ async function measure(model, name) {
 const at = new Date();
 const plans = new Map(); // model -> its tasks, in the order given
 const tasks = [];
+const estimates = new Map(); // input -> what a check starts from
 for (const arg of args.filter((entry) => !entry.includes('='))) {
   const [model, names] = arg.split(':');
   for (const name of names.split(',')) {
-    if (name.startsWith('fall/')) caseInput(name.slice(5)); // fail before anything is asked
+    const [kind, input] = name.split('/');
+    if (kind === 'fall' || kind === 'pruefen') caseInput(input); // fail before anything is asked
+    if (kind === 'pruefen') estimates.set(input, estimateOf(input));
     const task = { model, name, row: null };
     tasks.push(task);
     plans.set(model, [...(plans.get(model) ?? []), task]);
@@ -214,7 +269,8 @@ async function run(model, queue) {
     while (!exhausted && next < queue.length) {
       const task = queue[next++];
       const { seconds, ok, said, failure } = await measure(model, task.name);
-      const label = task.name.startsWith('fall/') ? `Fall ${fall.letter}, ${task.name.slice(5)}` : task.name;
+      const [kind, input] = task.name.split('/');
+      const label = input ? `Fall ${fall.letter}, ${input}${kind === 'pruefen' ? ', nachgeprüft' : ''}` : task.name;
       task.row = `| ${model} | ${label} | ${text(seconds, 1)} s | ${ok ? 'ja' : 'nein'} | ${said.replaceAll('|', '/')} |`;
       console.log(task.row);
       if (failure === 'Fehler 429') exhausted = true;
