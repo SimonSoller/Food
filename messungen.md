@@ -177,3 +177,17 @@ Fotofall B: ein Gericht mit Foto und nur dem Namen. Wird die Menge am Bild gesch
 |---|---|---|---|---|
 | flashLite | Fall B, foto+text | 4,3 s | ja | Kalorien +0 %, Eiweiß −7 %, 1 von 1 Zutaten, 0 zu viel, Mengen im Mittel 8 % daneben |
 | flashLite | Fall B, foto | 0,9 s | ja | Kalorien +0 %, Eiweiß −7 %, 1 von 1 Zutaten, 0 zu viel, Mengen im Mittel 8 % daneben |
+
+### 01.01.2027, 14:30 Uhr
+Portionsgröße am Bild schätzen: Ist das verlässlich? 15 Bilder aus der öffentlichen Sammlung „Nutrition5k“ (Google Research, CC BY 4.0) mit gewogenem Essen: Pizza, Rührei, Ofenkartoffeln, Hähnchen, Caesar Salad, je wenig, mittel und viel (34 bis 277 g). Gesendet werden Bild und Name, dazu eine Probeanweisung: Gramm am Bild schätzen, Teller, Gabel und Glas als Maßstab.
+
+| Modell | beantwortet | Abweichung, mittlerer Wert | bis 25 % daneben | bis 35 % daneben | größte |
+|---|---|---|---|---|---|
+| helium, Probeanweisung | 15 von 15 (4 bis 100 s) | 18 % | 10 von 15 | 13 von 15 | 76 % |
+| hydrogen, Probeanweisung | 0 von 11 (10-mal keine Antwort in 60 s, 1-mal 503) | | | | |
+| zum Vergleich: immer die übliche Portion der Tabelle (ohne Caesar Salad) | | 100 % | 2 von 12 | 2 von 12 | 754 % |
+
+- Große Mengen schätzt Helium eher zu klein (4 von 5 um 7 bis 55 % zu wenig).
+- Bei sichtbaren Stücken verwirft die App die Schätzung und nimmt das Stückgewicht der Tabelle: aus 100 g (gewogen 90 g) wurden 700 g. Mit der heutigen Anweisung ebenso: aus 40 g (gewogen 41 g) wurden 350 g.
+- Helium mit der heutigen Anweisung: nur 1 von 4 beantwortet, kein Vergleich möglich. Flash-Lite: noch nicht gemessen.
+- Grenzen: Aufnahmen genau von oben, ohne Besteck, wenige Speisen, je Bild eine Anfrage.
