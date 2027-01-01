@@ -169,3 +169,11 @@ Version 14: angenommenes Bratöl stellt die App als einen Sprühstoß sicher.
 | flashLite | Fall A, foto+text | 3,2 s | ja | Kalorien +7 %, Eiweiß +2 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
 | flashLite | Fall A, text | 3,6 s | ja | Kalorien +1 %, Eiweiß −18 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
 | flashLite | sprueher | 1 s | ja | 64 kcal (25–100): Zucchini, roh 250 g; Pflanzenöl 1 g |
+
+### 01.01.2027, 14:39 Uhr
+Fotofall B: ein Gericht mit Foto und nur dem Namen. Wird die Menge am Bild geschätzt? Der Vergleichswert ist selbst nur vom Foto geschätzt.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| flashLite | Fall B, foto+text | 4,3 s | ja | Kalorien +0 %, Eiweiß −7 %, 1 von 1 Zutaten, 0 zu viel, Mengen im Mittel 8 % daneben |
+| flashLite | Fall B, foto | 0,9 s | ja | Kalorien +0 %, Eiweiß −7 %, 1 von 1 Zutaten, 0 zu viel, Mengen im Mittel 8 % daneben |
