@@ -18,7 +18,7 @@ import { applyChecks, snapshot } from '../check.js';
 import { createFoods } from '../foods.js';
 import { resolveItem, sums } from '../nutrition.js';
 import { MODELS } from '../quota.js';
-import { checkTask, labelTask, mealTask, readChecks, readLabel, readMeal } from '../tasks.js';
+import { checkTask, fryingOil, joinSaid, labelTask, mealTask, readChecks, readLabel, readMeal } from '../tasks.js';
 import { score } from './score.js';
 
 const URL_ = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
@@ -160,11 +160,11 @@ async function measureCase(model, name) {
   const { label, ...sent } = caseInput(name);
   const answer = await ask(model, mealTask(sent));
   const meal = answer.value && readMeal(answer.value, { pictured: sent.images.length > 0 });
-  const items = meal?.items.map((item) => resolveItem(item, sources));
+  const items = meal && fryingOil(meal.items, sent.text).map((item) => resolveItem(item, sources));
   const result = items && score(items, { ...fall.reference, label });
   record({
     at: new Date().toISOString(), model, input: name, seconds: answer.seconds,
-    ...(meal ? { name: meal.name, assumption: meal.assumption, items, score: result } : logged(answer)),
+    ...(meal ? { name: meal.name, assumption: meal.assumption, items, score: result, value: answer.value } : logged(answer)),
   });
   if (!result) return { ...answer, ok: false, said: answer.failure ?? 'unlesbar' };
   console.log(`${model} ${name}: ${text(result.kcal)} kcal, ${text(result.protein)} g Eiweiß: ${full(items)}. ${meal.assumption}`);
@@ -181,7 +181,8 @@ async function measureCheck(model, name) {
   const answer = await ask(model, checkTask([{ ...meal, ref: 1, images, products: [] }]));
   const checks = answer.value && readChecks(answer.value, [1]);
   const sentAs = snapshot([meal]).map((was) => (images.length ? { ...was, seen: true } : was));
-  const [checked] = checks ? applyChecks([meal], sentAs, checks, (raw) => resolveItem(raw, sources)).updates : [];
+  const oiled = checks?.map((check) => ({ ...check, items: fryingOil(check.items, input, { had: meal.items }) }));
+  const [checked] = oiled ? applyChecks([meal], sentAs, oiled, (raw) => resolveItem(raw, sources)).updates : [];
   const reference = { ...fall.reference, label };
   const before = score(meal.items, reference);
   const after = score((checked ?? meal).items, reference);
@@ -209,7 +210,7 @@ async function measure(model, name) {
   const answer = await ask(model, mealTask({ text: typed, audio: spoken ? speak(spoken) : null }));
   const meal = answer.value && readMeal(answer.value);
   if (!meal) return { ...answer, ok: false, said: answer.failure ?? 'unlesbar' };
-  const items = meal.items.map((item) => resolveItem(item, sources));
+  const items = fryingOil(meal.items, joinSaid(typed, meal.said)).map((item) => resolveItem(item, sources));
   const total = sums(items).kcal;
   return {
     ...answer, ok: total >= low && total <= high && also(items),

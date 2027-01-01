@@ -50,7 +50,7 @@ const AMOUNTS = `Mengen:
 - Ohne Menge: eine in Deutschland übliche Portion. Anhalt: Brötchen 60 g, Scheibe Brot 45 g, Scheibe Käse oder Wurst 25 g, Butter je Brot 10 g, Ei 55 g, Banane 120 g, Apfel 150 g, Nudeln roh 100 g, Reis roh 70 g (gekocht 180 g), Glas 250 g, 1 EL Öl 10 g.
 - „Ein“ oder „eine“ bei kleinem Süßem oder Gebäck meint ein einzelnes Stück, keine Packung oder Portion. Anhalt: Praline oder Dominostein 12 g, Keks 8 g, Riegel Schokolade 20 g, Minigebäck 25 g.
 - Öl im Dressing, Soßen, Aufstriche: eigene Zutaten, auch ungesehen.
-- Bratfett nur bei Pfannengebratenem (Patty, Spiegelei, Gemüse …). Weder genannt noch klar zu sehen: „Pflanzenöl“, 1 „Sprühstoß“, 0,5 g; bei Restaurant, Imbiss, Lieferung wie üblich. Sonst (Brot, Müsli, Salat, Gekochtes, Gebackenes, Frittiertes, Fertiges, Getränke) keins.
+- Bratfett nur bei Pfannengebratenem (Patty, Spiegelei, Gemüse …). Weder genannt noch klar zu sehen: „Bratöl“, 1 „Sprühstoß“, 0,5 g; bei Restaurant, Imbiss, Lieferung wie üblich. Sonst (Brot, Müsli, Salat, Gekochtes, Gebackenes, Frittiertes, Fertiges, Getränke) keins.
 - Öl aus dem Sprüher („Sprühöl“, „gesprüht“): count = Stöße, unit „Sprühstoß“ (nicht „g“), grams 0,5 je Stoß; ohne Anzahl 2.
 - Getränke sind eigene Zutaten, auch ohne Kalorien.
 - Pulverprodukt ohne Menge: eine Portion mit 30 g Pulver, Milch dazu nur, wenn genannt.`;
@@ -335,6 +335,40 @@ export function readMeal(value, { pictured = false } = {}) {
   if (value.items.length && !items.length) return null;
   const name = clean(value.name, MAX_NAME) || clean(items.map((entry) => entry.name).join(', '), MAX_NAME);
   return { name, items, assumption: clean(value.assumption, MAX_NOTE), said: clean(value.said, MAX_INPUT) };
+}
+
+// Frying oil nobody named or saw is asked for as „Bratöl“ (AMOUNTS). The models do not keep to the spray they are asked
+// for, so the name carries the meaning and the amount is set here.
+const FRYING = /^(bratöl|bratfett)$/i;
+const PLANT_OIL = 'Pflanzenöl';
+// A fat or oil as the end of a word (not „Löffel“, „Buttermilch“ or „fettarm“), or a sprayer.
+const FAT_SAID = /(öl|butter|fett|schmalz|margarine)(?!\p{L})|gesprüht|sprüher|sprühst/u;
+// Where the fat is not a spray: food from elsewhere, or deep-fried.
+const FAT_ELSEWHERE = /restaurant|imbiss|liefer|bestell|fritt?iert|mensa|kantine|gasthaus|gaststätte/;
+
+/**
+ * The ingredients of an answer with the frying oil the app assumes: one spray of plant oil, unless `text` (typed or
+ * said) names a fat or says where the meal comes from; then the amount stays. Runs before ownNames(), so that the
+ * person's own weight of a spray counts.
+ * @param {object[]} items raw ingredients of readMeal() or readChecks()
+ * @param {string} [text]
+ * @param {object} [check] for the answer of a check, which says nothing of `assumed`
+ * @param {object[]} [check.had] the ingredients of the estimate: an oil that was not assumed there stays as it is
+ */
+export function fryingOil(items, text = '', { had } = {}) {
+  const said = String(text).normalize('NFC').toLowerCase();
+  const keep = FAT_SAID.test(said) || FAT_ELSEWHERE.test(said) || (had ?? []).some((item) => item.assumed === false
+    && (FRYING.test(item.name) || item.name.toLowerCase() === PLANT_OIL.toLowerCase()));
+  let sprayed = false;
+  return items.flatMap((item) => {
+    const assumed = item.assumed === true || (had !== undefined && item.assumed === undefined);
+    if (!assumed || !FRYING.test(item.name)) return [item];
+    if (keep) return [{ ...item, name: PLANT_OIL }];
+    if (sprayed) return [];
+    sprayed = true;
+    const { label, weighed, ...rest } = item;
+    return [{ ...rest, name: PLANT_OIL, grams: 0.5, count: 1, unit: 'Sprühstoß' }];
+  });
 }
 
 /** What was typed and then said, as one input. */

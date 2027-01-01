@@ -87,7 +87,7 @@ Dafür nennt die KI je Zutat Anzahl und Einheit („2“, „Scheibe“). Grund:
 
 **Gewicht von der Packung:** Steht auf einer fotografierten Packung, was eine Portion oder ein Stück wiegt (auch Inhalt durch Stückzahl), meldet die KI das (`weighed`). Dann gilt dieses Gewicht statt der Tabelle. Dein eigenes Gewicht, „wie sonst“ und was du von Hand geändert hast, gehen vor. Ein bloß anderes Schätzen ändert nichts.
 
-**Bratfett**, das weder genannt noch klar zu sehen ist, zählt nur bei Gebratenem aus der Pfanne, als ein Sprühstoß Pflanzenöl (nicht bei Essen aus Restaurant, Imbiss oder Lieferung; dort wie üblich), und die Prüfung macht daraus nicht mehr ohne Anhalt.
+**Bratfett**, das weder genannt noch klar zu sehen ist, zählt nur bei Gebratenem aus der Pfanne, als ein Sprühstoß Pflanzenöl. Die KI nennt es dafür „Bratöl“, und die App setzt selbst 1 Sprühstoß ein, auch nach der Prüfung. Nennst du selbst ein Fett oder Öl, oder kommt das Essen aus Restaurant, Imbiss, Kantine oder Lieferung oder ist frittiert, bleibt die Menge der KI. Die Prüfung macht daraus nicht mehr ohne Anhalt.
 
 **Sprühstoß** ist eine eigene Einheit für Öl aus dem Sprüher: In der Tabelle wiegt er bei Speiseölen 0,5 g; dein Sprüher kann anders sein, trag sein Gewicht unter „Meine Lebensmittel“ ein. Ohne Anzahl nimmt die KI 2 Stöße.
 

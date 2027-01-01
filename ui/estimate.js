@@ -14,7 +14,7 @@ import {
   ALONE_TIMEOUT_MS, allowed, count, current, exhaust, HEDGE_MS, inputOf, MODELS, nextReset, quickModels, uncount,
 } from '../quota.js';
 import {
-  dishesTask, fridgeTask, joinSaid, labelTask, mealTask, readDishes, readFridge, readLabel, readMeal, readSteps,
+  dishesTask, fridgeTask, fryingOil, joinSaid, labelTask, mealTask, readDishes, readFridge, readLabel, readMeal, readSteps,
   stepsTask,
 } from '../tasks.js';
 import { showError, toast } from './dom.js';
@@ -466,7 +466,7 @@ function apply(sent, { value, failure }, { heard, pictured }) {
   const sources = sourcesOf(app.state);
   // Spoken words are known only now.
   const text = heard ? joinSaid(meal.input, answer.said) : job.input ?? meal.input;
-  const resolved = answer.items.map(ownNames(app.state.profile.foods, text, app.state.foods))
+  const resolved = fryingOil(answer.items, text).map(ownNames(app.state.profile.foods, text, app.state.foods))
     .map((item) => resolveItem(item, sources));
   // Named without an amount: as much as the person usually has.
   const others = app.state.meals.filter((other) => other.id !== meal.id);

@@ -124,3 +124,48 @@ Fotofall A mit den Anweisungen von Version 13 (Gewicht von der Packung, ein Spr�
 | helium | Fall A, foto+packung, nachgeprüft | 20,3 s | nein | Fehler 503 |
 | hydrogen | Fall A, foto+packung | 60 s | nein | keine Antwort in 60 s |
 | hydrogen | Fall A, alles | 60 s | nein | keine Antwort in 60 s |
+
+### 01.01.2027, 08:50 Uhr
+Morgens vor dem Neustart, Vergleich mit 31.12. 13:15
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| hydrogen | brot | 8,2 s | ja | 466 kcal (350–580): Vollkornbrot 100 g; Käse 50 g; Apfel 150 g |
+| hydrogen | nudeln | 10,6 s | ja | 758 kcal (720–800): Spaghetti, roh 125 g; Pesto 50 g; Parmesan 20 g |
+| hydrogen | ton | 17,3 s | ja | 307 kcal (270–520): Ei 165 g; Pflanzenöl 0,5 g; Toastbrot 25 g |
+
+### 01.01.2027, 09:03 Uhr
+Flash-Lite mit den Anweisungen von Version 13, Vergleich mit 31.12. 13:15 und 14:32
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| flashLite | brot | 1,2 s | ja | 466 kcal (350–580): Vollkornbrot, Scheibe 100 g; Käse, Schnittkäse 50 g; Apfel 150 g |
+| flashLite | sprueher | 0,8 s | ja | 64 kcal (25–100): Zucchini, roh 250 g; Pflanzenöl 1 g |
+| flashLite | shake | 0,7 s | ja | 114 kcal (90–280): Proteinpulver, Vanille Kirschkuchen 30 g; Wasser 300 g |
+| flashLite | ton | 1,3 s | ja | 427 kcal (270–520): Ei, Spiegelei 165 g; Toastbrot, Weizen 30 g; Pflanzenöl 0,5 g |
+| flashLite | Fall A, text | 1,4 s | ja | Kalorien +6 %, Eiweiß +2 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
+| flashLite | Fall A, foto+text | 2,1 s | ja | Kalorien +9 %, Eiweiß −21 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+packung | 2,2 s | ja | Kalorien −11 %, Eiweiß −22 %, 4 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 11 % daneben, Packungswerte 8 von 8 |
+| flashLite | Fall A, alles | 2 s | ja | Kalorien −6 %, Eiweiß +4 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 11 % daneben, Packungswerte 8 von 8 |
+| flashLite | Fall A, alle Packungen | 2,5 s | ja | Kalorien −14 %, Eiweiß −11 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 10 % daneben, Packungswerte 12 von 12 |
+
+### 01.01.2027, 11:28 Uhr
+Foto + Text viermal: Wie oft stehen 10 g Öl statt eines Sprühstoßes da?
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| flashLite | Fall A, foto+text | 3,6 s | ja | Kalorien −7 %, Eiweiß −21 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+text | 2,9 s | ja | Kalorien +6 %, Eiweiß +2 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
+| flashLite | Fall A, foto+text | 3,8 s | ja | Kalorien +6 %, Eiweiß −21 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+text | 3,2 s | nein | Kalorien +22 %, Eiweiß +2 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
+
+### 01.01.2027, 11:32 Uhr
+Version 14: angenommenes Bratöl stellt die App als einen Sprühstoß sicher.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| flashLite | Fall A, foto+text | 2,5 s | ja | Kalorien −7 %, Eiweiß −21 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+text | 1,8 s | ja | Kalorien −7 %, Eiweiß −21 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 16 % daneben |
+| flashLite | Fall A, foto+text | 3,2 s | ja | Kalorien +7 %, Eiweiß +2 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
+| flashLite | Fall A, text | 3,6 s | ja | Kalorien +1 %, Eiweiß −18 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
+| flashLite | sprueher | 1 s | ja | 64 kcal (25–100): Zucchini, roh 250 g; Pflanzenöl 1 g |

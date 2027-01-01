@@ -136,3 +136,16 @@ onBoth('without an answer two more are asked, one after the other, and the first
     assert.deepEqual([flashLite, hydrogen], [2, 1]);
     assert.equal((await stored(app)).length, 1);
   });
+
+onBoth('assumed frying oil is one spray, whatever amount the answer says', { ai: true }, async (app) => {
+  const { google, page } = app;
+  const answer = mealAnswer('Pfannenei', [['Ei', 55, 137, 12], ['Bratöl', 5, 884, 0]]);
+  Object.assign(answer.items[1], { count: 1, unit: 'EL', assumed: true });
+  google.answers = [answer];
+  await app.enter('Frühstück aus der Pfanne');
+  await app.meal('Pfannenei').getByText(/kcal/).waitFor();
+  await app.meal('Pfannenei').click();
+  await app.settle();
+  await page.getByRole('textbox', { name: 'Pflanzenöl, Gramm' }).waitFor();
+  await page.getByText('1 Sprühstoß').waitFor();
+});
