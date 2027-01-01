@@ -3,6 +3,7 @@
 import { normalize } from './foods.js';
 import { sums } from './nutrition.js';
 import { allowed, MODELS, nextReset, pacificDay } from './quota.js';
+import { printable, tenth } from './units.js';
 
 export const QUIET_MS = 5000; // nothing changed this long: quick corrections and entries in a row go together
 export const RETRY_MS = 3_600_000; // a meal sent without a result is not sent again as it was for this long
@@ -196,8 +197,9 @@ export function applyChecks(meals, sent, checks, resolve) {
     const was = sent[ref - 1];
     const meal = was && meals.find((m) => m.id === was.id);
     if (!meal || meal.byHand || meal.state !== 'estimated' || print(meal) !== was.print) continue;
-    // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction.
-    const items = packNames(meal.items, raw).map(({ label, ...entry }) => {
+    // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction. A
+    // weight read from a pack is none: the one read now counts, else the one read before.
+    const items = packNames(meal.items, raw).map(({ label, weighed, ...entry }) => {
       const alike = (item) => normalize(item.name) === normalize(entry.name);
       // „Wie sonst“ is what this person has: the check does not guess over it.
       const usual = meal.items.find((item) => item.usual && alike(item));
@@ -206,7 +208,13 @@ export function applyChecks(meals, sent, checks, resolve) {
         && alike(item));
       // Only where pictures went along can anything have been read from a pack.
       const read = !!(label && was.seen);
-      const resolved = resolve({ ...entry, ...((usual ?? same) && { grams: (usual ?? same).grams }), ...(read && { label }) });
+      const printed = !usual && !!(weighed && was.seen) && printable(entry);
+      const before = !usual && !printed && entry.unit
+        && meal.items.find((item) => item.weighed && item.unit === entry.unit && alike(item));
+      let weight = (usual ?? same) && { grams: (usual ?? same).grams };
+      if (printed) weight = { weighed: true };
+      if (before) weight = { grams: tenth(before.grams / before.count * entry.count), weighed: true };
+      const resolved = resolve({ ...entry, ...weight, ...(read && { label }) });
       const item = usual ? { ...resolved, assumed: true, usual: true } : resolved;
       // What was read from a pack before stays, unless the check read it again.
       const packed = !read && item.from !== 'mine' && meal.items.find((old) => old.from === 'label' && alike(old));

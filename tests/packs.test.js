@@ -148,3 +148,12 @@ test('the check may name a pack with more or fewer words: it stays the pack, und
   assert.deepEqual(answered(['Reis', 'Basmati']).map(([, from]) => from), ['table', 'table']);
   assert.deepEqual(answered(['Reis'], ['Nordtal Reis', 'Alpen Reis']).map(([, from]) => from), ['table']);
 });
+
+test('a weight read from the pack goes into the own food; the own weight wins; a guess does not go', () => {
+  const read = item('Zauberpatty', { unit: 'Stück', count: 2, grams: 150, weighed: true });
+  const packs = packsOf(meal('m1', [read, item('Keksfein', { unit: 'Riegel', count: 1 })]), {});
+  assert.deepEqual(packs.map(({ units }) => units), [{ 'Stück': 75 }, undefined]);
+  assert.deepEqual(rememberPacks([], packs).list[0].units, { 'Stück': 75 });
+  const list = [{ id: 'f1', name: 'Zauberpatty', units: { 'Stück': 80 } }];
+  assert.deepEqual(rememberPacks(list, packs).list[0].units, { 'Stück': 80 });
+});

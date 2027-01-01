@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { makeBackup, readBackup } from '../backup.js';
 import { applyChecks, snapshot } from '../check.js';
 import { createFoods } from '../foods.js';
-import { resolveItem } from '../nutrition.js';
+import { byName } from '../mine.js';
+import { resolveItem, setItem } from '../nutrition.js';
+import { scaleItems } from '../portions.js';
 import { reportText, tableReport } from '../tablereport.js';
 import { checkTask, mealTask, readMeal } from '../tasks.js';
 import { DRAFT, tidied } from '../upkeep.js';
@@ -82,4 +84,68 @@ test('how long a recording is', () => {
   for (const samples of [RATE, RATE + 1, RATE * 7]) {
     assert.ok(Math.abs(wavSeconds(wavBase64(new Float32Array(samples))) - samples / RATE) < 0.001);
   }
+});
+
+const rolls = createFoods([{ name: 'Testbrötchen', aliases: [], kcal100: 280, protein100: 10, carbs100: 54, fat100: 2,
+  units: { 'Stück': 60 } }]);
+const roll = (fields) => raw({
+  name: 'Testbrötchen', grams: 75, kcal100: 280, protein100: 10, carbs100: 54, count: 1, unit: 'Stück', ...fields,
+});
+const rolled = (entry, extra) => resolveItem(entry, sources({ foods: rolls, ...extra }));
+const amount = ({ grams, count, weighed }) => [grams, count, weighed];
+const mineWith = (units) => byName([{ name: 'Testbrötchen', units }]);
+
+test('a weight read from a pack beats the table, not the own weight, and only a plausible one counts', () => {
+  assert.deepEqual(amount(rolled(roll({ weighed: true }))), [75, 1, true]);
+  assert.deepEqual(amount(rolled(roll())), [60, 1, undefined]);
+  assert.deepEqual(amount(rolled(roll({ weighed: 'ja' }))), [60, 1, undefined]);
+  assert.deepEqual(amount(rolled(roll({ weighed: true }), { mine: mineWith({ 'Stück': 80 }) })), [80, 1, undefined]);
+  for (const grams of [0.2, 6000]) assert.equal(rolled(roll({ weighed: true, grams })).weighed, undefined);
+  // Far from the table is what packs are for.
+  assert.deepEqual(amount(rolled(roll({ weighed: true, grams: 200 }))), [200, 1, true]);
+});
+
+test('„weighed“ is asked and believed only with pictures', () => {
+  assert.doesNotMatch(JSON.stringify(mealTask({ text: 'x' })), /weighed/);
+  const pictured = mealTask({ images: ['abc'] });
+  assert.ok(pictured.schema.properties.items.items.required.includes('weighed'));
+  const checked = checkTask([{ ref: 1, name: 'x', input: 'x', items: [], images: ['abc'] }]);
+  assert.ok(checked.schema.properties.checks.items.properties.items.items.required.includes('weighed'));
+  const answer = { name: 'x', assumption: '', items: [roll({ weighed: true })] };
+  assert.equal(readMeal(answer).items[0].weighed, undefined);
+  assert.equal(readMeal(answer, { pictured: true }).items[0].weighed, true);
+  assert.equal(readMeal({ ...answer, items: [roll({ weighed: 'true' })] }, { pictured: true }).items[0].weighed, undefined);
+});
+
+test('the check takes over a weight read from a pack, never a mere other guess', () => {
+  const check = (before, entry, { seen = true, changed, extra } = {}) => {
+    const quick = meal([{ ...before, ...changed }]);
+    const sent = snapshot([quick]).map((was) => (seen ? { ...was, seen } : was));
+    const [updated] = applyChecks([quick], sent, [{ ref: 1, items: [entry], reason: '' }], (e) => rolled(e, extra)).updates;
+    return updated && amount(updated.items[0]);
+  };
+  const guess = { ...rolled(roll({ grams: 60 })), from: 'ai' };
+  assert.deepEqual(check(guess, roll({ weighed: true })), [75, 1, true]);
+  assert.deepEqual(check(guess, roll()), [60, 1, undefined]);
+  assert.deepEqual(check(guess, roll({ weighed: true }), { seen: false }), [60, 1, undefined]);
+  assert.equal(check(guess, roll({ weighed: true, grams: 0.2 }))[2], undefined);
+  assert.deepEqual(check({ ...guess, usual: true }, roll({ weighed: true })), [60, undefined, undefined]);
+  assert.deepEqual(check(guess, roll({ weighed: true }), { extra: { mine: mineWith({ 'Stück': 80 }) } }), [80, 1, undefined]);
+  // Changed by hand: the meal is not touched.
+  const byHand = { ...meal([guess]), byHand: true };
+  assert.deepEqual(applyChecks([byHand], snapshot([byHand]), [{ ref: 1, items: [roll({ weighed: true })], reason: '' }],
+    rolled).updates, []);
+  // Read before: a later check without the flag does not undo it, also with another count.
+  const read = rolled(roll({ weighed: true }));
+  assert.deepEqual(check(read, roll({ grams: 60 })), [75, 1, true]);
+  assert.deepEqual(check(read, roll({ grams: 120, count: 2 })), [150, 2, true]);
+  assert.deepEqual(check(read, roll({ grams: 90, weighed: true })), [90, 1, true]);
+});
+
+test('„weighed“ stays in a backup and goes with the amount', () => {
+  const item = rolled(roll({ weighed: true }));
+  const file = makeBackup({ meals: [meal([item])], dishes: [], prepared: [], profile: {} }, new Date('2027-01-05'));
+  assert.equal(readBackup(JSON.stringify(file)).data.meals[0].items[0].weighed, true);
+  assert.equal(setItem(meal([item]), 0, { grams: 100 }).items[0].weighed, undefined);
+  assert.equal(scaleItems([item], 2)[0].weighed, undefined);
 });

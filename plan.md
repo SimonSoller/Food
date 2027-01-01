@@ -85,6 +85,10 @@ Welches Gewicht gilt:
 
 Dafür nennt die KI je Zutat Anzahl und Einheit („2“, „Scheibe“). Grund: Sie erkennt gut, was es ist, schätzt aber Gewichte kleiner Dinge oft viel zu hoch.
 
+**Gewicht von der Packung:** Steht auf einer fotografierten Packung, was eine Portion oder ein Stück wiegt (auch Inhalt durch Stückzahl), meldet die KI das (`weighed`). Dann gilt dieses Gewicht statt der Tabelle. Dein eigenes Gewicht, „wie sonst“ und was du von Hand geändert hast, gehen vor. Ein bloß anderes Schätzen ändert nichts.
+
+**Bratfett**, das weder genannt noch klar zu sehen ist, zählt nur bei Gebratenem aus der Pfanne, als ein Sprühstoß Pflanzenöl (nicht bei Essen aus Restaurant, Imbiss oder Lieferung; dort wie üblich), und die Prüfung macht daraus nicht mehr ohne Anhalt.
+
 **Sprühstoß** ist eine eigene Einheit für Öl aus dem Sprüher: In der Tabelle wiegt er bei Speiseölen 0,5 g; dein Sprüher kann anders sein, trag sein Gewicht unter „Meine Lebensmittel“ ein. Ohne Anzahl nimmt die KI 2 Stöße.
 
 Welcher Wert pro 100 g gilt:
@@ -104,7 +108,7 @@ Welcher Wert pro 100 g gilt:
 
 **Häufige Produkte:** Kommt eine Zutat in drei verschiedenen Mahlzeiten vor, ohne dass die Tabelle oder „Meine Lebensmittel“ sie genau kennt, schlägt die App auf „Heute“ einmal vor, die Packung zu fotografieren. „Nicht mehr fragen“ gilt für diese Zutat für immer. „Nochmal“, Favoriten (`again`), Vorgekochtes und Geteiltes zählen nicht mit.
 
-**Packung merken:** Kamen Werte von einer fotografierten Packung, fragt die App in der Mahlzeit und auf „Heute“ einmal, ob sie das Produkt unter „Meine Lebensmittel“ aufnehmen soll. Hat der Text nur einen Teil des Namens genannt („Skyr“ statt „Nordtal Skyr“), ist dieser Kurzname als „Auch genannt“ angehakt und lässt sich abwählen. „Nein“ gilt für dieses Produkt für immer (`noPack`). Kennt die Tabelle den Namen („Reis, roh“, „Skyr“), braucht die Packung einen eigenen, sonst bekäme jeder Reis die Werte dieser einen; Antworten dazu gelten nur für diese Mahlzeit. Ein Kurzname, den die Tabelle kennt, ist nicht angehakt. Die Zutat bleibt `label`, die Mahlzeit gilt nicht als angepasst.
+**Packung merken:** Kamen Werte von einer fotografierten Packung, fragt die App in der Mahlzeit und auf „Heute“ einmal, ob sie das Produkt unter „Meine Lebensmittel“ aufnehmen soll. Hat der Text nur einen Teil des Namens genannt („Skyr“ statt „Nordtal Skyr“), ist dieser Kurzname als „Auch genannt“ angehakt und lässt sich abwählen. „Nein“ gilt für dieses Produkt für immer (`noPack`). Kennt die Tabelle den Namen („Reis, roh“, „Skyr“), braucht die Packung einen eigenen, sonst bekäme jeder Reis die Werte dieser einen; Antworten dazu gelten nur für diese Mahlzeit. Ein Kurzname, den die Tabelle kennt, ist nicht angehakt. Die Zutat bleibt `label`, die Mahlzeit gilt nicht als angepasst. Stammt auch das Gewicht eines Stücks von der Packung, kommt es mit, außer du hast schon eines.
 
 **Wie immer?** Auf „Heute“ stehen unter dem Eingabefeld höchstens zwei Mahlzeiten, die um diese Zeit üblich sind; ein Tipp trägt sie ein, „✕“ blendet sie für heute aus (nur auf diesem Gerät). Ohne KI.
 - Üblich: in den letzten 28 Tagen an mindestens 4 Tagen und an einem Drittel der Tage mit Einträgen (aller oder der gleichen Art, Werktag oder Wochenende), höchstens 2 Stunden von der jetzigen Uhrzeit entfernt.
@@ -126,6 +130,7 @@ Welcher Wert pro 100 g gilt:
 - **Wann:** so früh wie möglich, damit du dafür nicht noch einmal öffnen musst. Etwa 5 Sekunden nach der letzten Änderung, beim Verlassen der App, sonst beim nächsten Öffnen. Brachte eine Prüfung nichts, wird dieselbe Mahlzeit frühestens nach einer Stunde noch einmal geschickt.
 - **Grenze beim Verlassen:** Die Schwester-App schickt dann nur kurzen Text, mit `keepalive`. Mit Fotos geht das nicht (Browser erlauben so nur etwa 64 KB). Dann sendet die App beim nächsten Öffnen.
 - Weicht die Mahlzeit um weniger als 15 % bei den kcal ab, übernimmt die App leise. Sonst zeigt sie es mit Grund und „Rückgängig“.
+- Bei gleicher Anzahl und Einheit bleiben die Gramm. Ausnahme: Die Prüfung liest das Gewicht auf einer Packung in einem mitgeschickten Bild. Was schon von der Packung stammt, bleibt auch je Stück, wenn die Prüfung nur schätzt.
 - Geteiltes wird nie nachgeprüft: Es ist fremder Text und geht nicht an die KI.
 - Was du von Hand geändert hast, bleibt immer. Auch wenn du es änderst, während die Prüfung läuft.
 - **Immer sichtbar, woher die Werte kommen:** in der Liste neben der Uhrzeit und in der Mahlzeit. „schnell geschätzt“, „nachgeprüft“ oder „von dir angepasst“, sonst „von Hand“, „vorgekocht“, „geteilt“ oder „nach Tabelle“. In der Mahlzeit steht auch, ob noch geprüft wird. Wer nur den Namen ändert, hat keine Werte angepasst. Wiederholtes behält seine Herkunft und wird nicht noch einmal geprüft.
@@ -309,7 +314,7 @@ Eine Zutat (`I`) ist überall gleich. `grams` gilt für eine Portion:
 `{"name":"Haferflocken","grams":30,"kcal100":370,"protein100":13,"carbs100":59,"fat100":7}`
 
 - **Mahlzeit:** `{"name":"Quark mit Banane","items":[I, …],"assumption":"1 mittlere Banane"}`
-- **Mahlzeit und Nachprüfen** nennen je Zutat dazu `count` und `unit` (eine Einheit der Nährwerttabelle oder `g`): `"count":2,"unit":"Scheibe"`. „Klein“ und „groß“ stecken in der Anzahl (0,75 und 1,3). Gerichte bleiben bei Gramm. Nur mit Bildern kommt `label` dazu: `true`, wenn die Werte von einer fotografierten Nährwerttabelle stammen.
+- **Mahlzeit und Nachprüfen** nennen je Zutat dazu `count` und `unit` (eine Einheit der Nährwerttabelle oder `g`): `"count":2,"unit":"Scheibe"`. „Klein“ und „groß“ stecken in der Anzahl (0,75 und 1,3). Gerichte bleiben bei Gramm. Nur mit Bildern kommt `label` dazu: `true`, wenn die Werte von einer fotografierten Nährwerttabelle stammen. Ebenso `weighed`: `true`, wenn das Gewicht der Portion oder eines Stücks auf einer Packung im Bild steht.
 - **Packung:** `{"name":"…","kcal100":380,"protein100":13,"carbs100":59,"fat100":7,"portionGrams":40,"packGrams":500}`, `null`, wo nichts zu lesen ist.
 - **Kühlschrank:** `{"found":["Eier","Paprika","Feta"]}`
 - **Schritte:** `{"steps":["…"]}`

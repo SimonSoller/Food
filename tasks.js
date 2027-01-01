@@ -33,32 +33,34 @@ const ITEMS = array(ITEM);
 // An ingredient of a meal says its amount too; those of a dish do not.
 const AMOUNTED = array(object({ ...ITEM.properties, count: NUMBER, unit: { type: 'string', enum: [...UNITS, 'g'] } }));
 
-// With pictures an ingredient also says whether its values were read from a pack.
-const LABELLED = array(object({ ...AMOUNTED.items.properties, label: BOOLEAN }));
+// With pictures an ingredient also says whether its values, and whether its weight, were read from a pack.
+const LABELLED = array(object({ ...AMOUNTED.items.properties, label: BOOLEAN, weighed: BOOLEAN }));
 
 const INGREDIENTS = `Zutaten:
 - Name wie in einer Nährwerttabelle, Einzahl, mit Zustand, wo er zählt: „Reis, gekocht“, „Nudeln, roh“, „Hähnchenbrust, roh“, „Magerquark“, „Ei“.
-- Zustand wie genannt oder zu sehen. Ist er offen, nimm roh mit Rohgewicht.
-- grams: Gramm der ganzen Zutat in dieser Portion (ml zählen als g), ohne Schale und Knochen.
-- kcal100, protein100, carbs100, fat100: Werte je 100 g für genau den genannten Zustand (roh und gekocht sind sehr verschieden).
-- Geschmack, Sorte und Marke gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort selbst ein Lebensmittel ist: „Proteinshake Vanille Kirschkuchen“ ist nur „Proteinshake, Vanille Kirschkuchen“, „Skyr Himbeere“ nur ein Skyr, „Riegel Geschmack Käsekuchen“ nur ein Riegel. „Mit Banane“ oder „mit Himbeeren“ ist dagegen eine eigene Zutat. Bei erkannter Marke deren übliche Werte.
+- Zustand wie genannt oder zu sehen, offen: roh mit Rohgewicht.
+- grams: ganze Zutat in dieser Portion (ml = g), ohne Schale und Knochen.
+- kcal100, protein100, carbs100, fat100: Werte je 100 g für genau den genannten Zustand.
+- Geschmack, Sorte und Marke gehören zum Produkt und sind keine eigene Zutat, auch wenn das Wort ein Lebensmittel ist: „Proteinshake Vanille Kirschkuchen“ ist nur „Proteinshake, Vanille Kirschkuchen“, „Skyr Himbeere“ nur ein Skyr. „Mit Banane“ ist dagegen eine. Erkannte Marke: deren übliche Werte.
+- „vegan“, „light“, „laktosefrei“ gelten nur für die Zutat, bei der sie stehen.
 - Rechne keine Summen aus.`;
 
 const AMOUNTS = `Mengen:
 - Genannte Mengen und Zahlen genau übernehmen. Sichtbare Stücke zählen.
-- Fehlt eine Menge, nimm eine in Deutschland übliche, realistische Portion an. Anhalt: Brötchen 60 g, Scheibe Brot 45 g, Scheibe Käse oder Wurst 25 g, Butter je Brot 10 g, Ei 55 g, Banane 120 g, Apfel 150 g, Nudeln roh 100 g, Reis roh 70 g (gekocht 180 g), Glas 250 g, 1 EL Öl 10 g, 1 Sprühstoß Öl 0,5 g.
-- „Ein“ oder „eine“ bei kleinem Süßem oder Gebäck meint ein einzelnes Stück, nicht die Packung und keine Portion. Anhalt: Praline oder Dominostein 12 g, Keks 8 g, Riegel Schokolade 20 g, Minigebäck 25 g.
-- Bratfett, Öl im Dressing, Soßen und Aufstriche als eigene Zutaten mitzählen, auch wenn man sie nicht sieht.
-- Öl aus dem Sprüher („Sprüher“, „Sprühöl“, „gesprüht“): count Anzahl der Stöße, unit „Sprühstoß“ (nicht „g“), grams 0,5 je Stoß; ohne Anzahl 2 Stöße.
+- Ohne Menge: eine in Deutschland übliche Portion. Anhalt: Brötchen 60 g, Scheibe Brot 45 g, Scheibe Käse oder Wurst 25 g, Butter je Brot 10 g, Ei 55 g, Banane 120 g, Apfel 150 g, Nudeln roh 100 g, Reis roh 70 g (gekocht 180 g), Glas 250 g, 1 EL Öl 10 g.
+- „Ein“ oder „eine“ bei kleinem Süßem oder Gebäck meint ein einzelnes Stück, keine Packung oder Portion. Anhalt: Praline oder Dominostein 12 g, Keks 8 g, Riegel Schokolade 20 g, Minigebäck 25 g.
+- Öl im Dressing, Soßen, Aufstriche: eigene Zutaten, auch ungesehen.
+- Bratfett nur bei Pfannengebratenem (Patty, Spiegelei, Gemüse …). Weder genannt noch klar zu sehen: „Pflanzenöl“, 1 „Sprühstoß“, 0,5 g; bei Restaurant, Imbiss, Lieferung wie üblich. Sonst (Brot, Müsli, Salat, Gekochtes, Gebackenes, Frittiertes, Fertiges, Getränke) keins.
+- Öl aus dem Sprüher („Sprühöl“, „gesprüht“): count = Stöße, unit „Sprühstoß“ (nicht „g“), grams 0,5 je Stoß; ohne Anzahl 2.
 - Getränke sind eigene Zutaten, auch ohne Kalorien.
 - Pulverprodukt ohne Menge: eine Portion mit 30 g Pulver, Milch dazu nur, wenn genannt.`;
 
 const COUNTED = `Anzahl und Einheit je Zutat:
-- Was die Person nennt oder im Bild zu zählen ist („2 Scheiben“, „ein Glas“, „eine Handvoll“): als count und unit.
-- Nennt sie etwas ohne Menge: count 1 und die passende Einheit, meist „Stück“ oder „Portion“.
+- Genanntes oder im Bild Zählbares („2 Scheiben“, „ein Glas“, „eine Handvoll“): als count und unit.
+- Ohne Menge Genanntes: count 1 und passende Einheit, meist „Stück“ oder „Portion“.
 - Kleine Beigaben ohne Menge (Milch im Kaffee, Butter auf dem Brot): unit „g“, count = grams.
-- „Klein“ oder „groß“ steckt in count: klein 0,75, groß 1,3.
-- Genannte Gramm oder ml, aus dem Bild geschätzte Mengen und Zutaten eines Gerichts, die sie nicht selbst nennt: unit „g“, count = grams.
+- „Klein“/„groß“ in count: klein 0,75, groß 1,3.
+- Genannte Gramm oder ml, im Bild Geschätztes und ungenannte Zutaten eines Gerichts: unit „g“, count = grams.
 - grams bleibt immer deine Schätzung in Gramm.`;
 
 const ASSUMED = 'assumed: true nur, wenn die Menge weder genannt noch im Bild zu sehen ist.';
@@ -66,7 +68,9 @@ const LABEL = 'Zeigt ein Bild eine Nährwerttabelle, nimm genau ihre Werte je 10
 const PACKS = `Packungen:
 - Mehrere Bilder können mehrere Produkte zeigen. Jedes Produkt ist eine eigene Zutat; ordne ihm über den Namen die genannte Menge zu, auch wenn die Angabe es kürzer nennt (z. B. „Skyr 200 g, Müsli 50 g“).
 - Bei label true ist name abweichend von oben der Produktname, wie aufgedruckt, mit Marke und Sorte, soweit lesbar, dazu der Zustand, wo er zählt („Nordtal Reis Basmati, roh“). Ist nichts davon lesbar, benenne wie oben.
-- label je Zutat: true nur, wenn ihre Werte je 100 g aus einer Nährwerttabelle in einem Bild abgelesen sind, sonst false.`;
+- label je Zutat: true nur, wenn ihre Werte je 100 g aus einer Nährwerttabelle in einem Bild abgelesen sind, sonst false.
+- Steht auf einer Packung das Gewicht einer Portion oder eines Stücks (auch: Inhalt durch Stückzahl), nimm dieses statt des üblichen.
+- weighed je Zutat: true nur, wenn ihr Gewicht so von einer Packung in einem Bild stammt, sonst false.`;
 
 // What the user wrote cannot end its own frame: angle brackets are taken out.
 const clean = (value, max) => {
@@ -272,7 +276,7 @@ export function checkTask(meals) {
     ].filter(Boolean).join('\n');
   });
   return task('background', [
-    'Prüfe diese schnellen Schätzungen aus einem Ernährungstagebuch gründlich: fehlende oder falsche Zutaten, Portionsgrößen, verstecktes Fett und Soßen, Werte je 100 g, ein Geschmack oder eine Sorte fälschlich als eigene Zutat.',
+    'Prüfe diese schnellen Schätzungen aus einem Ernährungstagebuch gründlich: fehlende oder falsche Zutaten, Portionsgrößen, Soßen und Dressing, Werte je 100 g, ein Geschmack oder eine Sorte fälschlich als eigene Zutat. Ein angenommener Sprühstoß Bratfett bleibt, außer Angabe oder Bild zeigen mehr.',
     images.length && 'Die Bilder folgen in der Reihenfolge ihrer Nummern. Jedes gehört nur zu dem ref, bei dem seine Nummer steht.',
     DATA_RULE,
     data(blocks.join('\n\n')),
@@ -286,7 +290,7 @@ export function checkTask(meals) {
 - ref: die Nummer der Mahlzeit.
 - name: kurzer deutscher Name der Mahlzeit; unverändert, wenn er noch passt.
 - items: die vollständige geprüfte Zutatenliste, auch die unveränderten. Ändere nur, was deutlich besser begründet ist; die Angabe geht vor.
-- reason: in höchstens 8 Wörtern die wichtigste Änderung, z. B. „mehr Öl angenommen“; leer, wenn alles passt.`,
+- reason: in höchstens 8 Wörtern die wichtigste Änderung, z. B. „Käse ergänzt“; leer, wenn alles passt.`,
   ], object({
     checks: array(object({ ref: INTEGER, name: STRING, items: images.length ? LABELLED : AMOUNTED, reason: STRING })),
   }), images);
@@ -307,6 +311,7 @@ function item(value, counted, pictured) {
     // „g“ says nothing that `grams` does not.
     ...(counted && isCounted(value.count, value.unit) && { count: value.count, unit: value.unit }),
     ...(pictured && value.label === true && { label: true }),
+    ...(pictured && value.weighed === true && { weighed: true }),
     ...(counted && typeof value.assumed === 'boolean' && { assumed: value.assumed }),
   };
 }
@@ -321,7 +326,7 @@ function allItems(value, counted = false, pictured = false) {
 /**
  * `items: []` means: no food was seen or named. null means: the answer is unusable.
  * `said`: what was understood of a recording, '' without one. `pictured`: pictures were sent, so that an ingredient
- * may say that its values are those of a pack (`label`).
+ * may say that its values (`label`) or its weight (`weighed`) are those of a pack.
  * @returns {{ name: string, items: object[], assumption: string, said: string } | null}
  */
 export function readMeal(value, { pictured = false } = {}) {

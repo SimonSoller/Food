@@ -158,6 +158,7 @@ function edited(item, change) {
   if ('grams' in change && change.grams !== item.grams) {
     next.assumed = false;
     delete next.usual;
+    delete next.weighed;
   }
   return next;
 }

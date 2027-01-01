@@ -4,11 +4,11 @@
 /**
  * @typedef {{ name: string, grams: number, kcal100: number | null, protein100: number | null,
  *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine' | 'label' | 'shared', unsure?: true,
- *   assumed?: boolean, usual?: true, count?: number, unit?: string }} Item
+ *   assumed?: boolean, usual?: true, weighed?: true, count?: number, unit?: string }} Item
  *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food;
  *   `shared`: from a message of somebody else (sharing.js);
  *   `assumed`: nobody gave the amount (false: said, seen or typed; older items have none); `usual`: taken from earlier meals
- *   (habits.js).
+ *   (habits.js); `weighed`: the weight of one unit was read from a pack.
  */
 
 /**

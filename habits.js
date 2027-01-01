@@ -138,7 +138,7 @@ export function withUsual({ items, text, assumption = '', simple = false }, meal
     const flagged = assumed === undefined ? item : { ...item, assumed };
     const grams = assumed === true && named && !named.amount && usualGrams(item, meals, sources, now);
     if (!grams) return flagged;
-    const { count, unit, ...rest } = flagged;
+    const { count, unit, weighed, ...rest } = flagged;
     replaced.push({ name: item.name, grams });
     return { ...rest, grams, assumed: true, usual: true };
   });

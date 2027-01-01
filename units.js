@@ -25,6 +25,12 @@ export const amountText = ({ count, unit }) => (isCounted(count, unit) ? `${coun
 
 export const tenth = (grams) => Math.round(grams * 10) / 10;
 
+const MIN_PRINTED = 0.5; // grams of one piece
+
+/** Whether a weight said to be read from a pack can be one: a counted amount of pieces that weigh something. */
+export const printable = ({ grams, count, unit }) => isCounted(count, unit) && grams <= MAX_GRAMS
+  && grams / count >= MIN_PRINTED;
+
 // Where one unit can stand in for another.
 const PIECES = ['Scheibe', 'Riegel', 'Kugel'];
 /** The units of which one is one thing. */
@@ -51,17 +57,21 @@ export function weightOf(units, unit) {
 }
 
 /**
- * The grams of an ingredient: the own weight of this food and unit, else the weight of the table (or of a unit that
+ * The grams of an ingredient: the own weight of this food and unit, else a weight read from a pack (`weighed`, then
+ * `grams` is it, and the answer says so), else the weight of the table (or of a unit that
  * stands in for it, weightOf()), else the estimate `grams` (which for the unit „g“ is the amount itself). Nonsense,
  * and a stand-in that is far from the estimate (a „Schüssel“ of milk that is a whole portion), fall back to the
  * estimate, without a unit.
- * @param {{ grams: number, count?: number, unit?: string }} raw
+ * @param {{ grams: number, count?: number, unit?: string, weighed?: boolean }} raw
  * @param {{ units?: object } | null | undefined} own the person's food of this name
  * @param {{ units?: object } | null | undefined} food the entry of the table
- * @returns {{ grams: number, count?: number, unit?: string }}
+ * @returns {{ grams: number, count?: number, unit?: string, weighed?: true }}
  */
-export function measure({ grams, count, unit }, own, food) {
+export function measure({ grams, count, unit, weighed: read }, own, food) {
   if (!isCounted(count, unit)) return { grams };
+  if (read === true && printable({ grams, count, unit }) && !(own?.units?.[unit] > 0)) {
+    return { grams, count, unit, weighed: true };
+  }
   const units = { ...food?.units, ...own?.units };
   const each = weightOf(units, unit);
   const weighed = each > 0 ? tenth(count * each) : grams;
