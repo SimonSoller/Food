@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  checkTask, dishesTask, fridgeTask, joinSaid, labelTask, mealTask, readChecks, readDishes, readFridge, readLabel, readMeal,
+  checkTask, dishesTask, fridgeTask, fryingOil, joinSaid, labelTask, mealTask, readChecks, readDishes, readFridge, readLabel, readMeal,
   readSteps, stepsTask,
 } from '../tasks.js';
 
@@ -245,7 +245,7 @@ test('amounts in units are read for meals and checks only, and nonsense is left 
 test('sprayed oil is asked for as sprays, a light amount is kept and said', () => {
   for (const task of [mealTask({ text: 'Testsalat' }), checkTask([{ ref: 1, name: 'A', input: 'a', items: [] }])]) {
     assert.match(task.prompt, /unit „Sprühstoß“ \(nicht „g“\), grams 0,5 je Stoß; ohne Anzahl 2\./);
-    assert.match(task.prompt, /nur bei Pfannengebratenem[^\n]*Weder genannt noch klar zu sehen: „Pflanzenöl“, 1 „Sprühstoß“, 0,5 g/);
+    assert.match(task.prompt, /nur bei Pfannengebratenem[^\n]*Weder genannt noch klar zu sehen: „Bratöl“, 1 „Sprühstoß“, 0,5 g/);
     assert.match(task.prompt, /Restaurant, Imbiss, Lieferung wie üblich\. Sonst \([^)]*Frittiertes[^)]*\) keins/);
     assert.match(JSON.stringify(task.schema), /"Sprühstoß"/);
   }
@@ -260,6 +260,30 @@ test('the check does not raise an assumed spray by itself; dishes know nothing o
   assert.match(prompt, /angenommener Sprühstoß Bratfett bleibt, außer Angabe oder Bild zeigen mehr/);
   assert.doesNotMatch(prompt, /verstecktes Fett|mehr Öl/);
   assert.doesNotMatch(dishesTask({ count: 1 }).prompt, /Sprühstoß/);
+});
+
+test('frying oil under „Bratöl“ becomes one spray, unless a fat or the place is said', () => {
+  const oil = { name: 'Bratöl', grams: 5, count: 1, unit: 'EL', assumed: true };
+  const read = (items, text, check) => fryingOil(items, text, check)
+    .map(({ name, grams, count, unit }) => `${name} ${grams} ${count} ${unit}`);
+  const spray = ['Pflanzenöl 0.5 1 Sprühstoß'];
+  const kept = ['Pflanzenöl 5 1 EL'];
+  for (const text of ['Spiegelei', '', 'ein Löffel Reis und Kartöffelchen', 'Buttermilch, fettarm', 'Ölsardinen']) {
+    assert.deepEqual(read([oil], text), spray, text);
+  }
+  assert.deepEqual(read([oil, { ...oil, name: 'Bratfett' }], 'Pfanne'), spray);
+  for (const text of ['Ei in Öl', 'mit Olivenöl', 'Butter', 'wenig Fett', 'Schweineschmalz', 'Margarine', 'Pfanne gesprüht',
+    'zwei Sprüher', 'im Restaurant', 'vom Imbiss', 'Lieferung', 'bestellt', 'Lieferdienst', 'frittiert', 'Mensa', 'Kantine']) {
+    assert.deepEqual(read([oil], text), kept, text);
+  }
+  for (const other of [{ ...oil, assumed: false }, { ...oil, name: 'Olivenöl' }, { ...oil, assumed: undefined }]) {
+    assert.deepEqual(fryingOil([other]), [other]);
+  }
+  // A check says nothing of `assumed`; an oil the estimate did not assume stays.
+  const { assumed, ...checked } = oil;
+  assert.deepEqual(read([checked], '', { had: [] }), spray);
+  assert.deepEqual(read([checked], '', { had: [{ name: 'Pflanzenöl', assumed: false }] }), kept);
+  assert.deepEqual(read([checked], '', { had: [{ name: 'Olivenöl', assumed: false }] }), spray);
 });
 
 test('a table of values is read into the form, unreadable values as null', () => {

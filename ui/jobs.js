@@ -13,7 +13,7 @@ import { slotOf, SLOTS } from '../portions.js';
 import { pacificDay } from '../quota.js';
 import { needIdeas } from '../suggest.js';
 import { noteCheck } from '../tablereport.js';
-import { checkTask, dishesTask, readChecks, readDishes } from '../tasks.js';
+import { checkTask, dishesTask, fryingOil, readChecks, readDishes } from '../tasks.js';
 import { canAsk, proven, refuse } from './estimate.js';
 import { context } from './fit.js';
 
@@ -212,8 +212,9 @@ function takeChecks(job, checks) {
   const sources = sourcesOf(app.state);
   // Own products, as after a quick estimate.
   const named = checks.map((check) => {
-    const input = meals.find((meal) => meal.id === job.snapshot[check.ref - 1]?.id)?.input;
-    return { ...check, items: check.items.map(ownNames(app.state.profile.foods, input, app.state.foods)) };
+    const { input, items: had = [] } = meals.find((meal) => meal.id === job.snapshot[check.ref - 1]?.id) ?? {};
+    const items = fryingOil(check.items, input, { had });
+    return { ...check, items: items.map(ownNames(app.state.profile.foods, input, app.state.foods)) };
   });
   const { updates } = applyChecks(meals, job.snapshot, named, (raw) => resolveItem(raw, sources));
   // A new estimate that was asked for wins.
