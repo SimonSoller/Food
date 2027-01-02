@@ -1,7 +1,7 @@
 // Own products recognised in typed and spoken text, the card for a frequent product, the log of corrections and
 // „Tabelle verbessern“. Every food here is invented.
 import assert from 'node:assert/strict';
-import { cutOff, EVENING, mealAnswer, onBoth, seed, storedMeal, until } from './helpers.js';
+import { checkUnderWay, cutOff, EVENING, mealAnswer, onBoth, seed, storedMeal, until } from './helpers.js';
 import { speak } from './voice-helpers.js';
 
 const SHOTS = process.env.SHOTS;
@@ -65,6 +65,7 @@ onBoth('a spoken text names the product only in the answer, and the check keeps 
   const [meal] = await meals(app);
   assert.deepEqual([meal.items[0].name, meal.items[0].kcal100], ['Zauberskyr Himbeere', 77]);
   assert.doesNotMatch(JSON.stringify(google.requests[0].body), /Zauberskyr|Geheim/);
+  await checkUnderWay(app);
   await app.reload();
   await until(async () => (await meals(app))[0]?.state === 'checked', 'checked');
   const sent = JSON.stringify(google.starts[0].body);

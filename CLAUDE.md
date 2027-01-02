@@ -77,6 +77,7 @@ Rest:
 - `types.js` JSDoc typedefs (nothing imports it at runtime)
 - `sw.js` offline cache; `version.js` build number; `scripts/stamp-sw.js`
 - `scripts/check-private.js` the check of the first rule, run by `.githooks/`
+- `scripts/test.js` runs the tests (selection, largest files first), `scripts/test-reporter.js` says little about them
 - `scripts/measure.js` measures Google's models with invented examples, or with a real meal from a folder outside the
   repository (`case=`, scored by `scripts/score.js`); every measurement, also one by hand, is noted in `messungen.md`
   (time, tasks, results; nothing personal, of photos and real meals only deviations and counts)
@@ -201,8 +202,15 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 ```sh
 npm start              # http://localhost:8080
 npm test               # the check of the first rule and node:test, no packages needed
-npm run test:browser   # the whole app in Chromium; needs Playwright, else it is skipped
+npm run test:browser   # the whole app in Chromium, about 5 min on 4 cores; needs Playwright, else it is skipped
+npm run test:browser -- week shopping   # only the files whose name contains one of these
+npm run test:browser -- --changed       # only the files that changes since origin/main can affect
 ```
+
+**For agents:** develop with a selection, run both full suites once at the end (before a release), and read only the
+summary: a green run is one line (`scripts/test-reporter.js`), a failure says file, test, message and stack.
+`--slowest` lists the slowest tests, `TEST_FULL=1` gives node's full output, `TEST_CONCURRENCY` the files run at once.
+A changed app file makes `--changed` run everything.
 
 After changing app files: `git fetch origin main && npm run stamp`. It raises `BUILD` in `version.js` one above the
 released one and writes the content hash into `sw.js`; without it devices do not get the update, and one test fails.

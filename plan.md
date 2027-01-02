@@ -543,7 +543,7 @@ Für den Coding-Agenten. Am Anfang liegt nur diese Datei (`plan.md`) im Reposito
 - Oberfläche und `plan.md` deutsch, Code und Kommentare englisch.
 - Wer arbeitet: Jede Aufgabe geht zuerst an einen Sonnet-Agenten (Ziel, Dateien, Tests). Das Ergebnis selbst ansehen (Diff, Tests, Bilder), Korrekturen an denselben Agenten. Ein Opus-Agent erst, wenn Punkte offen bleiben oder klar ist, dass Sonnet nicht reicht.
 - Regeln der Schwester-App: keine Abhängigkeiten, kein Build; reine Module ohne Oberfläche und Speicher, mit Tests; jeder Schreibzugriff über eine Stelle, die Fehler zeigt; kein Inline-Skript und kein `style`-Attribut; Farben nur als Variablen; Teilen und Dateiauswahl direkt im Tipp, ohne `await` davor; `data-key` bleibt stabil; jede neue Datei in die Precache-Liste von `sw.js`; Schlüssel nur im Header, nie `Api-Revision`; vor dem Ersetzen von Daten laufende Aufträge verwerfen; alte Sicherungen bleiben lesbar; iOS 15.4 und Chrome 98.
-- Befehle: `npm start`, `npm test`, `npm run test:browser` (braucht Playwright), nach Änderungen an App-Dateien `git fetch origin main && npm run stamp`.
+- Befehle: `npm start`, `npm test`, `npm run test:browser` (braucht Playwright; beim Entwickeln nur Teile mit `-- week shopping` oder `-- --changed`, vor einer Veröffentlichung einmal alles; grün ist eine Zeile), nach Änderungen an App-Dateien `git fetch origin main && npm run stamp`.
 
 ### Umgang mit der Person
 - Deutsch, „du“, kurz, ohne Fachsprache und am Telefon gut lesbar.
