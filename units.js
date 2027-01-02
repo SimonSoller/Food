@@ -58,19 +58,23 @@ export function weightOf(units, unit) {
 
 /**
  * The grams of an ingredient: the own weight of this food and unit, else a weight read from a pack (`weighed`, then
- * `grams` is it, and the answer says so), else the weight of the table (or of a unit that
+ * `grams` is it, and the answer says so), else an estimate made from the picture (`seen`, likewise; never for a
+ * spray), else the weight of the table (or of a unit that
  * stands in for it, weightOf()), else the estimate `grams` (which for the unit „g“ is the amount itself). Nonsense,
  * and a stand-in that is far from the estimate (a „Schüssel“ of milk that is a whole portion), fall back to the
  * estimate, without a unit.
- * @param {{ grams: number, count?: number, unit?: string, weighed?: boolean }} raw
+ * @param {{ grams: number, count?: number, unit?: string, weighed?: boolean, seen?: boolean }} raw
  * @param {{ units?: object } | null | undefined} own the person's food of this name
  * @param {{ units?: object } | null | undefined} food the entry of the table
- * @returns {{ grams: number, count?: number, unit?: string, weighed?: true }}
+ * @returns {{ grams: number, count?: number, unit?: string, weighed?: true, seen?: true }}
  */
-export function measure({ grams, count, unit, weighed: read }, own, food) {
+export function measure({ grams, count, unit, weighed: read, seen }, own, food) {
   if (!isCounted(count, unit)) return { grams };
   if (read === true && printable({ grams, count, unit }) && !(own?.units?.[unit] > 0)) {
     return { grams, count, unit, weighed: true };
+  }
+  if (seen === true && unit !== 'Sprühstoß' && printable({ grams, count, unit }) && !(own?.units?.[unit] > 0)) {
+    return { grams, count, unit, seen: true };
   }
   const units = { ...food?.units, ...own?.units };
   const each = weightOf(units, unit);

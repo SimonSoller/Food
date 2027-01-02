@@ -24,7 +24,7 @@ onBoth('a text is shown at once and gets its values from the answer', { ai: true
   assert.equal(await counted(app), 1);
   await app.tab('Mehr');
   await app.unfoldKey();
-  await page.getByText('Heute verbraucht: Flash-Lite 1 von 18, Hydrogen 0 von 12, Helium 0 von 12.').waitFor();
+  await page.getByText('Heute verbraucht: Flash-Lite 1 von 18, Hydrogen 0 von 12, Helium 1 von 12.').waitFor();
 });
 
 onBoth('without a network the meal waits, and is asked about once when it is back', { ai: true }, async (app) => {

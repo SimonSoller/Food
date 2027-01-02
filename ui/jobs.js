@@ -216,7 +216,7 @@ function takeChecks(job, checks) {
     const items = fryingOil(check.items, input, { had });
     return { ...check, items: items.map(ownNames(app.state.profile.foods, input, app.state.foods)) };
   });
-  const { updates } = applyChecks(meals, job.snapshot, named, (raw) => resolveItem(raw, sources));
+  const { updates } = applyChecks(meals, job.snapshot, named, (raw) => resolveItem(raw, sources), sources);
   // A new estimate that was asked for wins.
   const taken = updates.filter((meal) => !jobs[meal.id]);
   app.saveChecked(taken);
@@ -378,6 +378,15 @@ function whenSettled() {
   quiet = setTimeout(wake, Math.max(left, 0) + 50);
 }
 
+/**
+ * A quick estimate has arrived and is stored: its check does not wait. If the app was left meanwhile, what has no
+ * picture still gets out.
+ */
+export function checkAtOnce() {
+  if (!app || !mayRun() || !navigator.onLine || app.behind()) return;
+  considerCheck(visible() ? { opened: true } : { leaving: true });
+}
+
 /** The app is looked at again, with what is stored taken over. */
 export function resumeBackground() {
   if (!app) return;
@@ -392,7 +401,7 @@ export function reconsider() {
   settle = setTimeout(wake, SETTLE_MS);
 }
 
-/** After a meal was added or changed: the check waits until nothing does. */
+/** After a meal was added or changed: the check waits until nothing does, but see checkAtOnce(). */
 export function mealChanged() {
   if (!app) return;
   set({ lastChange: Date.now() });

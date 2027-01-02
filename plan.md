@@ -81,10 +81,13 @@ Sie liefert nur Zutaten, Menge und Werte pro 100 g. **Die App rechnet die Summe 
 Welches Gewicht gilt:
 1. dein eigenes für diese Einheit („Meine Lebensmittel“),
 2. genannte Gramm,
-3. das übliche Gewicht aus der Nährwerttabelle, mal Anzahl. Fehlt die Einheit dort, nimmt die App eine verwandte (ein „Stück“ von etwas in Scheiben ist eine Scheibe, `weightOf()` in `units.js`). Weicht so ein verwandtes Gewicht um mehr als das 2,5-Fache von der Schätzung ab, gilt die Schätzung ohne Einheit („1 Schüssel“ Milch im Kaffee sind 50 g, keine Portion von 250 g),
-4. die Gramm, die die KI schätzt.
+3. die Gramm, die die KI am Bild des Essens geschätzt hat (`seen`, siehe unten),
+4. das übliche Gewicht aus der Nährwerttabelle, mal Anzahl. Fehlt die Einheit dort, nimmt die App eine verwandte (ein „Stück“ von etwas in Scheiben ist eine Scheibe, `weightOf()` in `units.js`). Weicht so ein verwandtes Gewicht um mehr als das 2,5-Fache von der Schätzung ab, gilt die Schätzung ohne Einheit („1 Schüssel“ Milch im Kaffee sind 50 g, keine Portion von 250 g),
+5. die Gramm, die die KI schätzt.
 
 Dafür nennt die KI je Zutat Anzahl und Einheit („2“, „Scheibe“). Grund: Sie erkennt gut, was es ist, schätzt aber Gewichte kleiner Dinge oft viel zu hoch.
+
+**Portionsgröße vom Bild:** Ist das Essen im Bild und keine Menge genannt, schätzt die KI die Gramm am Bild (Fläche mal Höhe mal Dichte, mit Teller, Gabel oder Glas als Maßstab) statt eine übliche Portion zu nehmen. Solche Zutaten nennt sie `seen`. Sie gelten nicht als angenommen (also kein „wie sonst“). Bei Stücken bleiben Anzahl und Einheit, die Gramm der KI gelten statt der Tabelle, und eine andere Anzahl rechnet mit diesem Gewicht je Stück. Vorrang haben dein eigenes Gewicht, das Gewicht von der Packung und der Sprühstoß; ein unmögliches Gewicht zählt nicht. Gemerkt wird daraus nichts.
 
 **Gewicht von der Packung:** Steht auf einer fotografierten Packung, was eine Portion oder ein Stück wiegt (auch Inhalt durch Stückzahl), meldet die KI das (`weighed`). Dann gilt dieses Gewicht statt der Tabelle. Dein eigenes Gewicht, „wie sonst“ und was du von Hand geändert hast, gehen vor. Ein bloß anderes Schätzen ändert nichts.
 
@@ -127,11 +130,11 @@ Welcher Wert pro 100 g gilt:
 - **Quelle:** BLS 4.0 des Max Rubner-Instituts (rund 7.140 Lebensmittel, 138 Nährstoffe, Excel-Datei), Lizenz CC BY 4.0. Der Auszug darf mitgeliefert werden, wenn die App die Quelle nennt und sagt, dass es ein Auszug ist. Am 30.12.2026 auf blsdb.de/download nachgelesen: Lizenz und Nennung stimmen so.
 
 ### Nachprüfen
-- Ein großes Modell prüft Schätzungen aus Fotos und ungenauen Angaben gebündelt, höchstens sechsmal am Tag (Wiederholungen nicht gezählt). In den letzten 2 Stunden vor dem Neustart des Kontingents auch öfter: Was übrig ist, verfällt sonst.
-- **Wann:** so früh wie möglich, damit du dafür nicht noch einmal öffnen musst. Etwa 5 Sekunden nach der letzten Änderung, beim Verlassen der App, sonst beim nächsten Öffnen. Brachte eine Prüfung nichts, wird dieselbe Mahlzeit frühestens nach einer Stunde noch einmal geschickt.
+- Ein großes Modell prüft Schätzungen aus Fotos und ungenauen Angaben gebündelt, höchstens zehnmal am Tag (Wiederholungen nicht gezählt). In den letzten 2 Stunden vor dem Neustart des Kontingents auch öfter: Was übrig ist, verfällt sonst.
+- **Wann:** so früh wie möglich, damit du dafür nicht noch einmal öffnen musst. Sobald eine schnelle Schätzung da und gespeichert ist, sofort (auch wenn noch eine andere läuft; ist die App schon verlassen, nur ohne Bilder). Nach anderen Änderungen etwa 5 Sekunden nach der letzten, beim Verlassen der App, sonst beim nächsten Öffnen. Läuft schon eine Prüfung, geht die nächste danach. Brachte eine Prüfung nichts, wird dieselbe Mahlzeit frühestens nach einer Stunde noch einmal geschickt.
 - **Grenze beim Verlassen:** Die Schwester-App schickt dann nur kurzen Text, mit `keepalive`. Mit Fotos geht das nicht (Browser erlauben so nur etwa 64 KB). Dann sendet die App beim nächsten Öffnen.
 - Weicht die Mahlzeit um weniger als 15 % bei den kcal ab, übernimmt die App leise. Sonst zeigt sie es mit Grund und „Rückgängig“.
-- Bei gleicher Anzahl und Einheit bleiben die Gramm. Ausnahme: Die Prüfung liest das Gewicht auf einer Packung in einem mitgeschickten Bild. Was schon von der Packung stammt, bleibt auch je Stück, wenn die Prüfung nur schätzt.
+- Bei gleicher Anzahl und Einheit bleiben die Gramm. Ausnahmen: Die Prüfung schätzt die Gramm selbst an einem mitgeschickten Bild (`seen`, nicht bei „wie sonst“), oder sie liest das Gewicht auf einer Packung darin. Was schon von der Packung stammt, bleibt auch je Stück, wenn die Prüfung nur schätzt. Genannte Gramm oder ml bleiben immer.
 - Geteiltes wird nie nachgeprüft: Es ist fremder Text und geht nicht an die KI.
 - Was du von Hand geändert hast, bleibt immer. Auch wenn du es änderst, während die Prüfung läuft.
 - **Immer sichtbar, woher die Werte kommen:** in der Liste neben der Uhrzeit und in der Mahlzeit. „schnell geschätzt“, „nachgeprüft“ oder „von dir angepasst“, sonst „von Hand“, „vorgekocht“, „geteilt“ oder „nach Tabelle“. In der Mahlzeit steht auch, ob noch geprüft wird. Wer nur den Namen ändert, hat keine Werte angepasst. Wiederholtes behält seine Herkunft und wird nicht noch einmal geprüft.
@@ -320,7 +323,7 @@ So schreibt eine KI eine gültige Datei:
 | Vorschlag, wenn der Ideenvorrat nicht reicht | Flash-Lite, dann Hydrogen | nur dann | kurz |
 | Schritte zu einem eigenen Gericht | Flash-Lite, dann Hydrogen | Knopf „Schritte vorschlagen“ | kurz |
 | Nährwerttabelle einer Packung lesen | Flash-Lite, dann Hydrogen | beim Fotografieren in „Meine Lebensmittel“ | kurz |
-| Schätzungen nachprüfen | nur Helium | kurz nach dem Eintragen, sonst beim nächsten Öffnen | nein |
+| Schätzungen nachprüfen | nur Helium | sofort nach der Schätzung, sonst beim nächsten Öffnen | nein |
 | Ideen auffüllen | Helium, sonst Hydrogen | höchstens 1× am Tag | nein |
 
 - Modellnamen fest: `gemini-3.5-flash-lite`, `gemini-helium`, `gemini-4-hydrogen`. Nie bezahlte Modelle. Laut Googles Preisseite haben alle drei eine kostenlose Stufe.
@@ -343,10 +346,10 @@ So schreibt eine KI eine gültige Datei:
 | Pro Tag | normal Flash-Lite | normal Hydrogen | normal Helium | schlecht Flash-Lite | schlecht Hydrogen | schlecht Helium |
 |---|---|---|---|---|---|---|
 | Schnelle Anfragen | 4–6 | 0–2 | – | 18 | 9 | – |
-| Nachprüfen | – | – | 4 | – | – | 9 |
+| Nachprüfen | – | – | 4–10 | – | – | 9 |
 | Ideen | – | 0 | 1 | – | 3 | 3 |
 | Andere eigene Programme mit demselben Google-Projekt | – | 1 | 1 | – | 2 | 2 |
-| **Zusammen (von 20)** | **4–6** | **1–3** | **6** | **18** | **14** | **14** |
+| **Zusammen (von 20)** | **4–6** | **1–3** | **6–12** | **18** | **14** | **14** |
 
 Die App zählt nur ihre eigenen Anfragen und hört bei 18, 12 und 12 auf. Auch bei Überlastung bleibt so bei Google Luft.
 
@@ -367,7 +370,7 @@ Eine Zutat (`I`) ist überall gleich. `grams` gilt für eine Portion:
 `{"name":"Haferflocken","grams":30,"kcal100":370,"protein100":13,"carbs100":59,"fat100":7}`
 
 - **Mahlzeit:** `{"name":"Quark mit Banane","items":[I, …],"assumption":"1 mittlere Banane"}`
-- **Mahlzeit und Nachprüfen** nennen je Zutat dazu `count` und `unit` (eine Einheit der Nährwerttabelle oder `g`): `"count":2,"unit":"Scheibe"`. „Klein“ und „groß“ stecken in der Anzahl (0,75 und 1,3). Gerichte bleiben bei Gramm. Nur mit Bildern kommt `label` dazu: `true`, wenn die Werte von einer fotografierten Nährwerttabelle stammen. Ebenso `weighed`: `true`, wenn das Gewicht der Portion oder eines Stücks auf einer Packung im Bild steht.
+- **Mahlzeit und Nachprüfen** nennen je Zutat dazu `count` und `unit` (eine Einheit der Nährwerttabelle oder `g`): `"count":2,"unit":"Scheibe"`. „Klein“ und „groß“ stecken in der Anzahl (0,75 und 1,3). Gerichte bleiben bei Gramm. Nur mit Bildern kommt `label` dazu: `true`, wenn die Werte von einer fotografierten Nährwerttabelle stammen. Ebenso `weighed`: `true`, wenn das Gewicht der Portion oder eines Stücks auf einer Packung im Bild steht. Und `seen`: `true`, wenn die Menge am Bild des Essens geschätzt ist.
 - **Packung:** `{"name":"…","kcal100":380,"protein100":13,"carbs100":59,"fat100":7,"portionGrams":40,"packGrams":500}`, `null`, wo nichts zu lesen ist.
 - **Kühlschrank:** `{"found":["Eier","Paprika","Feta"]}`
 - **Schritte:** `{"steps":["…"]}`

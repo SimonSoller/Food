@@ -89,10 +89,14 @@ onBoth('a slow check is waited for, nothing else is asked, and the answer is dro
 
 onBoth('without a network nothing is sent, and a look that fails is no failure', { ai: true, clock: EVENING }, async (app) => {
   const { google, page } = app;
-  google.answers = [mealAnswer('Zauberbrei', BREI)];
+  // The estimate arrives when the network is gone already: its check would go at once.
+  const answer = google.gate();
+  google.answers = [{ value: mealAnswer('Zauberbrei', BREI), after: answer.after }];
   await app.enter('Zauberbrei');
-  await app.meal('Zauberbrei').getByText('200 kcal').waitFor();
+  await until(() => google.requests.length === 1, 'asked');
   await app.context.setOffline(true);
+  answer.open();
+  await app.meal('Zauberbrei').getByText('200 kcal').waitFor();
   await page.clock.fastForward('05:00');
   assert.equal(google.starts.length, 0);
   await app.context.setOffline(false);

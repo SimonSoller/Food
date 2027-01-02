@@ -18,6 +18,9 @@ const VAGUE = /^(klein|gross|mittel)(e|er|es|en|em)?$|^(etwas|wenig|viel|bissche
 // Words that alone name no food: a state belongs to the piece before or after it, and which one is open.
 const STATE = /^(roh|trocken|gekocht|gebraten|gebacken|gegrillt|getrocknet|geraeuchert|frisch|warm|kalt|fett)(e|er|es|en|em)?$/;
 
+// A number of grams or millilitres, as normalised words.
+const WEIGHT = /(\d|komma\d+) ?(g|gr|gramm|kg|ml|cl|l|liter)( |$)/;
+
 const isAmount = (word) => NUMBER.test(word) || UNIT.test(word) || VAGUE.test(word);
 
 // The pieces of a text, each with its words as typed. Decimal commas part nothing (no lookbehind: iOS 15.4).
@@ -67,9 +70,13 @@ function namesIn(text) {
     const name = piece.filter(({ plain }) => !isAmount(plain)).map(({ word }) => word).join(' ');
     const amount = piece.some(({ plain }) => isAmount(plain));
     const digit = piece.some(({ plain }) => /\d|[½¼¾]/.test(plain));
+    const weight = WEIGHT.test(piece.map(({ plain }) => plain).join(' '));
     // „Reis, 200 g“: an amount on its own belongs to what stands before it.
-    if (name) found.push({ name, amount, digit });
-    else if (found.length) Object.assign(found.at(-1), { amount: true, digit: found.at(-1).digit || digit });
+    if (name) found.push({ name, amount, digit, weight });
+    else if (found.length) {
+      const last = found.at(-1);
+      Object.assign(last, { amount: true, digit: last.digit || digit, weight: last.weight || weight });
+    }
   }
   return found;
 }
@@ -111,6 +118,25 @@ export function usualGrams(item, meals, sources, now = Date.now()) {
   return median < 10 ? Math.round(median * 10) / 10 : Math.round(median);
 }
 
+/**
+ * Which piece of `text` gives the grams or millilitres of an ingredient: a function from an ingredient to a number that
+ * is the same for ingredients the same piece names, or -1.
+ * @returns {(item: { name: string, kcal100?: number | null }) => number}
+ */
+export function weightNamed(text, sources) {
+  // „200 g gekochte Nudeln“ names the noodles.
+  const pieces = namesIn(text).filter((piece) => piece.weight).map(({ name }) => ({
+    name, bare: name.split(' ').filter((word) => !STATE.test(normalize(word))).join(' '),
+  }));
+  const bare = pieces.map((piece) => ({ name: piece.bare }));
+  return (item) => {
+    const found = namedBy(pieces, item, sources);
+    if (found) return pieces.indexOf(found);
+    const other = namedBy(bare, item, sources);
+    return other ? bare.indexOf(other) : -1;
+  };
+}
+
 // What the AI assumed, without what it said of the replaced foods, and then what the app took instead.
 function note(assumption, replaced) {
   const base = (name) => name.split(/,(?!\d)/)[0];
@@ -138,7 +164,7 @@ export function withUsual({ items, text, assumption = '', simple = false }, meal
     const flagged = assumed === undefined ? item : { ...item, assumed };
     const grams = assumed === true && named && !named.amount && usualGrams(item, meals, sources, now);
     if (!grams) return flagged;
-    const { count, unit, weighed, ...rest } = flagged;
+    const { count, unit, weighed, seen, ...rest } = flagged;
     replaced.push({ name: item.name, grams });
     return { ...rest, grams, assumed: true, usual: true };
   });

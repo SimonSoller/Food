@@ -482,14 +482,17 @@ function apply(sent, { value, failure }, { heard, pictured }) {
     ...(renamed && { nameOnly: true }),
     ...(retext && { input: job.input, ...(meal.source === 'voice' && { typed: true }) }),
   };
+  const writes = [];
   // From here on a spoken meal is like a typed one; the recording is not kept. Pictures stay for the check.
   if (heard) {
     Object.assign(next, { input: joinSaid(meal.input, answer.said), ...(!pictured && { photo: null }) });
-    app.write(pictured
+    writes.push(app.write(pictured
       ? updateRecord('photos', meal.photo, (record) => record && { id: record.id, at: record.at, images: record.images })
-      : deleteRecord('photos', meal.photo));
+      : deleteRecord('photos', meal.photo)));
   }
-  app.saveMeal(next);
+  writes.push(app.saveMeal(next));
+  // The check reads only what is stored.
+  Promise.all(writes).then((done) => { if (!done.includes(false)) app.checkNow(); });
   app.announce(`${name}: ${whole(sums(items, meal.portion).kcal)} kcal`);
 }
 

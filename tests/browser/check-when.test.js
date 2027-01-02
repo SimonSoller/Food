@@ -1,4 +1,4 @@
-// When the later check is asked, with the faked Google: soon after entering, on leaving, and how often.
+// When the later check is asked, with the faked Google: right after a quick estimate, on leaving, and how often.
 import assert from 'node:assert/strict';
 import {
   checkAnswer, KEY, mealAnswer, onBoth, seed, storedMeal, until, visibility,
@@ -34,15 +34,12 @@ async function reopen(app, answer) {
   await ended(app);
 }
 
-onBoth('a meal entered at noon is checked 5 s later; opened again the app shows the result', { ai: true, clock: NOON },
+onBoth('a meal entered at noon is checked at once; opened again the app shows the result', { ai: true, clock: NOON },
   async (app) => {
     const { google, page } = app;
     google.answers = [mealAnswer('Zauberbrei', BREI)];
     await app.enter('Zauberbrei');
     await estimated(app);
-    await page.clock.fastForward('00:03');
-    assert.equal(google.starts.length, 0);
-    await page.clock.fastForward('00:03');
     await started(app);
     await reopen(app, MORE);
     await review(app).getByText('200 → 300 kcal. Mehr.').waitFor();
@@ -62,13 +59,13 @@ onBoth('a meal entered at noon is checked 5 s later; opened again the app shows 
     await page.getByText('Heute verbraucht: Flash-Lite 1 von 18, Hydrogen 0 von 12, Helium 1 von 12.').waitFor();
   });
 
-onBoth('a photo meal is checked with its picture, and the picture stays', { ai: true, clock: NOON },
+onBoth('a photo meal is checked at once, with its picture, and the picture stays', { ai: true, clock: NOON },
   async (app) => {
     const { google, page } = app;
     google.answers = [mealAnswer('Zauberbrei', BREI)];
     await enterPhoto(app);
     await estimated(app);
-    await page.clock.fastForward('00:06');
+    // No clock is moved: the 5 s are for edits.
     await started(app);
     assert.deepEqual(google.starts[0].body.input.map((part) => part.type), ['text', 'image']);
     await reopen(app, MORE);
@@ -76,72 +73,90 @@ onBoth('a photo meal is checked with its picture, and the picture stays', { ai: 
     assert.equal((await app.db('getAll', 'photos')).length, 1);
   });
 
-onBoth('three meals in a row go together', { ai: true, clock: NOON }, async (app) => {
+onBoth('meals entered while a check is under way go together in the next one', { ai: true, clock: NOON }, async (app) => {
   const { google, page } = app;
   google.answers = [mealAnswer('Zauberbrei', BREI), mealAnswer('Zaubersuppe', BREI), mealAnswer('Zauberkuchen', BREI)];
+  google.background = [{}, {}];
   for (const [i, name] of ['Zauberbrei', 'Zaubersuppe', 'Zauberkuchen'].entries()) {
     await app.enter(name);
     await estimated(app, i + 1);
-    await page.clock.fastForward('00:02');
   }
-  await page.clock.fastForward('00:06');
-  await started(app);
   await numbered(app);
   assert.equal(google.starts.length, 1);
-  for (const ref of [1, 2, 3]) assert.ok(google.starts[0].body.input.includes(`ref ${ref}: `));
+  assert.doesNotMatch(google.starts[0].body.input, /ref 2: /);
+  google.starts[0].entry.value = MORE;
+  await page.clock.fastForward('00:06');
+  await page.clock.fastForward('00:06');
+  await started(app, 2);
+  await app.settle();
+  assert.equal(google.starts.length, 2);
+  assert.match(google.starts[1].body.input, /ref 2: /);
+  assert.doesNotMatch(google.starts[1].body.input, /ref 3: |ref \d: Zauberbrei\n/);
 });
 
-onBoth('a correction made at once is not checked', { ai: true, clock: NOON }, async (app) => {
+onBoth('a correction made while the check is under way wins', { ai: true, clock: NOON }, async (app) => {
   const { google, page } = app;
   google.answers = [mealAnswer('Zauberbrei', [['Zauberrübe', 200, 100, 5]])];
   await app.enter('Zauberbrei');
   await estimated(app);
+  await numbered(app);
   await app.meal('Zauberbrei').click();
   await app.settle();
   await page.getByRole('textbox', { name: 'Zauberrübe, Gramm' }).fill('250');
   await until(async () => (await meals(app))[0].byHand, 'by hand');
+  google.starts[0].entry.value = checkAnswer([1, [['Zauberrübe', 400, 100, 5]], 'mehr']);
+  await page.clock.fastForward('00:06');
+  await ended(app);
   await page.clock.fastForward('00:10');
   await app.settle();
-  assert.equal(google.starts.length, 0);
+  assert.equal((await meals(app))[0].items[0].grams, 250);
+  assert.equal(google.starts.length, 1);
 });
 
-onBoth('left at once, a text meal is sent right then, once', { ai: true, clock: NOON }, async (app) => {
-  const { google, page } = app;
-  google.answers = [mealAnswer('Zauberbrei', BREI)];
-  await page.evaluate(() => {
-    const fetch = window.fetch.bind(window);
-    window.__keepalive = [];
-    window.fetch = (url, init) => {
-      if (String(url).endsWith('/interactions')) window.__keepalive.push(!!init.keepalive);
-      return fetch(url, init);
-    };
+onBoth('an estimate that arrives after the app was left is sent right then, once', { ai: true, clock: NOON },
+  async (app) => {
+    const { google, page } = app;
+    const answer = google.gate();
+    google.answers = [{ value: mealAnswer('Zauberbrei', BREI), after: answer.after }];
+    await page.evaluate(() => {
+      const fetch = window.fetch.bind(window);
+      window.__keepalive = [];
+      window.fetch = (url, init) => {
+        if (String(url).endsWith('/interactions')) window.__keepalive.push(!!init.keepalive);
+        return fetch(url, init);
+      };
+    });
+    const late = google.gate();
+    google.background = [{ startAfter: late.after }];
+    await app.enter('Zauberbrei');
+    await until(() => google.requests.length === 1, 'asked');
+    await visibility(page, 'hidden');
+    assert.equal(google.starts.length, 0);
+    answer.open();
+    await estimated(app);
+    await started(app);
+    await visibility(page, 'visible');
+    await visibility(page, 'hidden');
+    late.open();
+    await numbered(app);
+    await visibility(page, 'visible');
+    await visibility(page, 'hidden');
+    await page.clock.fastForward('11:00');
+    assert.equal(google.starts.length, 1);
+    assert.deepEqual(await page.evaluate(() => window.__keepalive), [true]);
+    assert.equal(typeof google.starts[0].body.input, 'string');
   });
-  const late = google.gate();
-  google.background = [{ startAfter: late.after }];
-  await app.enter('Zauberbrei');
-  await estimated(app);
-  assert.equal(google.starts.length, 0);
-  await visibility(page, 'hidden');
-  await started(app);
-  await visibility(page, 'visible');
-  await visibility(page, 'hidden');
-  late.open();
-  await numbered(app);
-  await visibility(page, 'visible');
-  await visibility(page, 'hidden');
-  await page.clock.fastForward('11:00');
-  assert.equal(google.starts.length, 1);
-  assert.deepEqual(await page.evaluate(() => window.__keepalive), [true]);
-  assert.equal(typeof google.starts[0].body.input, 'string');
-});
 
 onBoth('left at once, a photo meal waits and is sent as soon as the app is back', { ai: true, clock: NOON },
   async (app) => {
     const { google, page } = app;
-    google.answers = [mealAnswer('Zauberbrei', BREI)];
+    const answer = google.gate();
+    google.answers = [{ value: mealAnswer('Zauberbrei', BREI), after: answer.after }];
     await enterPhoto(app);
-    await estimated(app);
+    await until(() => google.requests.length === 1, 'asked');
     await visibility(page, 'hidden');
+    answer.open();
+    await estimated(app);
     await app.settle();
     assert.equal(google.starts.length, 0);
     await visibility(page, 'visible');
@@ -151,11 +166,11 @@ onBoth('left at once, a photo meal waits and is sent as soon as the app is back'
     assert.deepEqual(google.starts[0].body.input.map((part) => part.type), ['text', 'image']);
   });
 
-onBoth('the seventh check of a day waits, but goes in the last 2 hours before the reset', {
+onBoth('the eleventh check of a day waits, but goes in the last 2 hours before the reset', {
   clock: '2027-01-06T06:58:00+01:00',
 }, async (app) => {
   const { google, page } = app;
-  const checks = [0, 1, 2, 3, 4, 5].map((i) => Date.parse(`2027-01-05T1${i}:00:00+01:00`));
+  const checks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => Date.parse(`2027-01-05T${10 + i}:00:00+01:00`));
   await seed(app, [storedMeal('m1', 'Brei', BREI)],
     { background: { check: null, ideas: null, checks, lastIdeas: null, lastChange: null, gone: [] } });
   await page.clock.fastForward('00:30');
@@ -165,8 +180,31 @@ onBoth('the seventh check of a day waits, but goes in the last 2 hours before th
   await page.clock.fastForward('02:00'); // the reset is at 9:00
   await visibility(page, 'visible');
   await started(app);
-  assert.equal((await background(app)).checks.length, 7);
+  assert.equal((await background(app)).checks.length, 11);
 });
+
+// 100 g of two pieces, seen in the picture: the table would say 350 g each.
+const PIZZA = (fields) => ({
+  name: 'Pizza Margherita', grams: 100, count: 2, unit: 'Stück', kcal100: 250, protein100: 10, carbs100: 30, fat100: 9,
+  ...fields,
+});
+
+onBoth('pieces seen in a photo keep their grams, also when the check counts one more', { ai: true, clock: NOON },
+  async (app) => {
+    const { google } = app;
+    google.answers = [{ name: 'Pizza', assumption: '', items: [PIZZA({ seen: true })] }];
+    await enterPhoto(app);
+    await estimated(app);
+    const [before] = (await meals(app))[0].items;
+    assert.deepEqual([before.grams, before.count, before.seen, before.assumed], [100, 2, true, false]);
+    await numbered(app);
+    google.starts[0].entry.value = { checks: [{ ref: 1, name: 'Pizza', reason: 'ein Stück mehr', items: [
+      PIZZA({ grams: 900, count: 3 })] }] };
+    await app.page.clock.fastForward('00:06');
+    await ended(app);
+    const [after] = (await meals(app))[0].items;
+    assert.deepEqual([after.grams, after.count, after.seen], [150, 3, true]);
+  });
 
 onBoth('a meal the answer leaves out is not sent again for an hour', { clock: NOON }, async (app) => {
   const { google, page } = app;
