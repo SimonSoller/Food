@@ -2,7 +2,7 @@
 // photographed table of values. The foods with units are invented and added to the table of the test server.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { checkAnswer, cutOff, EVENING, mealAnswer, onBoth, ROOT, seed, storedMeal, until } from './helpers.js';
+import { checkAnswer, checkUnderWay, cutOff, EVENING, mealAnswer, onBoth, ROOT, seed, storedMeal, until } from './helpers.js';
 
 const SHOTS = process.env.SHOTS;
 
@@ -144,6 +144,7 @@ onBoth('the grams of an AI answer come from the table and the own weights, in th
     ['Testbrot', 30, 2, 'Scheibe'], ['Zauberwurst', 90, 3, 'Scheibe'], ['Zauberbrei', 210, 210, 'g']]).items }] } }];
   await app.enter('zwei Scheiben Testbrot mit Zauberwurst und Brei, etwa');
   await until(async () => (await meals(app))[0]?.state === 'estimated', 'estimated');
+  await checkUnderWay(app);
   await app.reload();
   await until(async () => (await meals(app))[0]?.state === 'checked', 'checked');
   const [meal] = await meals(app);

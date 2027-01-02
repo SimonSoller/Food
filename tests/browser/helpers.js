@@ -308,6 +308,15 @@ export async function until(fn, what = 'something') {
   assert.fail(`timed out waiting for ${what}`);
 }
 
+/**
+ * Resolves once the check is on record at Google: sent and its number stored, or already answered. A reload
+ * before that loses it, and a lost check is not sent again for an hour.
+ */
+export const checkUnderWay = (app) => until(async () => {
+  const job = (await app.db('getValue', 'background'))?.check;
+  return app.google.starts.length > 0 && (!job || job.requests.some((request) => request.id));
+}, 'the check to be under way');
+
 /** A stored estimate, from [name, grams, kcal100]; the names must not be in the food table. */
 export const storedMeal = (id, name, parts, extra) => ({
   id, at: '2027-01-05T12:00:00+01:00', source: 'text', input: name.toLowerCase(), name, portion: 1,
