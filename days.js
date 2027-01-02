@@ -145,7 +145,8 @@ export function favorites(meals) {
  * copy, which says nothing new about what is eaten often (tablereport.js).
  */
 export function repeat(meal, now) {
-  const { review, ...rest } = meal;
+  // A copy is no longer the planned meal: it must not count as that one.
+  const { review, planned, ...rest } = meal;
   return {
     ...rest, id: newId('m'), at: isoLocal(now), items: meal.items.map((item) => ({ ...item })),
     state: meal.state === 'waiting' ? 'estimated' : meal.state, favorite: false, photo: null, again: true,

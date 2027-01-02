@@ -236,7 +236,7 @@ export const FOODS = [
   ['V466162', 'Entenbrust, gebraten', ['Entenbrust'], P, { 'Stück': 250, Scheibe: 20, Portion: 150 }],
 
   // Sausage, cold cuts, meat dishes
-  ['W424000', 'Kochschinken', ['Schinken', 'gekochter Schinken', 'Hinterschinken'], P, { Scheibe: 30, Packung: 150, Portion: 30 }],
+  ['W424000', 'Kochschinken', ['Schinken', 'gekochter Schinken', 'Hinterschinken', 'magerer Schinken', 'fettarmer Schinken', 'magerer Kochschinken'], P, { Scheibe: 30, Packung: 150, Portion: 30 }],
   ['W442000', 'Schwarzwälder Schinken', ['Schinken', 'roher Schinken', 'Rohschinken'], P, { Scheibe: 12, Packung: 100, Portion: 25 }],
   ['W441000', 'Parmaschinken', ['Serranoschinken'], P, { Scheibe: 12, Packung: 80, Portion: 25 }],
   ['W443000', 'Lachsschinken', [], P, { Scheibe: 10, Packung: 100, Portion: 25 }],
@@ -312,9 +312,9 @@ export const FOODS = [
   ['M713500', 'Speisequark 40 %', ['Quark', 'Speisequark', 'Quark 40 %', 'Sahnequark'], P, { Becher: 250, EL: 30, Portion: 200 }],
   ['Y771510', 'Kräuterquark', [], P, { Becher: 200, EL: 30, Portion: 100 }],
   ['M710100', 'Skyr', [], P, { Becher: 150, EL: 25, Portion: 150 }],
-  ['M711100', 'Hüttenkäse', ['körniger Frischkäse', 'Cottage Cheese'], P, { Becher: 200, EL: 30, Portion: 100 }],
+  ['M711100', 'Hüttenkäse', ['körniger Frischkäse', 'Cottage Cheese', 'fettarmer Hüttenkäse', 'leichter Hüttenkäse', 'Hüttenkäse light'], P, { Becher: 200, EL: 30, Portion: 100 }],
   ['M710800', 'Frischkäse Doppelrahmstufe', ['Frischkäse', 'Doppelrahmfrischkäse'], P, { EL: 25, TL: 10, Packung: 200, Portion: 30 }],
-  ['M820600', 'Frischkäse, fettreduziert', ['Frischkäse', 'leichter Frischkäse'], P, { EL: 25, TL: 10, Packung: 200, Portion: 30 }],
+  ['M820600', 'Frischkäse, fettreduziert', ['Frischkäse', 'leichter Frischkäse', 'Frischkäse light', 'fettarmer Frischkäse'], P, { EL: 25, TL: 10, Packung: 200, Portion: 30 }],
   ['M827800', 'Kräuterfrischkäse', ['Frischkäse mit Kräutern'], P, { EL: 25, TL: 10, Packung: 150, Portion: 30 }],
   ['M7A6800', 'Mascarpone', [], P, { Becher: 250, EL: 25, Portion: 50 }],
   ['M741600', 'Ricotta', [], P, { Becher: 250, EL: 30, Portion: 60 }],
@@ -373,7 +373,7 @@ export const FOODS = [
   ['H861082', 'Tofu, gebraten', [], P, { Portion: 125 }],
   ['H765000', 'Sojaschnetzel, trocken', ['Sojagranulat', 'Sojaschnetzel'], P, { EL: 8, Portion: 50 }],
   ['H910500', 'Vegetarische Würstchen', ['vegetarische Wiener', 'vegane Würstchen'], P, { 'Stück': 40, Portion: 80 }],
-  ['H910400', 'Veganes Schnitzel', ['vegetarisches Schnitzel'], P, { 'Stück': 100, Portion: 100 }],
+  ['H910400', 'Veganes Schnitzel', ['vegetarisches Schnitzel', 'Veggie-Schnitzel'], P, { 'Stück': 100, Portion: 100 }],
   ['Y9A1050', 'Falafel', [], P, { 'Stück': 20, Portion: 120 }],
 
   // Nuts and seeds
@@ -603,7 +603,7 @@ export const FOODS = [
   ['C332000', 'Hirse, roh', ['Hirse'], S, { EL: 15, Portion: 60 }],
   ['C334032', 'Hirse, gekocht', ['Hirse'], S, { EL: 20, Portion: 180 }],
   ['C311032', 'Grünkern, gekocht', ['Grünkern'], S, { EL: 20, Portion: 180 }],
-  ['X8A1100', 'Sushireis', ['Sushi-Reis'], S, { EL: 20, Portion: 150 }],
+  ['X8A1100', 'Sushireis', ['Sushi-Reis', 'Sushireis, gekocht', 'Sushi-Reis, gekocht'], S, { EL: 20, Portion: 150 }],
   ['H030432', 'Glasnudeln, gekocht', ['Glasnudeln'], S, { 'Schüssel': 250, Portion: 200 }],
   ['C559000', 'Reisnudeln, roh', [], S, { Packung: 250, Portion: 80 }],
   ['E612032', 'Nudeln glutenfrei, gekocht', ['glutenfreie Nudeln'], S, { Teller: 250, Portion: 250 }],
@@ -768,7 +768,7 @@ export const FOODS = [
   ['S694000', 'Schokofrüchte', ['Früchte in Schokolade'], S, { 'Stück': 8, Handvoll: 30, Portion: 40 }],
 
   // Added: Meat and meat dishes
-  ['U070100', 'Tatar, roh', ['Tatar', 'Beefsteakhack'], P, { EL: 25, Portion: 120 }],
+  ['U070100', 'Tatar, roh', ['Tatar', 'Beefsteakhack', 'mageres Hack', 'mageres Rinderhack', 'mageres Hackfleisch', 'mageres Rinderhackfleisch'], P, { EL: 25, Portion: 120 }],
   ['U235100', 'Hochrippe, roh', ['Entrecote', 'Ribeye', 'Ribeyesteak'], P, { 'Stück': 250, Portion: 250 }],
   ['Y162113', 'Sauerbraten', ['Rheinischer Sauerbraten'], P, { Scheibe: 50, Teller: 300, Portion: 300 }],
   ['Y180512', 'Tafelspitz', ['Rindfleisch gekocht'], P, { Scheibe: 40, Portion: 150 }],
@@ -1648,7 +1648,7 @@ export const TYPICAL = [
   // Pflanzlich
   ['Haferjoghurt', ['Hafer-Joghurtalternative'], S, { Becher: 150, Portion: 150 }, 80, 1.5, 11, 3.2],
   ['Kokosjoghurt', ['Kokos-Joghurtalternative'], S, { Becher: 150, Portion: 150 }, 110, 0.8, 6, 9],
-  ['Veganes Hack', ['veganes Hackfleisch', 'pflanzliches Hack'], P, { Portion: 125 }, 180, 17, 6, 9.5],
+  ['Veganes Hack', ['veganes Hackfleisch', 'pflanzliches Hack', 'Veggie-Hack', 'vegetarisches Hack', 'vegetarisches Hackfleisch'], P, { Portion: 125 }, 180, 17, 6, 9.5],
   ['Veganes Burgerpatty', ['Beyond Burger', 'veganer Burger Patty', 'Veganes Patty', 'Veganes Burger Patty', 'Veggie Patty'], P, { 'Stück': 113, Portion: 113 }, 220, 17, 5, 15],
   ['Vegane Hähnchenstücke', ['veganes Hähnchen', 'Veggie-Geschnetzeltes'], P, { Portion: 125 }, 160, 20, 6, 6],
   ['Vegane Nuggets', ['Veggie Nuggets'], P, { 'Stück': 20, Portion: 120 }, 220, 12, 18, 11],
@@ -1694,4 +1694,9 @@ export const TYPICAL = [
   ['Weinblätter, gefüllt', ['Dolma', 'Dolmades'], S, { 'Stück': 30, Portion: 90 }, 180, 3, 20, 9.5],
   ['Knoblauchbaguette', ['Kräuterbutterbaguette', 'Kräuterbaguette'], S, { 'Stück': 175, Scheibe: 20, Portion: 60 }, 330, 7, 40, 15.5],
   ['Nüsse, gemischt', ['Nüsse', 'Nussmix'], S, { Handvoll: 25, EL: 10, Portion: 25 }, 620, 18, 14, 54],
+
+  // Fettarm, geräuchert, roh
+  ['Räuchertofu', ['geräucherter Tofu', 'Tofu geräuchert'], P, { 'Stück': 175, Scheibe: 20, Packung: 175, Portion: 100 }, 170, 18, 1.5, 10],
+  ['Feta, fettreduziert', ['Feta light', 'Feta leicht', 'leichter Feta', 'fettarmer Feta'], P, { 'Stück': 180, EL: 15, Packung: 180, Portion: 50 }, 180, 19, 1, 11],
+  ['Sushireis, roh', ['Sushi-Reis, roh', 'roher Sushireis'], S, { Tasse: 190, EL: 15, Portion: 70 }, 350, 7, 78.5, 0.6],
 ];

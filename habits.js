@@ -88,7 +88,7 @@ function namedBy(names, item, sources) {
 export function usualGrams(item, meals, sources, now = Date.now()) {
   const wanted = identity(item.name, item.kcal100, sources);
   const amounts = [];
-  const recent = meals.filter((meal) => meal.state !== 'waiting' && !['prepared', 'shared'].includes(meal.source)
+  const recent = meals.filter((meal) => meal.state !== 'waiting' && !['prepared', 'shared', 'planned'].includes(meal.source)
     && now - Date.parse(meal.at) <= USUAL_DAYS * DAY_MS).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   for (const meal of recent) {
     if (amounts.length >= USUAL_LAST) break;

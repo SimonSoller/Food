@@ -10,7 +10,7 @@ import { plausible } from './nutrition.js';
 import { tenth, unitName, UNITS } from './units.js';
 
 // Somebody else's or something repeated was not photographed here.
-const OTHERS = ['shared', 'prepared'];
+const OTHERS = ['shared', 'prepared', 'planned'];
 const VALUES = ['kcal100', 'protein100', 'carbs100', 'fat100'];
 // Never part of a short name: amounts, and words that name nothing by themselves.
 const AMOUNTS = new Set([...UNITS.flatMap((unit) => [unit, unitName(unit, 2)]), 'Gramm', 'Liter'].map(normalize));

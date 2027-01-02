@@ -6,8 +6,8 @@ export const KEEP_COPIES = 3;
 export const MAX_COPY_CHARS = 20_000_000;
 
 /** How much there is to lose. */
-export const entries = ({ meals, dishes, prepared, profile }) => meals.length + dishes.length + prepared.length
-  + profile.weights.length + profile.foods.length;
+export const entries = ({ meals, dishes, prepared, profile, weeks = [] }) => meals.length + dishes.length + prepared.length
+  + profile.weights.length + profile.foods.length + weeks.length;
 
 // A copy of before everything was deleted or replaced on purpose.
 const current = (copies, wiped) => copies.filter((copy) => copy.at > (wiped ?? 0));

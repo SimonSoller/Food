@@ -5,6 +5,7 @@ import { usualMeals } from '../usual.js';
 import { h, toast } from './dom.js';
 import { whole } from './number.js';
 import { amounts, group } from './parts.js';
+import { plannedNames } from './planned.js';
 
 /** @typedef {import('../types.js').App} App */
 
@@ -32,7 +33,7 @@ function hide(ids) {
   }
 }
 
-const offers = (app) => usualMeals(app.state.meals, new Date(), hiddenToday());
+const offers = (app) => usualMeals(app.state.meals, new Date(), hiddenToday(), plannedNames(app));
 const idsOf = (list) => list.map(({ meal }) => meal.id).join();
 
 // What comes and goes with the time: looked at every minute, drawn again only if something changed.

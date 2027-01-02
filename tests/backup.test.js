@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_PROFILE, backupName, cleanProfile, makeBackup, readBackup } from '../backup.js';
+import { readWeek } from '../week.js';
+import { sampleWeek } from './week-sample.js';
 
 process.env.TZ = 'Europe/Berlin';
 
@@ -223,4 +225,35 @@ test('amounts in units and own foods are checked like the rest; old files have n
   ]) assert.ok(errorsOf(file(change)));
   const stored = cleanProfile({ foods: [{ id: 'f1', name: ' ! ' }, { id: 'f2', name: 'Testbrot', kcal100: null, units: { Eimer: 3, TL: 5 }, key: 'x' }] });
   assert.deepEqual(stored.foods, [{ id: 'f2', name: 'Testbrot', units: { TL: 5 } }]);
+});
+
+const plannedMealOfWeek = meal({
+  id: 'm3', source: 'planned', planned: { week: '2027-02-01', day: '2027-02-02', slot: 'lunch', n: 0 },
+});
+const storedWeek = () => ({
+  plan: readWeek(JSON.stringify(sampleWeek())).data, me: 'b', ticked: { '2027-01-30|testmilch': true },
+  own: [{ id: 'o1', name: 'Kaffee', done: false }], skipped: { '2027-02-01|lunch|1': true },
+});
+
+test('weeks and planned meals go into a backup and come back', () => {
+  const input = { ...data(), weeks: [storedWeek()] };
+  input.meals.push(plannedMealOfWeek);
+  const result = readBackup(JSON.stringify(makeBackup(input, now)));
+  assert.deepEqual(result.errors, undefined);
+  assert.deepEqual(result.data.weeks, input.weeks);
+  assert.deepEqual(result.data.meals[2].planned, plannedMealOfWeek.planned);
+});
+
+test('a backup without weeks is read as before, and none is written while there is none', () => {
+  const backup = makeBackup({ ...data(), weeks: [] }, now);
+  assert.equal('weeks' in backup, false);
+  assert.equal('weeks' in readBackup(JSON.stringify(backup)).data, false);
+});
+
+test('a wrong week refuses the file', () => {
+  const broken = makeBackup({ ...data(), weeks: [storedWeek()] }, now);
+  broken.weeks[0].me = 'z';
+  assert.ok(errorsOf(JSON.stringify(broken)).some((error) => error.startsWith('Wochenplan')));
+  broken.weeks = [storedWeek(), storedWeek()];
+  assert.deepEqual(errorsOf(JSON.stringify(broken)), ['Wochenplan: Eine Woche ist doppelt.']);
 });

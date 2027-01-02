@@ -22,7 +22,7 @@ const MEAL_DAYS = 28;
 const ORIGINS = {
   quick: 'schnell geschätzt', checked: 'nachgeprüft', adjusted: 'von mir angepasst', table: 'genaue Menge, nach Tabelle',
 };
-const SOURCES = { photo: 'Foto', text: 'Text', voice: 'Sprache', hand: 'von Hand', prepared: 'vorgekocht', shared: 'von jemandem geteilt' };
+const SOURCES = { photo: 'Foto', text: 'Text', voice: 'Sprache', hand: 'von Hand', prepared: 'vorgekocht', shared: 'von jemandem geteilt', planned: 'aus dem Wochenplan' };
 
 export const aiReportFilename = (now) => `essen-fuer-ki-${dayKey(now)}.txt`;
 

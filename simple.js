@@ -121,6 +121,12 @@ export function parseSimple(text, { foods, mine = new Map() }) {
     return null;
   }
 
+  // „Dose Thunfisch“ may also be a name of the table („Thunfisch, Dose“), but in front of the food the word is the unit.
+  function led(food, word) {
+    const unit = unitOf(word ?? '');
+    return unit && { ...food.entry?.units, ...food.own?.units }[unit] > 0 ? unit : null;
+  }
+
   // One part: [number] [klein|groß] [unit] [klein|groß] name, or name number unit. At every step the rest as a whole
   // name comes first.
   function part(source) {
@@ -128,7 +134,7 @@ export function parseSimple(text, { foods, mine = new Map() }) {
     if (!words[0]) return null;
     const known = (from) => (from < words.length ? lookup(words.slice(from).join(' ')) : null);
     const alone = known(0);
-    if (alone) return inUnits(alone, null, null, 1);
+    if (alone) return inUnits(alone, null, led(alone, words[0]), 1);
     const after = !source.includes('\n') && behind(words);
     if (after) return after;
 
@@ -161,7 +167,7 @@ export function parseSimple(text, { foods, mine = new Map() }) {
       if (unit) food = known(at);
       if (!food && size()) food = known(at);
     }
-    return food ? inUnits(food, count, unit, factor ?? 1) : null;
+    return food ? inUnits(food, count, unit ?? led(food, words[at]), factor ?? 1) : null;
   }
 
   // „Käse, Gouda“ may be one food with its kind, or two: then nothing is certain.

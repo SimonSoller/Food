@@ -23,7 +23,8 @@ Wie das technisch abgesichert wird, steht in Kapitel 11.
 - Drei Dinge greifen ineinander: **Eintragen** (Foto, Text, Sprache), **Vorschläge** (aus Kühlschrank und Geschmack), **Vorkochen** (einmal kochen, 2 bis 3 Tage essen).
 - Wichtigstes Ziel: Sie fühlt sich schnell an. Du wartest nie auf ein großes Modell.
 - Alles kostenlos: kostenloses Kontingent von Google, dein eigener Schlüssel.
-- **Nicht dabei:** eigener Server, Konto, Weitergabe an andere, Einfrieren, Apple Health, Push-Erinnerungen, Einkaufsliste.
+- **Nicht dabei:** eigener Server, Konto, Weitergabe an andere, Einfrieren, Apple Health, Push-Erinnerungen.
+- Zu zweit im Haushalt: Eine Woche wird außerhalb der App geplant und als Datei geladen (Kapitel 7a). Daraus kommen die Mahlzeiten, die Rezepte und die Einkaufsliste.
 
 ## 2. Ein Tag mit der App
 1. 7:30 Du öffnest die App. Das Ergebnis der Prüfung von gestern steht da: „Abendessen: 640 → 790 kcal, mehr Öl angenommen. Rückgängig“.
@@ -40,8 +41,8 @@ Eine Web-App arbeitet nur, solange sie offen ist. Google rechnet die Prüfung we
 ## 3. Bildschirme
 | Tab | Was dort steht |
 |---|---|
-| **Heute** | Ganz oben „Update verfügbar“, wenn eine neue Version bereitliegt, dann das Vorgekochte. Darunter gegessen / Ziel für kcal und Eiweiß und dein Gewicht, antippen zum Ändern. Die Mahlzeiten des Tages. Eingabe: Textfeld, Kamera, „Sprechen“, Favoriten, „nochmal wie …“, von Hand. |
-| **Essen** | Vorschläge: Kühlschrankfoto oder Textfeld. Zutaten als Knöpfe. Drei Gerichte. Suche „zum Vorkochen“. |
+| **Heute** | Ganz oben „Update verfügbar“, wenn eine neue Version bereitliegt, dann das Vorgekochte. Darunter gegessen / Ziel für kcal und Eiweiß und dein Gewicht, antippen zum Ändern. Dann „Geplant“ aus dem Wochenplan (Kapitel 7a). Die Mahlzeiten des Tages. Eingabe: Textfeld, Kamera, „Sprechen“, Favoriten, „nochmal wie …“, von Hand. |
+| **Essen** | Oben die Wahl „Vorschläge“, „Woche“, „Einkauf“ (wird auf dem Gerät gemerkt). Vorschläge: Kühlschrankfoto oder Textfeld. Zutaten als Knöpfe. Drei Gerichte. Suche „zum Vorkochen“. Woche und Einkauf: Kapitel 7a. |
 | **Verlauf** | Tage mit ihren Mahlzeiten, Wochendurchschnitt groß, der einzelne Tag klein. |
 | **Auswertung** | Gewicht, Kalorien, Bedarf, Nährwerte, „Wann du isst“ (unten). |
 | **Mehr** | Die Einstellungen: KI an/aus und Schlüssel (klappt zu, sobald der Schlüssel geprüft ist; dann nur noch die Anfragen von heute), Tagesziel und „Mein Ziel“, Essensprofil, Vorräte, meine Gerichte, Darstellung, Sicherung, „Für KI teilen“, heute verbrauchte Anfragen. |
@@ -110,7 +111,7 @@ Welcher Wert pro 100 g gilt:
 
 **Packung merken:** Kamen Werte von einer fotografierten Packung, fragt die App in der Mahlzeit und auf „Heute“ einmal, ob sie das Produkt unter „Meine Lebensmittel“ aufnehmen soll. Hat der Text nur einen Teil des Namens genannt („Skyr“ statt „Nordtal Skyr“), ist dieser Kurzname als „Auch genannt“ angehakt und lässt sich abwählen. „Nein“ gilt für dieses Produkt für immer (`noPack`). Kennt die Tabelle den Namen („Reis, roh“, „Skyr“), braucht die Packung einen eigenen, sonst bekäme jeder Reis die Werte dieser einen; Antworten dazu gelten nur für diese Mahlzeit. Ein Kurzname, den die Tabelle kennt, ist nicht angehakt. Die Zutat bleibt `label`, die Mahlzeit gilt nicht als angepasst. Stammt auch das Gewicht eines Stücks von der Packung, kommt es mit, außer du hast schon eines.
 
-**Wie immer?** Auf „Heute“ stehen unter dem Eingabefeld höchstens zwei Mahlzeiten, die um diese Zeit üblich sind; ein Tipp trägt sie ein, „✕“ blendet sie für heute aus (nur auf diesem Gerät). Ohne KI.
+**Wie immer?** Auf „Heute“ stehen unter dem Eingabefeld höchstens zwei Mahlzeiten, die um diese Zeit üblich sind; ein Tipp trägt sie ein, „✕“ blendet sie für heute aus (nur auf diesem Gerät). Ohne KI. Was heute ohnehin geplant ist (gleicher Name, Kapitel 7a), steht dort nicht.
 - Üblich: in den letzten 28 Tagen an mindestens 4 Tagen und an einem Drittel der Tage mit Einträgen (aller oder der gleichen Art, Werktag oder Wochenende), höchstens 2 Stunden von der jetzigen Uhrzeit entfernt.
 - Dasselbe ist, was dieselben Zutaten hat; Mengen und Name dürfen abweichen. Eingetragen wird die neueste Menge.
 - Nicht nach einem anderen Eintrag in den letzten 90 Minuten (außer er ist selbst üblich), nicht, wenn es heute schon eingetragen ist, nicht für Vorgekochtes und Geteiltes.
@@ -120,7 +121,7 @@ Welcher Wert pro 100 g gilt:
 **Nährwerttabelle:** eine Datei in der App mit rund 1.580 üblichen Lebensmitteln und Gerichten, mit Zweitnamen. Roh und gekocht sind getrennte Einträge (Reis, Nudeln, Fleisch). Je Eintrag (Datei `data/foods.json`): `name`, `aliases`, `group`, `kcal100`, `protein100`, `carbs100`, `fat100`, dazu `units`, zum Beispiel `{"Scheibe":45,"Portion":45}`.
 
 - **Die Gewichte sind eigene Richtwerte**, keine Angaben des BLS: ohne Schale und Knochen, so wie man es isst. Hier sind am ehesten Fehler. Reine Backzutaten haben keine „Portion“.
-- **`typical`:** 60 Lebensmittel fehlen im BLS (Proteinriegel, Poke Bowl …). Ihre Werte sind ebenfalls eigene Richtwerte und so gekennzeichnet. Die App sagt beides in den Einstellungen.
+- **`typical`:** 63 Lebensmittel stammen nicht aus dem BLS (Proteinriegel, Poke Bowl …). Ihre Werte sind ebenfalls eigene Richtwerte und so gekennzeichnet. Die App sagt beides in den Einstellungen.
 - Ist ein Name mehrdeutig (Milch mit 3,5 oder 1,5 %), entscheidet die KI. Unterscheiden sich die Einträge kaum (Ei roh oder gekocht: höchstens 15 % bei den kcal und 3 g Eiweiß), nimmt die App den ersten.
 - Neue Lebensmittel muss auch `diet.js` kennen: Ein Test vergleicht für die ganze Tabelle, was vegetarisch und vegan ist.
 - **Quelle:** BLS 4.0 des Max Rubner-Instituts (rund 7.140 Lebensmittel, 138 Nährstoffe, Excel-Datei), Lizenz CC BY 4.0. Der Auszug darf mitgeliefert werden, wenn die App die Quelle nennt und sagt, dass es ein Auszug ist. Am 30.12.2026 auf blsdb.de/download nachgelesen: Lizenz und Nennung stimmen so.
@@ -195,7 +196,7 @@ Die App rechnet kcal und Eiweiß aus deinen Angaben aus: Geschlecht, Geburtsjahr
 Oben 4 Wochen, 3 Monate oder 1 Jahr. Immer einzelne Werte als Punkte und der **Schnitt der letzten 30 Tage** als Linie, damit sich Schwankungen durch den Zyklus weitgehend ausgleichen. Die Linie hinkt deshalb rund zwei Wochen nach.
 - **Karten:** Gewicht (Veränderung je Woche), Kalorien mit Ziel, Bedarf zum Halten, Nährwerte (Eiweiß, Kohlenhydrate, Fett) mit Anteil an der Energie, „Wann du isst“ (Wochentage, Tageszeiten; ab 14 Tagen). Antippen zeigt den Tag, von dort geht es zu den Mahlzeiten.
 - **Regeln:** Heute zählt beim Essen nicht. Ein Tag ohne Eintrag fehlt und ist nicht 0. Ein Schnitt braucht 10 Tage mit Einträgen bzw. 4 Gewichte über 14 Tage. Kohlenhydrate und Fett zählen nur an Tagen, an denen sie für 90 % der kcal bekannt sind.
-- **Unvollständige Tage** zählen nirgends mit, bis du sagst, dass alles eingetragen ist. Unvollständig sieht ein vergangener Tag aus, wenn er unter 60 % des Bedarfs liegt (ohne Angaben: des Mittels deiner Tage), nur einen Eintrag hat oder weniger als halb so viele wie sonst (Mittel der 28 Tage davor, ab 7 Tagen). „Heute“ fragt einmal nach gestern, „Auswertung“ listet alle, im Tag lässt sich jede Antwort ändern, auch für unauffällige Tage. Kommt nach einem „Nein“ etwas dazu, wird der Tag neu beurteilt.
+- **Unvollständige Tage** zählen nirgends mit, bis du sagst, dass alles eingetragen ist. Unvollständig sieht ein vergangener Tag aus, wenn er unter 60 % des Bedarfs liegt (ohne Angaben: des Mittels deiner Tage), nur einen Eintrag hat oder weniger als halb so viele wie sonst (Mittel der 28 Tage davor, ab 7 Tagen). „Heute“ fragt einmal nach gestern, „Auswertung“ listet alle, im Tag lässt sich jede Antwort ändern, auch für unauffällige Tage. Kommt nach einem „Nein“ etwas dazu, wird der Tag neu beurteilt. Ein Tag, an dem Frühstück, Mittag und Abend aus dem Wochenplan eingetragen sind, sieht nicht unvollständig aus.
   - Betroffen: Schnitte, Linien, Bedarf, Muster, Wochenmittel, Verteilung auf die Mahlzeiten, „Für KI teilen“ (dort steht der Tag mit Vermerk). Gewichte zählen immer. In den Kurven sind solche Tage leere Ringe.
   - Bekannte Schieflage: Echte Tage mit wenig Essen fehlen, solange sie nicht bestätigt sind. Der Bedarf wirkt dann etwas zu hoch.
 - **Bedarf zum Halten:** Gegessenes im Mittel minus Gewichtsänderung je Tag × 7.700 kcal je kg, aus den letzten 3 Monaten, neben dem Wert der Formel. Ab 28 Tagen zwischen erstem und letztem Gewicht (ein ganzer Zyklus), 4 Gewichten, 10 Tagen mit Einträgen und 60 % der Tage. Immer mit Spanne: das Größte aus 150 kcal, dem doppelten Standardfehler und 12.000 / Tage.
@@ -258,6 +259,58 @@ Was vorgekocht ist, wird zuerst genannt. Für den Rest des Tages schlägt sie da
 - Eingefügtes ist fremder Text: Die App nimmt nur bekannte Felder und prüft jede Zahl, wie bei einer Sicherung. Fehlt etwas an der Nachricht, sagt sie das und trägt nichts ein. Was die andere Person nicht isst, zeigt sie als Hinweis. Auch unter „Text korrigieren“, mit einem Foto oder einer Aufnahme geht eine geteilte Nachricht nie an die KI.
 - Hat die Mahlzeit keinen eigenen Namen, heißt sie nach ihren Zutaten, damit nichts Eingetipptes mitgeht.
 - Kein Link zum Antippen: Auf dem iPhone öffnet er sich in Safari, und dort liegen andere Daten als in der App vom Startbildschirm.
+
+## 7a. Wochenplan
+Zwei Personen in einem Haushalt, jede mit eigenem Handy und eigener App, ohne Server und ohne Abgleich. Die Woche wird außerhalb der App geplant (auch von einer KI) und kommt als **JSON-Datei**, die beide laden. Die App zeigt die Woche, trägt geplante Mahlzeiten mit einem Tipp ein, zeigt jedes Rezept mit den Mengen beider und macht daraus die Einkaufsliste. Die Datei ist fremder Text: Sie geht nie an die KI und wird nur als Text gezeigt.
+
+### Bildschirme
+- **Laden:** „Woche laden“ öffnet die Dateiauswahl. Danach ein Blatt mit Name, Zeitraum, Personen und „Welche Portion ist deine?“ (vorbelegt, wenn die Woche davor denselben Namen hatte, sonst musst du wählen). Steht in deiner Portion etwas, das du nicht isst, nennt eine neutrale Zeile Gericht und Zutat. „Abbrechen“ oder „Laden“. Gibt es schon eine Woche mit demselben Beginn, fragt die App vor dem Ersetzen. Höchstens 8 Wochen bleiben, die älteste geht.
+- **„Heute“, Gruppe „Geplant“** (zwischen Ziel und Eingabe, nur wenn heute etwas ansteht): die Hinweise des Tages, „Vorkochen: …“ und je offene Mahlzeit Tageszeit, Name, kcal und Eiweiß deiner Portion mit „Gegessen“. Antippen öffnet das Rezept. Erledigtes verschwindet dort und steht in der Liste des Tages.
+- **„Woche“:** Name und Zeitraum, bei mehreren Wochen ‹ › (ohne Wahl: die von heute, sonst die nächste, sonst die letzte). **Alle Tage stehen immer da**, in ihrer Reihenfolge, je eine Gruppe mit Hinweisen, Vorkochen und Mahlzeiten (kcal, „weggelassen“, „vorgekocht am So.“), darunter die Summe. Links an jeder Mahlzeit ein Häkchen („… gegessen“), der Rest der Zeile öffnet das Rezept. Unten „Deine Portion“, „Woche laden“, „Woche weitergeben“ (dieselbe Datei über das Teilen-Menü, ohne Häkchen und ohne deine Wahl) und „Woche löschen“ mit „Rückgängig“. Beim Öffnen rückt heute einmal ins Bild, wenn es weiter unten steht; zurück vom Rezept bleibt die Stelle.
+  - **Häkchen setzen** trägt die Mahlzeit ein wie „Gegessen“: ein vergangener Tag an seinem Tag, heute jetzt, ein künftiger war früher dran und zählt heute („Für heute eingetragen“).
+  - **Häkchen wegnehmen** trägt sie wieder aus („Ausgetragen“); „Rückgängig“ bringt genau denselben Eintrag zurück, auch wenn er von Hand geändert war. Ob ein Haken sitzt, ergibt sich aus den Mahlzeiten.
+  - **Fertige Tage:** Ist jede Mahlzeit abgehakt oder weggelassen, klappt der Tag zu einer Zeile zusammen und bleibt an seinem Platz: „Montag, 1. Februar“, „✓ alles gegessen“ (oder „✓ erledigt“) und die kcal des Abgehakten. Antippen klappt auf und zu. Hinweise und Vorkochen von heute und künftigen Tagen bleiben darunter sichtbar, bei vergangenen klappen sie mit ein.
+- **Rezept:** Tabelle mit „Zusammen“ (alles, was auf einmal gekocht wird, etwa „Für 6 Portionen: Mo bis Mi“) und je einer Portion pro Person, in Einheiten, wo die Datei sie nennt („2 Stück“, „1 EL“; „Zusammen“ zählt sie nur bei gleicher Einheit, sonst Gramm); die Schritte groß, der Bildschirm bleibt an. Für heutige und vergangene offene Mahlzeiten: „Gegessen“, „Menge“, „Heute nicht“, an vergangenen Tagen „Nicht gegessen“ (mit „Rückgängig“ und „Doch anbieten“). Eine vergangene Mahlzeit wird an ihrem Tag eingetragen („Für Montag eingetragen“): Frühstück 8:00, Mittag 12:30, Snack 16:00, Abend 19:00.
+- **„Einkauf“:** bei mehreren Einkaufstagen die Wahl des Tages (vorbelegt: der nächste ab heute), Gruppen Obst und Gemüse, Kühlregal, Tiefkühl, Brot, Vorrat, Sonstiges, zuletzt „Habt ihr das noch?“. Abgehaktes bleibt durchgestrichen an seinem Platz. Eigene Sachen dazuschreiben und wieder löschen, „Als Text teilen“ (nur das Offene). Häkchen gelten nur auf diesem Handy.
+
+### Regeln
+- Eine eingetragene geplante Mahlzeit ist eine gewöhnliche Mahlzeit: Kopie deiner Zutaten, Portion 1, Zeit jetzt (vergangene Tage: siehe oben), `source` = `planned`, `state` = `checked`, **nie** KI, Nachprüfen oder Lernen daraus. Sie trägt `planned: {week, day, slot, n}` (`week` ist der Beginn der Woche, `n` die Stelle im Tag der Datei).
+- **Zwei Wochen zugleich** (die neue wird eingekauft und vorgekocht, während die alte läuft): „Geplant“ sammelt aus allen gespeicherten Wochen Hinweise, Vorkochen und Mahlzeiten von heute; planen zwei Wochen Mahlzeiten für denselben Tag, zählen die der späteren. „Einkauf“ zeigt ohne eigene Wahl die Woche mit dem nächsten Einkaufstag ab heute (gibt es keinen: wie „Woche“). Eine Wahl mit ‹ › gilt für beide. Sie, die gerade geladene Woche und ein gewählter Einkaufstag gelten nur bis Mitternacht.
+- Ob etwas erledigt ist, steht nirgends: Es ergibt sich aus diesen Mahlzeiten. Löschst du die Mahlzeit, wird sie wieder angeboten. „nochmal“ und Favoriten tragen die Marke nicht mit.
+- Dieselbe Woche noch einmal laden: Häkchen und eigene Sachen bleiben, „weggelassen“ nur, wo dort noch dasselbe Gericht steht.
+- **Einkauf:** über beide Personen und alle Mahlzeiten. Jede Zutat wird am letzten Einkaufstag an oder vor ihrem Kochtag gekauft (gibt es keinen davor, am ersten; mit `first` immer am ersten). Ohne Einkaufstage gilt der Beginn der Woche. Summen je Ware; Stück aufgerundet („14 Stück (1,1 kg)“), sonst auf 10 g aufgerundet, ab 1 kg in kg; unter 5 g „etwas“. `home` oder in deinen Vorräten: „Habt ihr das noch?“. Häkchen hängen an Einkaufstag und Name der Ware.
+- **Speicher:** bis zu 8 Wochen, je die Datei mit `me` (wer du bist), `ticked`, `own` und `skipped`. Sie sind Teil der Sicherung und der Tageskopie. Sicherungen ohne Wochen bleiben lesbar und lassen vorhandene Wochen stehen.
+
+### Die Datei
+Alle Werte erfunden:
+
+```json
+{"app":"food","kind":"week","version":1,"name":"Woche 1","start":"2027-02-01",
+ "people":[{"id":"a","name":"Anna"},{"id":"b","name":"Ben"}],
+ "dishes":[{"id":"suppe","name":"Gemüsesuppe","minutes":30,"steps":["Alles kochen."],
+   "portions":{
+     "a":{"name":"Gemüsesuppe mit Würstchen","items":[
+       {"name":"Kartoffeln","grams":200,"kcal100":75,"protein100":2,"carbs100":16,"fat100":0,"from":"ai"},
+       {"name":"Würstchen","grams":50,"kcal100":250,"protein100":13,"carbs100":1,"fat100":22,"from":"ai"}]},
+     "b":{"items":[{"name":"Kartoffeln","grams":300,"kcal100":75,"protein100":2,"carbs100":16,"fat100":0,"from":"ai"}]}}}],
+ "days":[{"day":"2027-02-01","notes":["Abends Linsen einweichen"],
+   "meals":[{"slot":"lunch","dish":"suppe","cook":"2027-01-31"}]}],
+ "shopping":["2027-01-30"],
+ "goods":[{"name":"Kartoffeln","shelf":"produce","first":true},
+   {"name":"Zwiebeln","shelf":"produce","items":["Zwiebel"],"each":90,"home":true},
+   {"name":"Milch","shelf":"chilled","unit":"ml"}],
+ "extras":[{"name":"Obst für zwischendurch","amount":"1 kg","shelf":"produce","day":"2027-01-30"}]}
+```
+
+So schreibt eine KI eine gültige Datei:
+- `name`: bis 80 Zeichen. `start`: erster Tag. `days`: 1 bis 14 Einträge, jeder Tag einmal, zwischen `start` und 13 Tagen danach. `people`: 1 oder 2, mit eigener `id`.
+- `dishes` (bis 100): `id` einmalig; `minutes` und `steps` (bis 50, je 1000 Zeichen) dürfen fehlen. `portions`: je Person **eine** Portion mit 1 bis 50 Zutaten; `name` darf fehlen. Fehlt eine Person, ist das Gericht nicht ihres.
+- Zutat: `name`, `grams`, `from` (`ai`, `table`, `label`, `shared`; `hand` wird beim Eintragen zu `shared`) und `kcal100`, `protein100`, `carbs100`, `fat100` je 100 g (`null` = unbekannt). Was niemand abwiegt (Eier, Brotscheiben, ein Löffel Öl), bekommt zusätzlich `count` mit `unit` (etwa `"count":2,"unit":"Stück"` oder `"count":1,"unit":"EL"`; Einheiten wie in Kapitel 4); `grams` bleibt dabei die Menge, mit der gerechnet wird. Dieselbe Zutat heißt überall gleich: Daran werden Rezept und Einkauf zusammengezählt.
+- `meals`: `slot` = `breakfast`, `lunch`, `dinner` oder `snack`; `dish` = eine `id`; `cook` nur, wenn an einem früheren Tag gekocht wird (höchstens 7 Tage vorher, auch vor der Woche). `notes`: bis 10 je Tag, je 300 Zeichen. Bis 12 Mahlzeiten je Tag.
+- `shopping`: Einkaufstage, von 14 Tagen vor `start` bis 13 Tage danach.
+- `goods` sagt, wie Zutaten gekauft werden: `name` und `shelf` (`produce`, `chilled`, `frozen`, `bakery`, `dry`, `other`) sind Pflicht. `items`: die Zutatennamen, die als diese Ware gekauft werden (ohne: ihr eigener Name); keine Zutat in zwei Waren. `each`: Gramm eines Stücks. `factor`: gekaufte Gramm je gegessenem Gramm (roh/gekocht), ohne 1. `unit`: `ml`, wenn in ml und l gekauft wird. `home`: ist meist da. `first`: hält sich, alles am ersten Einkaufstag. Zutaten ohne Ware stehen unter „Sonstiges“.
+- `extras`: Dinge ohne Rezept, mit `amount` (Text) und `day` (Einkaufstag), beides darf fehlen.
+- Die Datei darf höchstens 2 Millionen Zeichen haben. Bei Fehlern nennt die App die Stelle („Gericht 2: …“), nie den Inhalt, und lädt nichts.
 
 ## 8. Gemini: welche Aufgabe, welches Modell, wann
 | Aufgabe | Modell | Wann | Du wartest? |
@@ -353,9 +406,9 @@ Zähler      {"day":"2027-01-05","flashLite":4,"helium":1,"hydrogen":0}
 
 Kühlschrank (nicht in der Sicherung): `{"day":"2027-01-05","items":[{"name":"Lauch","added":"2027-01-04","mustGo":true}]}`. Ohne `added` gilt `day`.
 
-Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`, `shared` (von jemandem geteilt). `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`, `mine` („Meine Lebensmittel“), `label` (von der Packung), `shared`. Eine Zutat kann `count` und `unit` tragen; werden die Gramm hochgerechnet, fallen sie weg. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt), `again` (Kopie mit „nochmal“). Vorgekochtes kann tragen: `others` (Portionen für andere), `given` (von jemandem bekommen). „Berichtigt“ (`corrections`) ist das Protokoll für „Tabelle verbessern“, höchstens 200 Einträge; `ref` verlässt das Gerät nie. Im Profil: `days` (Tag → alles eingetragen, ja oder nein), `goalFit` (Unterschied zur Formel). Was im Eingabefeld gesammelt ist, liegt bei den Fotos unter `draft-today` oder `draft-<Tag>`, mit dem Text. Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
+Werte: `source` = `photo`, `text`, `voice`, `hand`, `prepared`, `shared` (von jemandem geteilt), `planned` (aus dem Wochenplan, mit `planned`, Kapitel 7a). `state` = `waiting`, `estimated`, `checked`. `from` = `hand`, `table`, `ai`, `mine` („Meine Lebensmittel“), `label` (von der Packung), `shared`. Eine Zutat kann `count` und `unit` tragen; werden die Gramm hochgerechnet, fallen sie weg. `origin` = `starter`, `own`, `idea` (der Ideenvorrat sind Gerichte mit `idea`). `kind` = `check`, `ideas`. Eine Mahlzeit kann dazu tragen: `named` (Name von Hand), `nameOnly` (nur der Name ist von Hand), `typed` (gesprochener Text wurde getippt berichtigt), `again` (Kopie mit „nochmal“). Vorgekochtes kann tragen: `others` (Portionen für andere), `given` (von jemandem bekommen). „Berichtigt“ (`corrections`) ist das Protokoll für „Tabelle verbessern“, höchstens 200 Einträge; `ref` verlässt das Gerät nie. Im Profil: `days` (Tag → alles eingetragen, ja oder nein), `goalFit` (Unterschied zur Formel). Was im Eingabefeld gesammelt ist, liegt bei den Fotos unter `draft-today` oder `draft-<Tag>`, mit dem Text. Eigene Korrekturen und geprüfte Werte kommen aus den gespeicherten Mahlzeiten: Bei gleicher Eingabe nimmt die App die letzte davon.
 
-**Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem und Profil. **Ohne** Schlüssel, Fotos, Aufträge, Zähler und das Protokoll der Berichtigungen. Ältere Versionen der App lesen Sicherungen mit Geteiltem nicht. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran. Die Fotos gibt es nur auf diesem Gerät: Geht es verloren, sind sie auch mit Sicherung weg. Die App sagt das bei der Sicherung.
+**Sicherung:** eine JSON-Datei über das Teilen-Menü, mit Mahlzeiten, Gerichten, Vorgekochtem, Profil und den Wochenplänen (Kapitel 7a). **Ohne** Schlüssel, Fotos, Aufträge, Zähler und das Protokoll der Berichtigungen. Ältere Versionen der App lesen Sicherungen mit Geteiltem nicht. Spätere Versionen lesen alte Sicherungen. Löschst du die App ohne Sicherung, sind die Daten weg. Die App erinnert daran. Die Fotos gibt es nur auf diesem Gerät: Geht es verloren, sind sie auch mit Sicherung weg. Die App sagt das bei der Sicherung.
 
 **Tageskopie auf dem Gerät:** Kurz nach dem ersten Öffnen eines Tages legt die App, was in einer Sicherung stünde, in einer zweiten Datenbank `food-copies` ab. Die letzten 3 Tage bleiben. Nichts wird geschrieben, wenn nichts da ist, wenn weniger als halb so viele Einträge da sind wie in einer der Kopien, oder wenn über 20 Millionen Zeichen zusammenkämen. Startet die App ganz ohne Daten (oder lassen sie sich nicht lesen) und gibt es eine Kopie, bietet sie einmal an, diesen Stand zurückzuholen, wie bei einer Sicherung. Wer ablehnt, wird nicht wieder gefragt. „Alles löschen“ und das Wiederherstellen aus einer Datei löschen die Kopien. **Die Kopien ersetzen keine Sicherung:** Wird die App gelöscht oder räumt iOS die Daten der Seite, sind auch sie weg.
 

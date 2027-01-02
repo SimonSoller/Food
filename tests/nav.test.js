@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNav, detailOf, dishPart, preparedPart, suggestionPart, makeEntry, originOf, parentView, readEntry, showsList } from '../nav.js';
+import { createNav, detailOf, dishPart, preparedPart, recipePart, suggestionPart, makeEntry, originOf, parentView, readEntry, showsList } from '../nav.js';
 
 const view = (tab, detail = null) => ({ tab, detail });
 
@@ -264,4 +264,10 @@ test('the open tab tapped again asks for the way to the top to be shown', () => 
   const { nav, app } = setup();
   nav.tab('today');
   assert.equal(app.kinds.at(-1), 'top');
+});
+
+test('a planned meal’s recipe is a detail of its own', () => {
+  const part = recipePart('2027-02-01', { day: '2027-02-02', n: 3 });
+  assert.deepEqual(detailOf(part), { recipe: { week: '2027-02-01', day: '2027-02-02', n: 3 } });
+  assert.deepEqual(parentView(view('ideas', part)), view('ideas'));
 });

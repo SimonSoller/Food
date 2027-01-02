@@ -14,8 +14,8 @@ import { shareFile } from './share.js';
 /** Call directly inside the tap: the share sheet of the phone allows nothing to be awaited first. */
 export function createBackup(app) {
   const now = new Date();
-  const { meals, dishes, prepared, profile } = app.state;
-  const content = JSON.stringify(makeBackup({ meals, dishes, prepared, profile }, now));
+  const { meals, dishes, prepared, profile, weeks } = app.state;
+  const content = JSON.stringify(makeBackup({ meals, dishes, prepared, profile, weeks }, now));
   shareFile(backupName(now), content, 'application/json').then((result) => {
     if (result === 'cancelled') return;
     app.put('lastBackup', now.getTime());
@@ -64,9 +64,9 @@ export async function keepCopy(app) {
     await app.catchUp();
     // With an error on show something may be wrong with what is here.
     if (app.behind() || !document.getElementById('error').hidden) return;
-    const { meals, dishes, prepared, profile, wiped } = app.state;
+    const { meals, dishes, prepared, profile, weeks, wiped } = app.state;
     const at = now.getTime();
-    const data = { meals, dishes, prepared, profile };
+    const data = { meals, dishes, prepared, profile, weeks };
     const count = entries(data);
     const text = count ? JSON.stringify(makeBackup(data, now)) : '';
     await changeCopies((copies) => withCopy(copies, { day, at, count, text }, wiped));
@@ -85,8 +85,8 @@ export async function offerCopy(app, { unreadable = false } = {}) {
   try {
     // Nothing stored at all, not even a profile: not what deleting by hand leaves behind.
     if (!unreadable) {
-      const { meals, dishes, prepared } = app.state;
-      if (meals.length || dishes.length || prepared.length || await getValue('profile') !== null) return false;
+      const { meals, dishes, prepared, weeks } = app.state;
+      if (meals.length || dishes.length || prepared.length || weeks.length || await getValue('profile') !== null) return false;
     }
     copy = copyToOffer(await getCopies(), app.state.wiped);
     result = copy && readBackup(copy.text);

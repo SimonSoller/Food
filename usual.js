@@ -73,9 +73,10 @@ function habitsAt(meals, now) {
  * @param {import('./types.js').Meal[]} meals
  * @param {Date} now
  * @param {string[]} [hidden] ids of meals that are not to be offered today, nor anything the same as them
+ * @param {string[]} [offered] names that are offered elsewhere today (the week plan), not offered here
  * @returns {{ meal: import('./types.js').Meal, days: number }[]}
  */
-export function usualMeals(meals, now, hidden = []) {
+export function usualMeals(meals, now, hidden = [], offered = []) {
   const quiet = QUIET_MINUTES * 60_000;
   // Coffee after the usual breakfast says nothing against it; anything else that was just entered does.
   const usual = (meal) => isLogged(meal) && habitsAt(meals, new Date(meal.at)).has(contentOf(meal));
@@ -86,8 +87,9 @@ export function usualMeals(meals, now, hidden = []) {
   const skip = new Set(meals
     .filter((meal) => hidden.includes(meal.id) || dayKey(meal.at) === today || occurrence(meal.at, nowMinute) === today)
     .map(contentOf));
+  const names = new Set(offered.map(normalize));
   return [...habitsAt(meals, now)]
-    .filter(([key]) => !skip.has(key))
+    .filter(([key, { meal }]) => !skip.has(key) && !names.has(normalize(meal.name)))
     .map(([, { meal, days }]) => ({ meal, days: days.size }))
     .sort((a, b) => b.days - a.days || Date.parse(b.meal.at) - Date.parse(a.meal.at))
     .slice(0, MAX_OFFERS);

@@ -37,9 +37,11 @@ export function judgeDays({ meals, profile }, now) {
   const today = dayKey(now);
   const found = new Map();
   const waiting = new Set();
+  const planned = new Map(); // day -> the slots that were entered from the week plan
   for (const meal of meals) {
     const day = dayKey(meal.at);
     if (day >= today) continue;
+    if (meal.planned && meal.items.length) planned.set(day, (planned.get(day) ?? new Set()).add(meal.planned.slot));
     if (meal.state === 'waiting') waiting.add(day);
     else if (meal.items.length) {
       const total = found.get(day) ?? { kcal: 0, entries: 0 };
@@ -56,7 +58,9 @@ export function judgeDays({ meals, profile }, now) {
     const usual = before.length >= USUAL_FROM ? before : null;
     const reference = need ?? (usual && median(usual.map((value) => value.kcal)));
     const few = total.entries === 1 || (!!usual && total.entries < FEW_SHARE * median(usual.map((value) => value.entries)));
-    const looks = !waiting.has(day) && (few || (reference !== null && total.kcal < LOW_SHARE * reference));
+    // Breakfast, lunch and dinner from the plan: a light day was then meant to be one.
+    const followed = ['breakfast', 'lunch', 'dinner'].every((slot) => planned.get(day)?.has(slot));
+    const looks = !waiting.has(day) && !followed && (few || (reference !== null && total.kcal < LOW_SHARE * reference));
     const answer = answers[day];
     return [day, { ...total, looks, answer, left: !(answer ?? !looks) }];
   }));

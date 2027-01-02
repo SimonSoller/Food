@@ -12,12 +12,13 @@
  */
 
 /**
- * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared' | 'shared', input: string,
+ * @typedef {{ id: string, at: string, source: 'photo' | 'text' | 'voice' | 'hand' | 'prepared' | 'shared' | 'planned', input: string,
+ *   planned?: { week: string, day: string, slot: 'breakfast' | 'lunch' | 'snack' | 'dinner', n: number },
  *   name: string, portion: number, items: Item[], assumption: string, state: 'waiting' | 'estimated' | 'checked',
  *   byHand: boolean, named?: true, nameOnly?: true, typed?: true, again?: true, favorite: boolean, photo: string | null, exact?: true,
  *   review?: { before: { name: string, items: Item[], portion: number, assumption?: string }, reason: string },
  *   noPack?: string[] }} Meal
- *   `byHand`: the AI must not overwrite it; `nameOnly`: only the name is the person's; `typed`: a spoken text that was
+ *   `planned`: which meal of which week it is (week.js); that it is done is read from this; `byHand`: the AI must not overwrite it; `nameOnly`: only the name is the person's; `typed`: a spoken text that was
  *   corrected by typing; `again`: a copy made with „nochmal“ or from the favorites; `noPack`: generic names of this meal
  *   whose pack has been answered (packs.js); not in a backup, where no meal keeps its picture
  */
@@ -65,6 +66,19 @@
  *   a changed ingredient for „Tabelle verbessern“, see tablereport.js; `ref`: the id of the meal, never exported;
  *   null: it was not there before, or is gone */
 
+/**
+ * @typedef {{ app: 'food', kind: 'week', version: 1, name: string, start: string, people: { id: string, name: string }[],
+ *   dishes: { id: string, name: string, minutes: number, steps: string[],
+ *     portions: Record<string, { name?: string, items: Item[] }> }[],
+ *   days: { day: string, notes: string[], meals: { slot: 'breakfast' | 'lunch' | 'snack' | 'dinner', dish: string, cook?: string }[] }[],
+ *   shopping: string[], goods: { name: string, shelf: string, items?: string[], each?: number, factor?: number, unit?: 'ml',
+ *     home?: true, first?: true }[],
+ *   extras: { name: string, amount?: string, shelf: string, day?: string }[] }} WeekPlan the file, see plan.md, chapter 7a
+ */
+
+/** @typedef {{ plan: WeekPlan, me: string, ticked: Record<string, true>, own: { id: string, name: string, done: boolean }[],
+ *   skipped: Record<string, true> }} Week a plan as stored: whose phone this is, and what was ticked and left out here */
+
 /** @typedef {{ id: string, name: string, aliases?: string[], kcal100?: number, protein100?: number, carbs100?: number, fat100?: number,
  *   units?: Record<string, number> }} OwnFood values per 100 g and grams per unit, see mine.js */
 
@@ -94,6 +108,7 @@
  * @property {Dish[]} dishes the stored ones: own, ideas and changed starters
  * @property {object[]} starters data/dishes.json as it is, names and grams only; never stored
  * @property {Prepared[]} prepared
+ * @property {Week[]} weeks at most 8, by start
  * @property {Profile} profile
  * @property {{ on: boolean, key: string, tested?: boolean }} ai `tested`: Google has taken this key; not in the backup
  * @property {{ day: string, flashLite: number, helium: number, hydrogen: number, empty: string[] }} counter
@@ -127,7 +142,7 @@
  * @property {(meal: Meal) => void} saveMeal new or changed
  * @property {(id: string) => void} removeMeal
  * @property {(meals: Meal[]) => void} saveChecked what the later check changed
- * @property {(id: string) => void} deleteMeal with „Rückgängig“
+ * @property {(id: string, said?: string) => void} deleteMeal with „Rückgängig“; `said` is what the toast says
  * @property {(id: string) => void} estimateAgain
  * @property {(id: string) => void} keepValues gives up a new estimate
  * @property {() => Dish[]} allDishes the stored ones and the starters nobody has changed

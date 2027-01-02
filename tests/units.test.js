@@ -345,3 +345,26 @@ test('a spray of oil: a light weight is learned', () => {
   assert.equal(learnWeight([], item, 0.08), null);
   assert.equal(learnWeight([], { ...item, unit: 'TL' }, 0.6), null);
 });
+
+test('simple entries: a leading unit is the unit, also where the table has a name like „Tomaten, Dose“', () => {
+  const tins = createFoods([
+    food('Testfrucht', { Stück: 100, Portion: 100 }),
+    food('Testfrucht, Dose', { Dose: 400, Portion: 200 }, { aliases: ['Dosentestfrucht', 'gehackte Testfrucht'] }),
+    food('Testfisch im Saft', { Dose: 150, Portion: 100 }, { aliases: ['Testfisch', 'Testfisch, Dose'] }),
+    food('Testkohl, Glas', { Portion: 150 }, { aliases: ['Testkohl'] }),
+  ]);
+  const got = (text) => parseSimple(text, { foods: tins })?.map(({ name, grams, count, unit }) => `${count} ${unit} ${name} ${grams}`);
+  const cases = {
+    '1 Dose Testfrucht': ['1 Dose Testfrucht, Dose 400'],
+    'eine Dose gehackte Testfrucht': ['1 Dose Testfrucht, Dose 400'],
+    'Dose Testfrucht': ['1 Dose Testfrucht, Dose 400'],
+    '1 große Dose Testfrucht': ['1.3 Dose Testfrucht, Dose 520'],
+    '2 Dosen Testfisch': ['2 Dose Testfisch im Saft 300'],
+    'Testfisch 1 Dose': ['1 Dose Testfisch im Saft 150'],
+    // Without a weight for the unit the name stands, as before.
+    '1 Glas Testkohl': ['1 Portion Testkohl, Glas 150'],
+    // The unit behind the name is part of the name.
+    'Testfrucht, Dose': ['1 Portion Testfrucht, Dose 200'],
+  };
+  for (const [text, parts] of Object.entries(cases)) assert.deepEqual(got(text), parts, text);
+});

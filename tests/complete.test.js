@@ -141,3 +141,14 @@ test('„Für KI teilen“ lists such a day, marked, and computes without it', (
   assert.doesNotMatch(text, /- 18\.02\.2027:.*unvollständig/);
   assert.match(text, /Im Mittel gegessen: 2\.000 kcal/);
 });
+
+test('breakfast, lunch and dinner from the week plan do not make a light day look incomplete', () => {
+  const planned = (slot, time) => meal(ago(1), 200, time, {
+    planned: { week: ago(3), day: ago(1), slot, n: 0 },
+  });
+  const all = [planned('breakfast', '08:00'), planned('lunch', '12:00'), planned('dinner', '19:00')];
+  assert.equal(yesterday(all).looks, false);
+  assert.equal(yesterday(all.slice(0, 2)).looks, true);
+  assert.equal(yesterday([...all.slice(0, 2), meal(ago(1), 200, '19:00')]).looks, true);
+  assert.equal(yesterday(all, profile({ days: { [ago(1)]: false } })).left, true);
+});

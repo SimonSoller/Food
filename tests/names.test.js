@@ -20,7 +20,10 @@ function own(name) {
 
 test('storage is used only where this test looks', () => {
   const users = (pattern) => sources.filter((file) => pattern.test(read(file)));
-  assert.deepEqual(users(/\b(localStorage|sessionStorage)\s*[.[]/), ['app.js', 'theme.js', 'ui/usual.js']);
+  assert.deepEqual(users(/\b(localStorage|sessionStorage)\s*[.[]/), ['app.js', 'theme.js', 'ui/essen.js', 'ui/usual.js']);
+  // ui/essen.js remembers which part of „Essen“ is shown, under one key.
+  assert.deepEqual([...read('ui/essen.js').matchAll(/const KEY = '([^']+)'/g)].map((m) => m[1]), ['food-essen-part']);
+  assert.doesNotMatch(read('ui/essen.js'), /sessionStorage|localStorage(\.\w+\((?!KEY)|\[)/);
   // ui/usual.js keeps what is hidden for today, under one key.
   assert.deepEqual([...read('ui/usual.js').matchAll(/const HIDDEN = '([^']+)'/g)].map((m) => m[1]), ['food-usual-hidden']);
   assert.doesNotMatch(read('ui/usual.js'), /sessionStorage|localStorage(\.\w+\((?!HIDDEN)|\[)/);
