@@ -18,7 +18,7 @@ import { dismissDialog, dropToastAction, hideError, patch, showError, toast } fr
 import { allowAsking, dropEstimates, dropJob, pump, startEstimates, stopAsking } from './ui/estimate.js';
 import { renderCook } from './ui/cook.js';
 import {
-  dropBackground, forgetGone, mealChanged, reconsider, resumeBackground, startBackground,
+  checkAtOnce, dropBackground, forgetGone, mealChanged, reconsider, resumeBackground, startBackground,
 } from './ui/jobs.js';
 import { foldCounters } from './ui/fit.js';
 import { renderDish, renderDishes } from './ui/dishes.js';
@@ -357,13 +357,16 @@ const app = {
       app.put('profile', withAnswer(state.profile, day));
     }
     state.meals = before ? state.meals.map((m) => (m.id === meal.id ? meal : m)) : [...state.meals, meal];
-    app.write(db.putRecord('meals', meal));
+    const stored = app.write(db.putRecord('meals', meal));
     const job = state.jobs[meal.id];
     // Nothing more to ask: filled in by hand, or changed by hand while waiting for a new estimate.
     if (job && (job.redo ? before && contents(before) !== contents(meal) : meal.state !== 'waiting')) setJobs(meal.id, null);
     mealChanged();
     app.render();
+    return stored;
   },
+
+  checkNow: () => checkAtOnce(),
 
   /** What the later check changed; their recordings are not needed any more. */
   saveChecked(meals) {

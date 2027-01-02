@@ -4,11 +4,12 @@
 /**
  * @typedef {{ name: string, grams: number, kcal100: number | null, protein100: number | null,
  *   carbs100: number | null, fat100: number | null, from: 'hand' | 'table' | 'ai' | 'mine' | 'label' | 'shared', unsure?: true,
- *   assumed?: boolean, usual?: true, weighed?: true, count?: number, unit?: string }} Item
+ *   assumed?: boolean, usual?: true, weighed?: true, seen?: true, count?: number, unit?: string }} Item
  *   `grams` for one portion; `count`, `unit`: the amount as it was said, see units.js; `mine`: values of an own food;
  *   `shared`: from a message of somebody else (sharing.js);
  *   `assumed`: nobody gave the amount (false: said, seen or typed; older items have none); `usual`: taken from earlier meals
- *   (habits.js); `weighed`: the weight of one unit was read from a pack.
+ *   (habits.js); `weighed`: the weight of one unit was read from a pack;
+ *   `seen`: it was estimated from the picture of the food.
  */
 
 /**
@@ -124,7 +125,8 @@
  * @property {() => Promise<void>} catchUp takes that over
  * @property {(promise: Promise<unknown>) => Promise<boolean>} write shows a failure; false if it failed
  * @property {(name: string, value: unknown) => Promise<boolean>} put replaces and stores a value of the state
- * @property {(meal: Meal) => void} saveMeal new or changed
+ * @property {(meal: Meal) => Promise<boolean>} saveMeal new or changed; resolves once it is stored
+ * @property {() => void} checkNow starts the later check without waiting, after a quick estimate
  * @property {(id: string) => void} removeMeal
  * @property {(meals: Meal[]) => void} saveChecked what the later check changed
  * @property {(id: string) => void} deleteMeal with „Rückgängig“

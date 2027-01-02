@@ -53,21 +53,21 @@ test('leaving: only meals without picture', () => {
 
 // The reset is at 9:00 in Germany, at 8:00 in the weeks in which only America has changed its clocks.
 const started = (times) => times.map((text) => Date.parse(text));
-const six = (day) => started(Array.from({ length: 6 }, (_, i) => `${day}T1${i}:00:00+01:00`));
+const ten = (day) => started(Array.from({ length: 10 }, (_, i) => `${day}T${10 + i}:00:00+01:00`));
 
-test('at most six checks per quota day', () => {
-  const checks = six('2027-01-05');
+test('at most ten checks per quota day', () => {
+  const checks = ten('2027-01-05');
   assert.deepEqual(due({ checks: checks.slice(1) }), ['a']);
   assert.equal(due({ checks }), null);
   assert.equal(due({ checks, leaving: true }), null);
   // Those of the day before do not count: it ended at 9:00.
-  assert.deepEqual(due({ checks: started(Array(6).fill('2027-01-05T08:59:00+01:00')) }), ['a']);
+  assert.deepEqual(due({ checks: started(Array(10).fill('2027-01-05T08:59:00+01:00')) }), ['a']);
   assert.equal(due({ checks, now: at('2027-01-06T06:59:00') }), null);
 });
 
-test('in the last 2 hours before the reset the six do not matter; after it they start again', () => {
+test('in the last 2 hours before the reset the ten do not matter; after it they start again', () => {
   const meals = [meal('a', { at: '2027-01-05T23:00:00+01:00' })];
-  const checks = six('2027-01-05');
+  const checks = ten('2027-01-05');
   assert.equal(due({ meals, checks, now: at('2027-01-06T06:59:59') }), null);
   assert.deepEqual(due({ meals, checks, now: at('2027-01-06T07:00:00') }), ['a']);
   assert.deepEqual(due({ meals, checks, now: at('2027-01-06T09:00:00') }), ['a']);
@@ -77,7 +77,7 @@ test('the reset follows summer and winter time', () => {
   for (const [day, offset, first] of [['2027-07-05', '+02:00', '07'], ['2027-03-20', '+01:00', '06'],
     ['2027-11-03', '+01:00', '06']]) {
     const reset = Number(first) + 2;
-    const checks = started(Array(6).fill(`${day}T${first}:00:00${offset}`)).map((ms) => ms + 12 * 3_600_000);
+    const checks = started(Array(10).fill(`${day}T${first}:00:00${offset}`)).map((ms) => ms + 12 * 3_600_000);
     const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     const meals = [meal('a', { at: `${day}T12:00:00${offset}` })];
     const when = (clock) => due({ meals, checks, now: Date.parse(`${next}T${clock}${offset}`) });
@@ -248,7 +248,7 @@ test('what is said about the check of a meal never promises what will not happen
   assert.equal(say({ portion: 2 }, { background: { ...idle, check } }), 'due');
   assert.equal(say({}, { background: { ...idle, check: { snapshot: [was], requests: [] } } }), 'due');
   // Today's checks are used up.
-  const used = { ...idle, checks: [1, 2, 3, 4, 5, 6].map((i) => NOW - i * 60_000) };
+  const used = { ...idle, checks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => NOW - i * 60_000) };
   assert.equal(say({}, { background: used }), 'later');
   assert.equal(say({ at: '2026-12-29T20:00:00+01:00' }, { background: used }), 'quick');
 });

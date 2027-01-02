@@ -1,13 +1,16 @@
 // The later check of quick estimates by a large model (plan.md, chapter 4, "Nachprüfen"): which meals, when, and how
 // the answer is taken over. `now` is in ms. The job itself is in jobs.js.
 import { normalize } from './foods.js';
+import { weightNamed } from './habits.js';
 import { sums } from './nutrition.js';
 import { allowed, MODELS, nextReset, pacificDay } from './quota.js';
 import { printable, tenth } from './units.js';
 
-export const QUIET_MS = 5000; // nothing changed this long: quick corrections and entries in a row go together
+// Nothing changed this long: quick corrections and entries in a row go together. A quick estimate that has just
+// arrived does not wait for it.
+export const QUIET_MS = 5000;
 export const RETRY_MS = 3_600_000; // a meal sent without a result is not sent again as it was for this long
-const CHECKS_PER_DAY = 6; // of the quota day, so that single entries do not use everything up
+const CHECKS_PER_DAY = 10; // of the quota day, so that single entries do not use everything up
 export const OVERLOAD_PAUSE_MS = 2 * 3_600_000; // after a check that found Google overloaded
 const WAITED_MS = 86_400_000; // a meal this old goes before all newer ones, so that none is left out for ever
 const BIG_KCAL = 600; // from here on a meal is worth more to check
@@ -114,7 +117,8 @@ export function checkOrder(meals, now) {
  * @param {object | null} [state.counter] of quota.js
  * @param {number | null} state.lastChange when a meal was last added or changed
  * @param {number | null} [state.overload] when a check last brought nothing as Google was overloaded
- * @param {boolean} [state.opened] the app was just opened or is back online: what is there does not wait
+ * @param {boolean} [state.opened] the app was just opened or is back online, or a quick estimate has just arrived: what
+ *   is there does not wait
  * @param {boolean} [state.leaving] the app is being left: at once, and only meals without picture, which fit into a
  *   keepalive request
  */
@@ -189,31 +193,43 @@ const names = (items) => JSON.stringify(items.map((item) => item.name.toLowerCas
  * @param {{ ref: number, name?: string, items: object[], reason: string }[]} checks from readChecks(); the name is taken
  *   over where ingredients were added or removed and nobody has named the meal
  * @param {(raw: object) => object} resolve a raw ingredient to an Item (resolveItem)
+ * @param {object} [sources] of resolveItem(), to tell which ingredient a text means
  * @returns {{ updates: object[], silent: number, visible: number }}
  */
-export function applyChecks(meals, sent, checks, resolve) {
+export function applyChecks(meals, sent, checks, resolve, sources = {}) {
   const result = { updates: [], silent: 0, visible: 0 };
   for (const { ref, name, items: raw, reason } of checks) {
     const was = sent[ref - 1];
     const meal = was && meals.find((m) => m.id === was.id);
     if (!meal || meal.byHand || meal.state !== 'estimated' || print(meal) !== was.print) continue;
-    // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction. A
-    // weight read from a pack is none: the one read now counts, else the one read before.
-    const items = packNames(meal.items, raw).map(({ label, weighed, ...entry }) => {
+    // The same amount of the same thing keeps its grams where no weight is known: another guess is no correction. Grams
+    // estimated from the picture count, by this check or before it; so does a weight read from a pack, the one read now
+    // or else the one read before. Grams or millilitres the person named stay.
+    const said = weightNamed(meal.input, sources);
+    const items = packNames(meal.items, raw).map(({ label, weighed, seen, ...entry }) => {
       const alike = (item) => normalize(item.name) === normalize(entry.name);
       // „Wie sonst“ is what this person has: the check does not guess over it.
       const usual = meal.items.find((item) => item.usual && alike(item));
       if (usual) entry = { ...entry, count: undefined, unit: undefined };
+      const piece = usual ? -1 : said(entry);
+      const named = piece < 0 ? undefined : meal.items.find((item) => said(item) === piece);
+      if (named) entry = { ...entry, grams: named.grams, count: undefined, unit: undefined };
       const same = entry.unit && meal.items.find((item) => item.unit === entry.unit && item.count === entry.count
         && alike(item));
-      // Only where pictures went along can anything have been read from a pack.
+      // Only where pictures went along can anything have been seen or read from a pack.
       const read = !!(label && was.seen);
-      const printed = !usual && !!(weighed && was.seen) && printable(entry);
-      const before = !usual && !printed && entry.unit
-        && meal.items.find((item) => item.weighed && item.unit === entry.unit && alike(item));
+      const printed = !usual && !named && !!(weighed && was.seen) && printable(entry);
+      const looked = !usual && !named && !!(seen && was.seen);
+      const perUnit = (mark) => !usual && !printed && entry.unit
+        && meal.items.find((item) => item[mark] && item.unit === entry.unit && alike(item));
+      const packWeight = perUnit('weighed');
+      const seenBefore = !looked && perUnit('seen');
+      const scaled = (old) => tenth(old.grams / old.count * entry.count);
       let weight = (usual ?? same) && { grams: (usual ?? same).grams };
       if (printed) weight = { weighed: true };
-      if (before) weight = { grams: tenth(before.grams / before.count * entry.count), weighed: true };
+      else if (packWeight) weight = { grams: scaled(packWeight), weighed: true };
+      else if (looked) weight = { seen: true };
+      else if (seenBefore) weight = { grams: scaled(seenBefore), seen: true };
       const resolved = resolve({ ...entry, ...weight, ...(read && { label }) });
       const item = usual ? { ...resolved, assumed: true, usual: true } : resolved;
       // What was read from a pack before stays, unless the check read it again.
