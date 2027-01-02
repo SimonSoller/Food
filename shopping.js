@@ -33,8 +33,13 @@ export const shoppingDays = (plan) => (plan.shopping.length ? plan.shopping : [p
 /** The next shopping day from `today` on, else the last one. */
 export const nextShopping = (plan, today) => shoppingDays(plan).find((day) => day >= today) ?? shoppingDays(plan).at(-1);
 
-// The latest shopping day on or before `day`; before the first, and for things that keep, the first.
-const dayFor = (days, day, first) => (first ? days[0] : days.findLast((one) => one <= day) ?? days[0]);
+// The latest shopping day on or before `day`, or strictly before it; where there is none, and for things that keep,
+// the first.
+const dayFor = (days, day, first, before = false) => (first ? days[0]
+  : days.findLast((one) => (before ? one < day : one <= day)) ?? days[0]);
+
+// Breakfast and lunch made on their own day are there before that day's shopping is done.
+const early = ({ slot, cook, day }) => (slot === 'breakfast' || slot === 'lunch') && cook === day;
 
 function goodsByItem(plan) {
   const found = new Map();
@@ -56,7 +61,7 @@ function bought(plan) {
       for (const item of entry.dish.portions[id]?.items ?? []) {
         const good = goods.get(normalize(item.name));
         const name = good?.name ?? item.name;
-        const list = lists.get(dayFor(days, entry.cook, good?.first));
+        const list = lists.get(dayFor(days, entry.cook, good?.first, early(entry)));
         const key = normalize(name);
         const line = list.get(key) ?? { good, name, grams: 0 };
         line.grams += item.grams * (good?.factor ?? 1);

@@ -46,6 +46,28 @@ test('each ingredient is bought on the last shopping day on or before its cookin
   assert.deepEqual(second, { Testflocken: '130 g', Testmilch: '500 ml' });
 });
 
+test('breakfast and lunch of a shopping day are bought before it, dinner and cooking ahead that day', () => {
+  const on = (meals) => week((x) => {
+    x.days = meals.map(([day, slot, cook]) => ({ day, meals: [{ slot, dish: 'brei', ...(cook && { cook }) }] }));
+    x.extras = [];
+  });
+  const where = (...meal) => [FIRST, SECOND].filter((day) => line(shoppingRows(on([meal]), day), 'Testflocken'));
+  assert.deepEqual(where(SECOND, 'breakfast'), [FIRST]);
+  assert.deepEqual(where(SECOND, 'lunch'), [FIRST]);
+  assert.deepEqual(where(SECOND, 'dinner'), [SECOND]);
+  assert.deepEqual(where(SECOND, 'snack'), [SECOND]);
+  // Cooked ahead on the shopping day, for a day after.
+  assert.deepEqual(where('2027-02-04', 'lunch', SECOND), [SECOND]);
+  // Nothing before the first shopping day: the first.
+  const early = week((x) => {
+    x.days = [{ day: '2027-02-01', meals: [{ slot: 'breakfast', dish: 'brei' }] }];
+    x.shopping = ['2027-02-01', SECOND];
+    x.extras = [];
+  });
+  assert.ok(line(shoppingRows(early, '2027-02-01'), 'Testflocken'));
+  assert.equal(line(shoppingRows(early, SECOND), 'Testflocken'), undefined);
+});
+
 test('what keeps is bought all at the first day; without shopping days on the first day of the week', () => {
   const keeps = week((x) => { x.goods[2].first = true; });
   assert.equal(line(shoppingRows(keeps, FIRST), 'Testflocken').amount, '390 g');
