@@ -7,6 +7,7 @@ import { setUse, staleIdeas, starterDishes, withStarters } from './dishes.js';
 import { lacksSteps, stepsKey } from './estimate.js';
 import { createFoods } from './foods.js';
 import { createNav, detailOf, parentView } from './nav.js';
+import { cleanWeeks, entryAt } from './week.js';
 import { sourcesOf } from './nutrition.js';
 import { current } from './quota.js';
 import { excluded, notEaten } from './diet.js';
@@ -29,6 +30,11 @@ import { arrive, enterScreen, follow, reducedMotion } from './ui/motion.js';
 import { showBarTitle } from './ui/parts.js';
 import { keepCopy, offerCopy } from './ui/backup.js';
 import { renderToday } from './ui/today.js';
+import { essenBar, essenPart } from './ui/essen.js';
+import { showToday } from './ui/planned.js';
+import { renderRecipe } from './ui/recipe.js';
+import { renderShopping } from './ui/shopping.js';
+import { renderWeek } from './ui/week.js';
 import { keptDraft, leaveIdeas, renderIdeas, restoreDraft, shownIds } from './ui/ideas.js';
 import { enteringDone } from './ui/add.js';
 import { forgetDrafts, interruptDrafts, keepTexts, keptDrafts, loadDrafts, restoreDrafts } from './ui/draft.js';
@@ -48,7 +54,13 @@ import { keepAwake } from './ui/wake.js';
 /** @typedef {import('./types.js').View} View */
 
 // The first visit of „Essen“ starts the food profile.
-const ideas = (app) => (app.state.intro === 'done' ? renderIdeas(app) : renderIntro(app));
+const suggestions = (app) => (app.state.intro === 'done' ? renderIdeas(app) : renderIntro(app));
+// „Essen“: the control for its three parts stands below the heading of whichever is shown.
+function ideas(app) {
+  const part = essenPart();
+  const screen = { suggest: suggestions, week: renderWeek, shopping: renderShopping }[part](app);
+  return [screen[0], essenBar(app, part), ...screen.slice(1)];
+}
 const VIEWS = { today: renderToday, ideas, history: renderHistory, stats: renderStats, settings: renderSettings };
 const TAB_NAMES = { today: 'Heute', ideas: 'Essen', history: 'Verlauf', stats: 'Auswertung', settings: 'Mehr' };
 const main = document.getElementById('main');
@@ -57,14 +69,14 @@ const main = document.getElementById('main');
 const VALUES = {
   profile: 'profile', ai: 'ai', counter: 'counter', jobs: 'estimates', aiError: 'aiError',
   lastBackup: 'lastBackup', snoozed: 'backupSnoozed', hinted: 'aiHinted', fridge: 'fridge', intro: 'intro',
-  background: 'background', corrections: 'corrections', wiped: 'wiped',
+  background: 'background', corrections: 'corrections', wiped: 'wiped', weeks: 'weeks',
 };
 // No job, and nothing asked in the background yet.
 const idle = () => ({ check: null, ideas: null, checks: [], tried: [], lastIdeas: null, lastChange: null, gone: [] });
 const fresh = () => ({
   profile: cleanProfile(null), ai: { on: false, key: '' }, counter: current(null, Date.now()), jobs: {},
   aiError: null, lastBackup: null, snoozed: null, hinted: false, fridge: null, intro: null, background: idle(),
-  corrections: [], wiped: null,
+  corrections: [], wiped: null, weeks: [],
 });
 
 /** @type {State} */
@@ -88,7 +100,7 @@ async function read() {
   const lists = await Promise.all(LISTS.map(async (name) => [name, await db.getAll(name)]));
   const stored = await Promise.all(Object.entries(VALUES).map(async ([name, key]) => [name, await db.getValue(key)]));
   const data = { ...fresh(), ...Object.fromEntries([...lists, ...stored.filter(([, value]) => value !== null)]) };
-  return { ...data, profile: cleanProfile(data.profile) };
+  return { ...data, profile: cleanProfile(data.profile), weeks: cleanWeeks(data.weeks) };
 }
 
 const load = async () => Object.assign(state, await read());
@@ -176,14 +188,20 @@ const mealOf = (id) => state.meals.find((meal) => meal.id === id);
 const dishOf = (id) => app.allDishes().find((dish) => dish.id === id);
 const preparedOf = (id) => state.prepared.find((entry) => entry.id === id);
 
+const plannedOf = ({ week, day, n }) => {
+  const plan = state.weeks.find((one) => one.plan.start === week)?.plan;
+  return !!plan && !!entryAt(plan, day, n);
+};
+
 // A suggestion is gone at once when something in it may not be eaten any more.
 const mayEat = (dish) => !!dish && !excluded(dish, notEaten(state.profile));
 
 // Only what is still there can be shown.
 function known(view) {
   if (view.detail === null) return view;
-  const { day, meal, dishes, foods, dish, cook, prepared, suggestion, mode, page } = detailOf(view.detail);
+  const { day, meal, dishes, foods, dish, cook, prepared, suggestion, mode, page, recipe } = detailOf(view.detail);
   const there = (day && view.tab === 'history') || dishes || foods || page || (meal && mealOf(meal))
+    || (recipe && plannedOf(recipe))
     || (suggestion && mayEat(dishOf(suggestion))) || (cook && (mode ? mayEat(dishOf(cook)) : dishOf(cook)))
     || (dish && dishOf(dish)) || (prepared && preparedOf(prepared));
   return there ? view : { tab: view.tab, detail: null };
@@ -207,6 +225,8 @@ const nav = createNav({
     // The title of a screen that was entered is there at once; it only fades while scrolling.
     if (kind !== 'top') arrive(document.getElementById('top-bar'), main.querySelector('.back-title'));
     enterScreen(main, kind);
+    // „Woche“ opened from the tab bar; coming back keeps the place.
+    if (kind === 'tab') showToday();
   },
 });
 
@@ -228,6 +248,7 @@ function screenOf(view) {
   if (!what) return VIEWS[view.tab](app);
   if (what.day) return renderDay(app, what.day);
   const up = upName(view);
+  if (what.recipe) return renderRecipe(app, what.recipe, up);
   const id = what.dish ?? what.cook ?? what.suggestion;
   if (id) opened.add(id);
   if (what.meal) return renderMeal(app, mealOf(what.meal), up);
@@ -318,7 +339,7 @@ const app = {
     // The same screen as drawn before: what moves or comes is seen to.
     if (main.firstElementChild?.dataset.key.startsWith(`${scope}:`)) follow(main);
     patch(main, screen);
-    keepAwake(!!shown(state)?.cook || listening());
+    keepAwake(!!shown(state)?.cook || !!shown(state)?.recipe || listening());
     document.getElementById('tabs').dataset.tab = state.tab; // where style.css puts the marker
     for (const tab of document.querySelectorAll('#tabs button')) {
       if (tab.dataset.tab === state.tab) tab.setAttribute('aria-current', 'page');
@@ -391,13 +412,13 @@ const app = {
   },
 
   /** With „Rückgängig“; the picture goes and comes back with it. */
-  deleteMeal(id) {
+  deleteMeal(id, said = 'Mahlzeit gelöscht') {
     const meal = mealOf(id);
     const job = state.jobs[id];
     const picture = meal.photo ? db.getRecord('photos', meal.photo).catch(() => null) : null;
     if (meal.photo) app.write(db.deleteRecord('photos', meal.photo));
     app.removeMeal(id);
-    toast('Mahlzeit gelöscht', {
+    toast(said, {
       label: 'Rückgängig',
       run: async () => {
         app.saveMeal(meal, { restored: true });
@@ -520,11 +541,13 @@ const app = {
   },
 
   // Replacing by a file is on purpose: copies of before are not wanted any more. `fromCopy`: they stay.
-  async replaceAll({ meals, dishes, prepared, profile }, { fromCopy = false } = {}) {
+  async replaceAll({ meals, dishes, prepared, profile, weeks }, { fromCopy = false } = {}) {
     const wiped = fromCopy ? state.wiped : Date.now();
+    // A file from before there were weeks says nothing about them: they stay.
     const done = await replace({ meals, dishes, prepared, photos: [] },
-      { [VALUES.profile]: profile, [VALUES.jobs]: {}, [VALUES.snoozed]: null, [VALUES.corrections]: null, [VALUES.wiped]: wiped },
-      { meals, dishes, prepared, profile, jobs: {}, snoozed: null, corrections: [], wiped });
+      { [VALUES.profile]: profile, [VALUES.jobs]: {}, [VALUES.snoozed]: null, [VALUES.corrections]: null, [VALUES.wiped]: wiped,
+        ...(weeks && { [VALUES.weeks]: weeks }) },
+      { meals, dishes, prepared, profile, jobs: {}, snoozed: null, corrections: [], wiped, ...(weeks && { weeks }) });
     if (done && !fromCopy) await db.dropCopies().catch(() => {});
     return done;
   },
@@ -688,6 +711,7 @@ async function start() {
   followGoal();
   app.render();
   await tidyPictures(app);
+  showToday();
   startEstimates(app);
   startBackground(app);
   followTheDay();

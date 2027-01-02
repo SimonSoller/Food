@@ -6,20 +6,20 @@ import { dayKey, isoLocal } from './days.js';
 import { normalize } from './foods.js';
 import { BODY_LIMITS, FIT_MOST, GOALS_KEPT, isWeight, SEX, SPORT, tidyGoalLog, tidyWeights, WEIGHTS_KEPT, WORK } from './goal.js';
 import { MAX_ALIASES } from './mine.js';
-import { MAX_COUNT as MAX_UNITS, MAX_GRAMS as MAX_EACH, UNITS } from './units.js';
+import {
+  above, bad, boolean, day, id, ignore, isDay, isRecord, items, list, map, mark, MAX_GRAMS, MAX_ID, MAX_LIST,
+  MAX_NAME, MAX_PARTS, MAX_TEXT, maybe, nullable, number, oneOf, optional, readItem, record, text,
+} from './checks.js';
+import { MAX_GRAMS as MAX_EACH, UNITS } from './units.js';
+import { MAX_WEEKS, storedWeek } from './week.js';
+
+export { readItem };
 
 const APP = 'food';
 const VERSION = 1;
 const MAX_ERRORS = 5;
 const MAX_FILE_CHARS = 50_000_000;
 const MAX_MEALS = 100_000;
-const MAX_LIST = 5_000;
-const MAX_PARTS = 200;
-const MAX_ID = 100;
-const MAX_NAME = 300;
-const MAX_TEXT = 5_000;
-const MAX_GRAMS = 100_000;
-const MAX_PER_100G = 10_000;
 const MAX_PORTIONS = 1_000;
 const MAX_MINUTES = 10_000;
 const MAX_GOAL = 100_000;
@@ -35,40 +35,7 @@ export const DEFAULT_PROFILE = {
   shares: { breakfast: 25, lunch: 35, dinner: 40 },
 };
 
-// A check is (value, path, fail) → clean value. On a wrong value it calls fail(path) and still returns something usable:
-// reading a backup refuses the file then, while writing one and loading the profile carry on with it.
-
-const ignore = () => {};
-const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
-// Keys like __proto__ or constructor would reach into the object itself.
-const isSafeKey = (key) => key !== '' && key.length <= MAX_NAME && !(key in Object.prototype) && key !== 'prototype';
-
-const bad = (fail, path, fallback) => {
-  fail(path);
-  return fallback;
-};
-
-const text = (max) => (value, path, fail) => {
-  if (typeof value !== 'string') return bad(fail, path, '');
-  return value.length > max ? bad(fail, path, value.slice(0, max)) : value;
-};
-
-const number = (min, max, fallback = min) => (value, path, fail) => {
-  if (!Number.isFinite(value)) return bad(fail, path, fallback);
-  return value < min || value > max ? bad(fail, path, Math.min(Math.max(value, min), max)) : value;
-};
-
-// null and missing both mean unknown.
-const nullable = (min, max) => (value, path, fail) => {
-  if (value === null || value === undefined) return null;
-  return Number.isFinite(value) && value >= min && value <= max ? value : bad(fail, path, null);
-};
-
-const boolean = (value, path, fail) => (typeof value === 'boolean' ? value : bad(fail, path, false));
-
-const oneOf = (values, fallback = values[0]) => (value, path, fail) => (values.includes(value) ? value : bad(fail, path, fallback));
-
-// One of these, or null for not said.
+// May be left out or null: a choice, or null for not said.
 const choice = (values) => (value, path, fail) => {
   if (value === null || value === undefined) return null;
   return values.includes(value) ? value : bad(fail, path, null);
@@ -79,90 +46,20 @@ const SPORT_BEFORE = { some: 'two', much: 'more' };
 const sportChoice = (value, path, fail) => choice(Object.keys(SPORT))(
   Object.hasOwn(SPORT_BEFORE, value) ? SPORT_BEFORE[value] : value, path, fail);
 
-const isDay = (value) => /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value))
-  && new Date(value).toISOString().startsWith(value);
-
-const day = (value, path, fail) => (typeof value === 'string' && isDay(value) ? value : bad(fail, path, '1970-01-01'));
-
 const moment = (value, path, fail) => {
   const match = typeof value === 'string' && value.length <= 40 && ISO.exec(value);
   return match && isDay(match[1]) && !Number.isNaN(Date.parse(value)) ? value : bad(fail, path, '1970-01-01T00:00:00Z');
 };
 
-const id = (value, path, fail) => (typeof value === 'string' && value.length <= MAX_ID && isSafeKey(value) ? value : bad(fail, path, ''));
-
-const list = (check, max) => (value, path, fail) => {
-  if (!Array.isArray(value)) return bad(fail, path, []);
-  if (value.length > max) fail(path);
-  return value.slice(0, max).map((entry, i) => check(entry, `${path}[${i + 1}]`, fail));
-};
-
-// May be left out, then `fallback()` stands in; undefined leaves the field out.
-const optional = (check, fallback = () => undefined) => (value, path, fail) => (value === undefined ? fallback() : check(value, path, fail));
-
-const record = (fields) => (value, path, fail) => {
-  // One report for something that is no object at all, not one more for each of its fields.
-  const report = isRecord(value) ? fail : ignore;
-  if (!isRecord(value)) fail(path);
-  const source = isRecord(value) ? value : {};
-  const clean = {};
-  for (const [key, check] of Object.entries(fields)) {
-    const result = check(Object.hasOwn(source, key) ? source[key] : undefined, path ? `${path}.${key}` : key, report);
-    if (result !== undefined) clean[key] = result;
-  }
-  return clean;
-};
-
-// An object used as a map; entries that do not pass `keep` are left out.
-const map = (check, keep = () => true) => (value, path, fail) => {
-  if (!isRecord(value)) return bad(fail, path, {});
-  const entries = Object.entries(value);
-  if (entries.length > MAX_LIST) fail(path);
-  return Object.fromEntries(entries.slice(0, MAX_LIST)
-    .filter(([key]) => isSafeKey(key))
-    .map(([key, entry]) => [key, check(entry, `${path}.${key.slice(0, 40)}`, fail)])
-    .filter(([, entry]) => keep(entry)));
-};
-
-// Only `true` is stored for these marks.
-const mark = (value, path, fail) => (boolean(value ?? false, path, fail) || undefined);
-
-// May be left out or null, and then is not there.
-const maybe = (check) => (value, path, fail) => (value === null || value === undefined ? undefined : check(value, path, fail));
-// Above nothing and at most `max`.
-const above = (max) => (value, path, fail) => (Number.isFinite(value) && value > 0 && value <= max
-  ? value : bad(fail, path, undefined));
-
-const item = record({
-  name: text(MAX_NAME),
-  grams: number(0, MAX_GRAMS),
-  kcal100: nullable(0, MAX_PER_100G),
-  protein100: nullable(0, MAX_PER_100G),
-  carbs100: nullable(0, MAX_PER_100G),
-  fat100: nullable(0, MAX_PER_100G),
-  from: oneOf(['hand', 'table', 'ai', 'mine', 'label', 'shared']),
-  unsure: mark,
-  assumed: maybe((value, path, fail) => (typeof value === 'boolean' ? value : bad(fail, path, undefined))),
-  usual: mark,
-  weighed: mark,
-  seen: mark,
-  count: maybe(above(MAX_UNITS)),
-  unit: maybe((value, path, fail) => (UNITS.includes(value) ? value : bad(fail, path, undefined))),
-});
-const items = list(item, MAX_PARTS);
-
-/** One ingredient from outside, rebuilt from the known fields; null if anything in it is wrong. */
-export function readItem(raw) {
-  let ok = true;
-  const clean = item(raw, '', () => { ok = false; });
-  return ok ? clean : null;
-}
 const portion = number(0, MAX_PORTIONS, 1);
 
 const mealRecord = record({
   id,
   at: moment,
-  source: oneOf(['photo', 'text', 'voice', 'hand', 'prepared', 'shared'], 'hand'),
+  source: oneOf(['photo', 'text', 'voice', 'hand', 'prepared', 'shared', 'planned'], 'hand'),
+  planned: maybe(record({
+    week: day, day, slot: oneOf(['breakfast', 'lunch', 'snack', 'dinner']), n: number(0, 100),
+  })),
   input: text(MAX_TEXT),
   name: text(MAX_NAME),
   portion,
@@ -317,8 +214,11 @@ export function cleanProfile(raw) {
   return profileRecord(isRecord(raw) ? raw : {}, '', ignore);
 }
 
-/** What goes into the backup file: never photos, recordings, the key, jobs or the counter. */
-export function makeBackup({ meals, dishes, prepared, profile }, now) {
+const weekList = list(storedWeek, MAX_WEEKS);
+
+/** What goes into the backup file: never photos, recordings, the key, jobs or the counter. The weeks are left out
+ * while there are none. */
+export function makeBackup({ meals, dishes, prepared, profile, weeks = [] }, now) {
   return {
     app: APP,
     version: VERSION,
@@ -327,6 +227,7 @@ export function makeBackup({ meals, dishes, prepared, profile }, now) {
     dishes: list(dish, MAX_LIST)(dishes, '', ignore),
     prepared: list(preparedDish, MAX_LIST)(prepared, '', ignore),
     profile: cleanProfile(profile),
+    ...(weeks.length > 0 && { weeks: weekList(weeks, '', ignore) }),
   };
 }
 
@@ -375,6 +276,15 @@ export function readBackup(fileText) {
       ids.add(clean.id);
       return clean;
     });
+  }
+  // Older files have no weeks: those on the device stay then.
+  if (file.weeks !== undefined) {
+    const starts = new Set();
+    data.weeks = weekList(file.weeks, '', (path) => add(`Wochenplan${path ? `: „${path}“` : ''} ist ungültig.`));
+    for (const week of data.weeks) {
+      if (week.plan.start && starts.has(week.plan.start)) add('Wochenplan: Eine Woche ist doppelt.');
+      starts.add(week.plan.start);
+    }
   }
   data.profile = profileRecord(file.profile, '', (path) => add(path ? `Profil: „${path}“ ist ungültig.` : 'Das Profil fehlt.'));
   return errors.length ? { errors } : { data };

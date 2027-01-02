@@ -182,3 +182,9 @@ test('the meals are left as they are', () => {
   usualMeals(list, at('08:15'));
   assert.equal(JSON.stringify(list), before);
 });
+
+test('what today’s plan offers by the same name is not offered here', () => {
+  const list = on([1, 2, 3, 4], 'Testquark');
+  assert.deepEqual(usualMeals(list, at('08:15'), [], ['testquark']), []);
+  assert.deepEqual(usualMeals(list, at('08:15'), [], ['Testbrot']).length, 1);
+});

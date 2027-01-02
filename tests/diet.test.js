@@ -93,3 +93,28 @@ test('a dish of one\'s own that breaks the diet keeps what it does not hold of i
   // A vegan dish keeps the diet as a whole.
   assert.deepEqual(foreignTerms({ name: 'Testbrei', items: [] }, ['vegan']), ['vegan']);
 });
+
+test('a Sushi-Bowl with something from plants is no fish, plain Sushi still is', () => {
+  for (const name of ['Sushi-Bowl mit Tofu', 'Sushi Bowl mit Gemüse', 'Tofu-Sushi-Bowl', 'Sushibowl mit Tofu']) {
+    assert.equal(excluded(named(name), ['vegetarisch']), false, name);
+  }
+  for (const name of ['Sushi', 'Sushi-Bowl', 'Sushi mit Tofu', 'Sushi-Bowl mit Lachs und Gemüse']) {
+    assert.ok(excluded(named(name), ['vegetarisch']), name);
+  }
+  // The rest stays careful: a Sushi-Bowl usually has sesame.
+  assert.ok(excluded(named('Sushi-Bowl mit Tofu'), ['Sesam']));
+});
+
+test('chickpeas, oats and lentils also where a dish does not name them', () => {
+  const out = (term, names, expected = true) => {
+    for (const name of names) assert.equal(excluded(named(name), [term]), expected, `${term}: ${name}`);
+  };
+  for (const term of ['Kichererbsen', 'Kichererbse']) out(term, ['Hummus', 'Falafel', 'Kichererbsen, Dose', 'Kichererbsenmehl']);
+  for (const term of ['Haferflocken', 'Hafer']) {
+    out(term, ['Porridge', 'Müsli', 'Granola', 'Overnight Oats', 'Oatmeal', 'Haferflocken', 'Haferdrink', 'Müsliriegel']);
+  }
+  for (const term of ['Linsen', 'Linse']) out(term, ['Dal', 'Rotes Dhal', 'Linsensuppe', 'Linsen-Bolognese']);
+  out('Linsen', ['Dalmatiner Eintopf', 'Hummus', 'Porridge'], false);
+  out('Haferflocken', ['Hummus', 'Dal'], false);
+  out('Kichererbsen', ['Erbsen', 'Dal'], false);
+});

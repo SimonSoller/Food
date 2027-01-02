@@ -66,6 +66,8 @@ Pure modules (no DOM, no storage; tested):
 - `wav.js` a recording as 16 kHz WAV, silence and length
 - `sync.js` what another open tab has stored, taken over into the state
 - `sharing.js` the message of „Teilen“, written and read
+- `week.js` the week plan of a household, loaded as a file; `shopping.js` its shopping list; `checks.js` the checks for what
+  comes from outside (week file, backup, profile)
 
 Rest:
 
@@ -79,8 +81,9 @@ Rest:
   repository (`case=`, scored by `scripts/score.js`); every measurement, also one by hand, is noted in `messungen.md`
   (time, tasks, results; nothing personal, of photos and real meals only deviations and counts)
 - `ui/` views: `today`, `ideas`, `history`, `meal`, `settings`, `dishes` (list and one dish), `cook`, `prepared`,
-  `suggestion` (a suggested dish), `myfoods` („Meine Lebensmittel“), `stats` („Auswertung“), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
-- `ui/` shared: `dom` (h, patch, dialogs, toast), `motion` (every scripted animation, `follow` for redraws), `parts` (groups, rows, title bar,
+  `suggestion` (a suggested dish), `week`, `shopping`, `recipe` (the week plan), `myfoods` („Meine Lebensmittel“), `stats` („Auswertung“), `profile` (food profile, pantry, first visit), `body` (what the goal is calculated from)
+- `ui/` shared: `essen` (the parts of the tab „Essen“), `planned` („Geplant“ and entering a planned meal), `weekload`
+  (loading a week file), `dom` (h, patch, dialogs, toast), `motion` (every scripted animation, `follow` for redraws), `parts` (groups, rows, title bar,
   meal rows), `summary` (eaten and goal), `add` (entering a meal), `manual` (sheets for ingredients), `items` (an
   ingredient row), `stock` (cards of the stock, eating from it), `estimate` (runs the quick requests),
   `album` (the stored pictures as a whole:
@@ -172,6 +175,9 @@ Shared `ui/` modules never import views. Pure modules import only pure modules.
 - A detail of a view is a path (`dishes/d:<id>/cook`): one level up drops the last part (`nav.js`).
 - One quick request at a time, for meals and dishes alike (`ui/estimate.js`).
 - Old backups stay readable.
+- A week file is foreign text (`readWeek()`): never sent to the AI. What is done in a week is derived from the meals
+  with its `planned` mark (`mealOf()`), never stored (a tick in „Woche“ enters or removes that meal); a planned meal is never checked or learned from, and copies of a
+  meal drop the mark.
 - A shared message (`sharing.js`) holds only name, ingredients of one portion, portions and the day of cooking: never
   what was typed (`shareName`), pictures, times of meals or anything of the profile. What is pasted is foreign text: it
   is never sent to the AI, and what came from it is marked (`source: 'shared'`, items `from: 'shared'`, prepared `given`).

@@ -534,6 +534,59 @@ a { color: var(--accent); }
 .card.product .notice-actions { flex-wrap: wrap; gap: 4px; margin: 8px -6px -4px; }
 .card.product .btn { flex: 1 1 auto; padding-inline: 8px; font-size: .9375rem; }
 
+/* The week plan: „Geplant“ on „Heute“, „Woche“, the recipe and „Einkauf“ */
+.essen-bar, .shop-days { margin-bottom: 16px; }
+.rows > .plan-note { min-height: 0; margin: 0; font-size: .9375rem; }
+.rows > .plan-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; padding-right: 12px; }
+.plan-open { display: flex; flex: 1 1 7em; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }
+.plan-open:active { background: var(--faint); }
+.plan-open:focus-visible { outline-offset: -2px; }
+.plan-eat { flex: none; font-size: .9375rem; }
+.week-head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.week-title { flex: 1; min-width: 0; text-align: center; }
+.week-title h2 { margin: 0; overflow-wrap: break-word; }
+.week-title p { margin: 0; font-size: .9375rem; }
+.week-arrow { flex: none; }
+.week-day.today .group-title, .week-day.today .fold .row-label > span { color: var(--accent); }
+.rows > .week-line { display: flex; padding: 0; }
+.week-tick { display: flex; flex: none; align-items: center; justify-content: center; width: 56px; padding-left: 4px; cursor: pointer; }
+.week-tick:active { background: var(--faint); }
+.week-tick input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.week-line > .week-row { flex: 1; min-width: 0; padding: 8px 16px 8px 4px; }
+.meal-row.week-row .row-label { flex-basis: 6em; }
+.week-done .meal-name, .week-skipped .meal-name { color: var(--muted); }
+.meal-row.week-row .chevron { margin-left: -4px; }
+.table-card { padding: 6px 12px; }
+.recipe-table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.recipe-table th, .recipe-table td { padding: 8px 3px; vertical-align: top; }
+.recipe-table thead th + th, .recipe-table td { padding-left: 8px; }
+.recipe-table tbody tr { border-top: 1px solid var(--divider); }
+.recipe-table th { text-align: left; font-weight: 400; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+.recipe-table thead th { font-size: .8125rem; font-weight: 600; vertical-align: bottom; }
+.recipe-table thead th + th { -webkit-hyphens: manual; hyphens: manual; overflow-wrap: normal; white-space: nowrap; }
+.recipe-table thead th + th, .recipe-table td { text-align: right; }
+.recipe-table thead small { display: block; font-size: .6875rem; font-weight: 400; white-space: nowrap; }
+.recipe-table td { white-space: nowrap; }
+.recipe-table td.together { font-weight: 650; }
+.recipe-table th:first-child { width: 100%; padding-left: 0; }
+.recipe-table td:last-child, .recipe-table thead th:last-child { padding-right: 0; }
+@media (max-width: 359px) {
+  .table-card { padding-inline: 8px; }
+  .recipe-table { font-size: .875rem; }
+  .recipe-table th, .recipe-table td { padding-inline: 2px; }
+  .recipe-table thead th + th, .recipe-table td { padding-left: 5px; }
+}
+.shop-count { margin: 0 16px 12px; font-size: .9375rem; }
+.rows > .check-line { display: flex; align-items: center; padding: 0; }
+.check-row { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; min-height: 56px; padding: 8px 16px; cursor: pointer; }
+.check-row:active { background: var(--faint); }
+.check-row input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+.check-name { flex: 1 1 7em; min-width: 0; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.check-amount { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.check-row.done .check-name, .check-row.done .check-amount { color: var(--muted); text-decoration: line-through; }
+.check-line > .remove { margin-right: 4px; }
+.shop-add { margin-bottom: 16px; }
+
 /* „Wie immer?“: the whole row enters, the cross at its end hides it for today. */
 .rows > .usual-row { display: flex; align-items: center; min-height: 52px; padding: 0 8px 0 0; }
 .usual-add { display: flex; flex: 1; align-items: center; gap: 12px; align-self: stretch; min-width: 0; padding: 8px 4px 8px 16px; border: 0; background: none; text-align: left; }

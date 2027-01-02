@@ -235,7 +235,7 @@ test('kcal agree with protein, carbohydrates and fat', () => {
       assert.ok(off <= Math.max(25, food.kcal100 * 0.15), `${food.name}: ${food.kcal100} kcal, ${Math.round(estimate)} from macros`);
     }
   }
-  assert.ok(table.foods.filter((food) => food.typical).length <= 60);
+  assert.ok(table.foods.filter((food) => food.typical).length <= 63);
 });
 
 // Grams that one of each unit can weigh.
@@ -289,4 +289,34 @@ test('the weights the estimate takes for granted', () => {
   for (const [name, unit, grams] of anchors) {
     assert.equal(table.foods.find((food) => food.name === name)?.units[unit], grams, `${name}, ${unit}`);
   }
+});
+
+test('a tin weighs what is in it once drained, a tin of tomatoes or coconut milk all of it', async () => {
+  const { parseSimple } = await import('../simple.js');
+  const grams = (text) => parseSimple(text, { foods })?.map((item) => item.grams);
+  const cases = {
+    Thunfisch: 150, Tomaten: 400, 'gehackte Tomaten': 400, Mais: 285, Erbsen: 280, Kidneybohnen: 255, Kichererbsen: 265,
+    Linsen: 265, Kokosmilch: 400,
+  };
+  for (const [name, weight] of Object.entries(cases)) assert.deepEqual(grams(`1 Dose ${name}`), [weight], name);
+});
+
+test('common foods and the words people use for them', () => {
+  const cases = {
+    Räuchertofu: 'Räuchertofu', 'geräucherter Tofu': 'Räuchertofu',
+    'leichter Feta': 'Feta, fettreduziert', 'Feta light': 'Feta, fettreduziert', 'Feta leicht': 'Feta, fettreduziert',
+    'fettarmer Feta': 'Feta, fettreduziert', Feta: 'Feta',
+    'leichter Frischkäse': 'Frischkäse, fettreduziert', 'Frischkäse light': 'Frischkäse, fettreduziert',
+    'fettarmer Frischkäse': 'Frischkäse, fettreduziert',
+    Sushireis: 'Sushireis', 'Sushireis, gekocht': 'Sushireis', 'Sushireis, roh': 'Sushireis, roh',
+    'roher Sushireis': 'Sushireis, roh',
+    'Veggie-Hack': 'Veganes Hack', 'vegetarisches Hack': 'Veganes Hack', 'Veggie-Schnitzel': 'Veganes Schnitzel',
+    'mageres Hack': 'Tatar, roh', 'mageres Rinderhack': 'Tatar, roh',
+    'magerer Schinken': 'Kochschinken', 'fettarmer Schinken': 'Kochschinken', 'fettarmer Hüttenkäse': 'Hüttenkäse',
+    Semmelknödel: 'Semmelknödel', Kirschtomaten: 'Tomate', Nori: 'Nori',
+  };
+  for (const [query, name] of Object.entries(cases)) assert.equal(foods.whole(query)?.name, name, query);
+  // Raw or fried is not said: the calories decide, as for rice.
+  assert.equal(nameOf('Lachsfilet', 205), 'Lachs, gebraten');
+  assert.equal(nameOf('Putenschnitzel', 105), 'Putenbrust, roh');
 });

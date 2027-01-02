@@ -78,7 +78,7 @@ export function growing({ value, oninput, 'data-key': key, ...attrs }) {
 // Where the values come from, in a list.
 const ORIGINS = {
   quick: 'schnell geschätzt', checked: 'nachgeprüft', adjusted: 'von dir angepasst', hand: 'von Hand',
-  prepared: 'vorgekocht', shared: 'geteilt', table: 'nach Tabelle',
+  prepared: 'vorgekocht', shared: 'geteilt', planned: 'aus dem Wochenplan', table: 'nach Tabelle',
 };
 
 const PHASES = {

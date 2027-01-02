@@ -41,7 +41,7 @@ const PLANT = 'tofu|tempeh|seitan|soja|falafel|gemuse|bohnen|linsen|kichererbsen
 const EITHER = 'burrito|\\btacos?\\b|\\bdurum\\b|thai curry|paella|moussaka|\\bpho\\b|\\bramen|cannelloni|gyoza|'
   + 'nasi goreng|bami goreng|tortell|gefullte paprika|kohlroulade|\\bpoke\\b|pad thai|sommerrolle|fruhlingsroll|'
   + 'bohnensuppe|bohneneintopf|karotteneintopf|bigos|borschtsch|zwiebelsuppe|chinasuppe|misosuppe|kimchi|hot ?dog|'
-  + 'schaschlik|club ?sandwich|cordon bleu|saltimbocca|\\btatar\\b|bauernomelett|jagersosse|pfeffersosse';
+  + 'schaschlik|club ?sandwich|cordon bleu|saltimbocca|\\btatar\\b|bauernomelett|jagersosse|pfeffersosse|sushi ?bowl';
 // Two cuts: „Gemüse-Paella“, and „Paella mit Gemüse“. No lookbehind: older iPhones do not know it.
 const WITHOUT = `(${PLANT})\\w* ?(${EITHER})\\w*|(${EITHER})\\w*(?=.*(${PLANT}))`;
 const NO_MEAT = /vegan|vegetarisch|veggie/;
@@ -81,6 +81,10 @@ const KINDS = {
       'baklava', 'linzer', 'rublitorte', 'eierlikortorte', 'frankfurter kranz', 'mohrenkuchen', 'bienenstich'),
     not: cut('genuss\\w*', 'muskatnuss', 'butternuss\\w*'),
   },
+  // What usually has these in it without saying so.
+  chickpea: { has: any('kichererbs', 'hummus', 'falafel') },
+  oats: { has: any('hafer', 'porridge', 'musli', 'granola', 'oatmeal', '\\boats\\b') },
+  lentil: { has: any('lins', '\\b(dal|dhal|daal)\\b') },
   peanut: { has: any('erdnuss', 'studentenfutter', 'nussmischung', 'satay', '\\bflips', '\\bsate',
       'schoko karamell riegel', 'pad thai', 'nusse gemischt', 'gemischte nusse') },
   sesame: {
@@ -276,6 +280,9 @@ const TERMS = new Map([
   ['meeresfruchte schalentiere krebstiere krustentiere weichtiere', ['seafood']],
   ['nuss nusse schalenfruchte baumnusse', ['nut']],
   ['erdnuss', ['peanut']],
+  ['kichererbse', ['chickpea']],
+  ['hafer haferflocken', ['oats']],
+  ['linse', ['lentil']],
   ['sesam', ['sesame']],
   ['sellerie', ['celery']],
   ['senf', ['mustard']],

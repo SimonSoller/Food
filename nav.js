@@ -18,12 +18,16 @@ export const sameView = (a, b) => a.tab === b.tab && a.detail === b.detail;
 // A detail is a path: what was opened from a detail is appended to it, and one level up drops the last part.
 // '2027-01-05' is a day, 'dishes' the list of dishes, 'd:<id>' a dish, 's:<slot>:<id>' a dish as suggested for a
 // slot ('v:<slot>:<id>' for cooking ahead), 'cook' the cooking view of the dish before it, 'p:<id>' something cooked
-// ahead, 'foods' the own foods, 'profile', 'pantry' and 'body' the pages of the settings; anything else is the id of a meal.
+// ahead, 'r:<start>:<day>:<n>' the recipe of a planned meal (week.js), 'foods' the own foods, 'profile', 'pantry' and
+// 'body' the pages of the settings; anything else is the id of a meal.
 const DAY = /^\d{4}-\d\d-\d\d$/;
 
 export const dishPart = (id) => `d:${encodeURIComponent(id)}`;
 export const preparedPart = (id) => `p:${encodeURIComponent(id)}`;
 const idOf = (part) => decodeURIComponent(part.slice(2));
+
+const RECIPE = /^r:(\d{4}-\d\d-\d\d):(\d{4}-\d\d-\d\d):(\d{1,2})$/;
+export const recipePart = (week, { day, n }) => `r:${week}:${day}:${n}`;
 
 const SUGGESTED = /^([sv]):(breakfast|lunch|dinner):(.*)$/;
 export const suggestionPart = (id, { slot, prep }) => `${prep ? 'v' : 's'}:${slot}:${encodeURIComponent(id)}`;
@@ -34,13 +38,16 @@ function suggested(part) {
 }
 
 /**
- * What a detail shows: { day }, { meal }, { dishes }, { foods }, { dish }, { cook }, { prepared }, { suggestion } or { page }.
- * The values are ids; `mode` {slot, prep} goes with a suggestion and with cooking one.
+ * What a detail shows: { day }, { meal }, { dishes }, { foods }, { dish }, { cook }, { prepared }, { suggestion },
+ * { recipe } or { page }. The values are ids; `mode` {slot, prep} goes with a suggestion and with cooking one; `recipe`
+ * is {week, day, n}.
  */
 export function detailOf(detail) {
   const parts = detail.split('/');
   const last = parts.at(-1);
   if (DAY.test(last)) return { day: last };
+  const recipe = RECIPE.exec(last);
+  if (recipe) return { recipe: { week: recipe[1], day: recipe[2], n: Number(recipe[3]) } };
   if (last === 'dishes') return { dishes: true };
   if (last === 'foods') return { foods: true };
   if (last === 'profile' || last === 'pantry' || last === 'body') return { page: last };

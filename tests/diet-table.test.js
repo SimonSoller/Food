@@ -181,7 +181,7 @@ const NOT_VEGAN_ONLY = [
   'Proteinriegel', 'Proteinpudding', 'Proteinjoghurt', 'Proteinmüsli', 'Flat White', 'Chai Latte', 'Matcha Latte',
   'Eiskaffee mit Milch, kalt', 'Bubble Tea', 'Vegetarische Frikadelle', 'Palak Paneer', 'Paneer', 'Naan',
   'Franzbrötchen', 'Pizza Quattro Formaggi', 'Heiße Liebe', 'Spätzle', 'Chili-Cheese-Nuggets', 'Quesadilla',
-  'Nachos mit Käse', 'American Pancake', 'Knoblauchbaguette',
+  'Nachos mit Käse', 'American Pancake', 'Knoblauchbaguette', 'Feta, fettreduziert',
 ];
 
 test('every food of the table is vegetarian, vegan or neither as reviewed', () => {
@@ -265,6 +265,7 @@ const LATER = {
     'Edamame', 'Seidentofu', 'Miso', 'Sojasahne', 'Sojadrink gesüßt', 'Sojajoghurt gesüßt', 'Tofubolognese',
     'Misosuppe', 'Frühlingsrolle vegetarisch', 'Frühlingsrolle mit Fleisch', 'Sushi vegetarisch', 'Tofu-Burger',
     'Edamame, gedünstet', 'Veganes Hack', 'Veganes Burgerpatty', 'Vegane Hähnchenstücke', 'Vegane Nuggets',
+    'Räuchertofu',
   ],
   Milch: [
     'Quarkbrot', 'Quarkbrötchen', 'Käselaugenstange', 'Butterbrezel', 'Butterzwieback', 'Milchbrötchen',
@@ -342,7 +343,7 @@ const LATER = {
     'Proteinjoghurt', 'Proteinmüsli', 'Flat White', 'Chai Latte', 'Matcha Latte', 'Eiskaffee mit Milch, kalt',
     'Bubble Tea', 'Chicken Tikka Masala', 'Palak Paneer', 'Paneer', 'Naan', 'Franzbrötchen', 'Pizza Quattro Formaggi',
     'Pizza Quattro Stagioni', 'Heiße Liebe', 'Tortellini, gekocht', 'Spätzle', 'Chili-Cheese-Nuggets', 'Taco',
-    'Quesadilla', 'Nachos mit Käse', 'Dürüm', 'Döner-Box', 'American Pancake', 'Knoblauchbaguette',
+    'Quesadilla', 'Nachos mit Käse', 'Dürüm', 'Döner-Box', 'American Pancake', 'Knoblauchbaguette', 'Feta, fettreduziert',
   ],
   Käse: [
     'Käselaugenstange', 'Gemüse mit Käsesauce überbacken', 'Tomate-Mozzarella', 'Bauernsalat', 'Käsewiener',
@@ -358,7 +359,7 @@ const LATER = {
     'Pizza Napoli', 'Pizza Spezial', 'Pizza Prosciutto', 'Vollkornpizza', 'Gemüsepizza', 'Schinken-Käse-Toast',
     'Schinken-Käse-Baguette', 'Tomate-Mozzarella-Baguette', 'Pizzabaguette', 'Doppel-Cheeseburger', 'Wurst-Käse-Salat',
     'Palak Paneer', 'Paneer', 'Pizza Quattro Formaggi', 'Pizza Quattro Stagioni', 'Chili-Cheese-Nuggets',
-    'Nachos mit Käse',
+    'Nachos mit Käse', 'Feta, fettreduziert',
   ],
   Gluten: [
     'Sonnenblumenkernbrot', 'Kürbiskernbrot', 'Quarkbrot', 'Dinkel-Walnussbrot', 'Mohnbrötchen', 'Sesambrötchen',

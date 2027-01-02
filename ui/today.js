@@ -11,6 +11,7 @@ import { reducedMotion } from './motion.js';
 import { canAsk, quotaUsed, resetTime } from './estimate.js';
 import { foodSheet, redrawFoodForm } from './foodform.js';
 import { packCard } from './packs.js';
+import { plannedGroup } from './planned.js';
 import { group, mealRow } from './parts.js';
 import { reviewCard } from './review.js';
 import { stockCards } from './stock.js';
@@ -85,6 +86,7 @@ export function renderToday(app) {
     // One question at a time; the next comes once this one is answered.
     packCard(app) || yesterdayCard(app) || productCard(app),
     eaten(app, meals, { below: weightRow(app), why: stands && toTrouble }),
+    plannedGroup(app),
     composer(app, null),
     // Below the field: it never pushes that down.
     usualGroup(app),

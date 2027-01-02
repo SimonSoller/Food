@@ -236,6 +236,7 @@ const ORIGIN_LINES = {
   hand: 'Von Hand eingetragen.',
   prepared: 'Vorgekocht.',
   shared: 'Von jemandem geteilt.',
+  planned: 'Aus dem Wochenplan.',
   table: 'Aus der Nährwerttabelle, mit deinen Mengen.',
 };
 const WEIGHED = 'Aus der Nährwerttabelle, mit üblichen Gewichten.';
@@ -282,7 +283,7 @@ function correct(app, id, i, change) {
   const current = now(app, id);
   const next = setItem(current, i, change);
   app.saveMeal(next);
-  if (['prepared', 'shared'].includes(current.source)) return;
+  if (['prepared', 'shared', 'planned'].includes(current.source)) return;
   const log = noteChange(app.state.corrections, id, current.items[i], next.items[i]);
   if (log !== app.state.corrections) app.put('corrections', log);
 }
@@ -299,7 +300,7 @@ function ingredients(app, meal) {
       once: () => app.put('corrections', forgetChange(app.state.corrections, meal.id, item.name)),
       app,
       // What was cooked ahead says nothing about what a unit weighs.
-      learns: !['prepared', 'shared'].includes(meal.source),
+      learns: !['prepared', 'shared', 'planned'].includes(meal.source),
       remove: () => {
         const current = now(app, meal.id);
         undoable(app, current, removeItem(current, i), `${item.name} gelöscht`);
