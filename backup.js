@@ -145,6 +145,7 @@ const item = record({
   assumed: maybe((value, path, fail) => (typeof value === 'boolean' ? value : bad(fail, path, undefined))),
   usual: mark,
   weighed: mark,
+  seen: mark,
   count: maybe(above(MAX_UNITS)),
   unit: maybe((value, path, fail) => (UNITS.includes(value) ? value : bad(fail, path, undefined))),
 });

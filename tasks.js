@@ -33,8 +33,9 @@ const ITEMS = array(ITEM);
 // An ingredient of a meal says its amount too; those of a dish do not.
 const AMOUNTED = array(object({ ...ITEM.properties, count: NUMBER, unit: { type: 'string', enum: [...UNITS, 'g'] } }));
 
-// With pictures an ingredient also says whether its values, and whether its weight, were read from a pack.
-const LABELLED = array(object({ ...AMOUNTED.items.properties, label: BOOLEAN, weighed: BOOLEAN }));
+// With pictures an ingredient also says whether its values, and whether its weight, were read from a pack, and whether
+// its amount was estimated from the picture of the food.
+const LABELLED = array(object({ ...AMOUNTED.items.properties, label: BOOLEAN, weighed: BOOLEAN, seen: BOOLEAN }));
 
 const INGREDIENTS = `Zutaten:
 - Name wie in einer Nährwerttabelle, Einzahl, mit Zustand, wo er zählt: „Reis, gekocht“, „Nudeln, roh“, „Hähnchenbrust, roh“, „Magerquark“, „Ei“.
@@ -62,6 +63,12 @@ const COUNTED = `Anzahl und Einheit je Zutat:
 - „Klein“/„groß“ in count: klein 0,75, groß 1,3.
 - Genannte Gramm oder ml, im Bild Geschätztes und ungenannte Zutaten eines Gerichts: unit „g“, count = grams.
 - grams bleibt immer deine Schätzung in Gramm.`;
+
+// With pictures of the food the size of a portion is estimated from them (wording measured: keep it).
+const AMOUNTS_PICTURED = AMOUNTS.replace('- Ohne Menge: eine in Deutschland übliche Portion.',
+  '- Ohne Menge, aber das Essen ist im Bild: Gramm am Bild schätzen, nicht die übliche Portion. Fläche mal Höhe mal Dichte; Maßstab: großer Teller 26 cm, kleiner 20 cm, Gabel 19 cm, Glas 7 cm breit. unit „g“, count = grams.\n- Ohne Menge und ohne Bild des Essens: eine in Deutschland übliche Portion.');
+const COUNTED_PICTURED = COUNTED.replace('Ohne Menge Genanntes:', 'Ohne Menge Genanntes, nicht im Bild:');
+const SEEN = 'seen je Zutat: true nur, wenn ihre Menge am Bild des Essens geschätzt ist, also weder genannt noch als übliche Portion angenommen noch von einer Packung genommen.';
 
 const ASSUMED = 'assumed: true nur, wenn die Menge weder genannt noch im Bild zu sehen ist.';
 const LABEL = 'Zeigt ein Bild eine Nährwerttabelle, nimm genau ihre Werte je 100 g (kcal, nicht kJ).';
@@ -138,9 +145,10 @@ export function mealTask({ text = '', images = [], audio = null, products = [] }
     audio && HEARD,
     typed && data(typed),
     INGREDIENTS,
-    AMOUNTS,
-    COUNTED,
+    images.length ? AMOUNTS_PICTURED : AMOUNTS,
+    images.length ? COUNTED_PICTURED : COUNTED,
     ASSUMED,
+    images.length && SEEN,
     fixed && `Diese Namen aus der Angabe sind feste Produkte. ${FIXED}: ${fixed}.`,
     images.length && LABEL,
     images.length && PACKS,
@@ -281,15 +289,17 @@ export function checkTask(meals) {
     DATA_RULE,
     data(blocks.join('\n\n')),
     INGREDIENTS,
-    AMOUNTS,
-    COUNTED,
+    images.length ? AMOUNTS_PICTURED : AMOUNTS,
+    images.length ? COUNTED_PICTURED : COUNTED,
+    images.length && SEEN,
+    images.length && 'Hat ein ref Bilder vom Essen, schätze die Gramm dort selbst am Bild, ohne dich an die Schätzung zu halten; Mengen aus der Angabe bleiben.',
     products && `Was bei einem ref unter „Feste Produkte“ steht, sind Namen aus seiner Angabe. ${FIXED}.`,
     images.length && LABEL,
     images.length && PACKS,
     `Antwort in checks, je ref genau ein Eintrag:
 - ref: die Nummer der Mahlzeit.
 - name: kurzer deutscher Name der Mahlzeit; unverändert, wenn er noch passt.
-- items: die vollständige geprüfte Zutatenliste, auch die unveränderten. Ändere nur, was deutlich besser begründet ist; die Angabe geht vor.
+- items: die vollständige geprüfte Zutatenliste, auch die unveränderten. Ändere nur, was deutlich besser begründet ist; die Angabe geht vor.${images.length ? ' Am Bild geschätzte Gramm gelten als besser begründet.' : ''}
 - reason: in höchstens 8 Wörtern die wichtigste Änderung, z. B. „Käse ergänzt“; leer, wenn alles passt.`,
   ], object({
     checks: array(object({ ref: INTEGER, name: STRING, items: images.length ? LABELLED : AMOUNTED, reason: STRING })),
@@ -304,6 +314,8 @@ function item(value, counted, pictured) {
   const name = clean(value?.name, MAX_NAME);
   const grams = within(value?.grams, MAX_GRAMS);
   if (!name || !grams) return null;
+  // Frying oil is what nobody saw, and a spray has no size to be seen.
+  const seen = pictured && value.seen === true && value.unit !== 'Sprühstoß' && !FRYING.test(name);
   return {
     name, grams,
     kcal100: within(kcalOf(value), MAX_KCAL100), protein100: within(value.protein100, MAX_MACRO100),
@@ -313,6 +325,8 @@ function item(value, counted, pictured) {
     ...(pictured && value.label === true && { label: true }),
     ...(pictured && value.weighed === true && { weighed: true }),
     ...(counted && typeof value.assumed === 'boolean' && { assumed: value.assumed }),
+    // Estimated from the picture is not assumed, whatever the model says.
+    ...(seen && { seen: true, ...(counted && { assumed: false }) }),
   };
 }
 
@@ -326,7 +340,8 @@ function allItems(value, counted = false, pictured = false) {
 /**
  * `items: []` means: no food was seen or named. null means: the answer is unusable.
  * `said`: what was understood of a recording, '' without one. `pictured`: pictures were sent, so that an ingredient
- * may say that its values (`label`) or its weight (`weighed`) are those of a pack.
+ * may say that its values (`label`) or its weight (`weighed`) are those of a pack, or that its amount was estimated
+ * from the picture (`seen`, which also means not assumed).
  * @returns {{ name: string, items: object[], assumption: string, said: string } | null}
  */
 export function readMeal(value, { pictured = false } = {}) {
@@ -366,7 +381,7 @@ export function fryingOil(items, text = '', { had } = {}) {
     if (keep) return [{ ...item, name: PLANT_OIL }];
     if (sprayed) return [];
     sprayed = true;
-    const { label, weighed, ...rest } = item;
+    const { label, weighed, seen, ...rest } = item;
     return [{ ...rest, name: PLANT_OIL, grams: 0.5, count: 1, unit: 'Sprühstoß' }];
   });
 }

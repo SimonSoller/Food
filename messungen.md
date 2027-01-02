@@ -169,3 +169,36 @@ Version 14: angenommenes Bratöl stellt die App als einen Sprühstoß sicher.
 | flashLite | Fall A, foto+text | 3,2 s | ja | Kalorien +7 %, Eiweiß +2 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
 | flashLite | Fall A, text | 3,6 s | ja | Kalorien +1 %, Eiweiß −18 %, 6 von 6 Zutaten, 0 zu viel, dazu Öl, Mengen im Mittel 23 % daneben |
 | flashLite | sprueher | 1 s | ja | 64 kcal (25–100): Zucchini, roh 250 g; Pflanzenöl 1 g |
+
+### 01.01.2027, 14:39 Uhr
+Fotofall B: ein Gericht mit Foto und nur dem Namen. Wird die Menge am Bild geschätzt? Der Vergleichswert ist selbst nur vom Foto geschätzt.
+
+| Modell | Aufgabe | Dauer | im Rahmen | Ergebnis |
+|---|---|---|---|---|
+| flashLite | Fall B, foto+text | 4,3 s | ja | Kalorien +0 %, Eiweiß −7 %, 1 von 1 Zutaten, 0 zu viel, Mengen im Mittel 8 % daneben |
+| flashLite | Fall B, foto | 0,9 s | ja | Kalorien +0 %, Eiweiß −7 %, 1 von 1 Zutaten, 0 zu viel, Mengen im Mittel 8 % daneben |
+
+### 01.01.2027, 14:30 Uhr
+Portionsgröße am Bild schätzen: Ist das verlässlich? 15 Bilder aus der öffentlichen Sammlung „Nutrition5k“ (Google Research, CC BY 4.0) mit gewogenem Essen: Pizza, Rührei, Ofenkartoffeln, Hähnchen, Caesar Salad, je wenig, mittel und viel (34 bis 277 g). Gesendet werden Bild und Name, dazu eine Probeanweisung: Gramm am Bild schätzen, Teller, Gabel und Glas als Maßstab.
+
+| Modell | beantwortet | Abweichung, mittlerer Wert | bis 25 % daneben | bis 35 % daneben | größte |
+|---|---|---|---|---|---|
+| helium, Probeanweisung | 15 von 15 (4 bis 100 s) | 18 % | 10 von 15 | 13 von 15 | 76 % |
+| hydrogen, Probeanweisung | 0 von 11 (10-mal keine Antwort in 60 s, 1-mal 503) | | | | |
+| zum Vergleich: immer die übliche Portion der Tabelle (ohne Caesar Salad) | | 100 % | 2 von 12 | 2 von 12 | 754 % |
+
+- Große Mengen schätzt Helium eher zu klein (4 von 5 um 7 bis 55 % zu wenig).
+- Bei sichtbaren Stücken verwirft die App die Schätzung und nimmt das Stückgewicht der Tabelle: aus 100 g (gewogen 90 g) wurden 700 g. Mit der heutigen Anweisung ebenso: aus 40 g (gewogen 41 g) wurden 350 g.
+- Helium mit der heutigen Anweisung: nur 1 von 4 beantwortet, kein Vergleich möglich. Flash-Lite: noch nicht gemessen.
+- Grenzen: Aufnahmen genau von oben, ohne Besteck, wenige Speisen, je Bild eine Anfrage.
+
+### 02.01.2027, 09:04 Uhr
+Portionsgröße am Bild mit Flash-Lite, gleiche Bilder und Probeanweisung wie am 01.01. um 14:30, 10 der 15 Bilder (die kleinen und die großen).
+
+| Modell | beantwortet | Abweichung, mittlerer Wert | bis 25 % daneben | bis 35 % daneben | größte |
+|---|---|---|---|---|---|
+| flashLite | 8 von 10 in 1 bis 4 s (2-mal 503) | 31 % | 3 von 8 | 6 von 8 | 130 % |
+| helium, dieselben 8 Bilder (vom 01.01.) | | 25 % | 4 von 8 | 6 von 8 | 76 % |
+
+- Pizza, Rührei, Kartoffeln und Hähnchen liegt Flash-Lite 4 bis 33 % daneben und trennt klein und groß gut. Blattsalat schätzt es viel zu schwer (+46 und +130 %); Helium liegt dort bei +10 und −27 %.
+- Am Bild geschätzte Mengen nennt Flash-Lite oft trotzdem „angenommen“ (`assumed`).

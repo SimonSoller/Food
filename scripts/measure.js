@@ -182,7 +182,7 @@ async function measureCheck(model, name) {
   const checks = answer.value && readChecks(answer.value, [1]);
   const sentAs = snapshot([meal]).map((was) => (images.length ? { ...was, seen: true } : was));
   const oiled = checks?.map((check) => ({ ...check, items: fryingOil(check.items, input, { had: meal.items }) }));
-  const [checked] = oiled ? applyChecks([meal], sentAs, oiled, (raw) => resolveItem(raw, sources)).updates : [];
+  const [checked] = oiled ? applyChecks([meal], sentAs, oiled, (raw) => resolveItem(raw, sources), sources).updates : [];
   const reference = { ...fall.reference, label };
   const before = score(meal.items, reference);
   const after = score((checked ?? meal).items, reference);

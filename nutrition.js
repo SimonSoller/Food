@@ -159,6 +159,7 @@ function edited(item, change) {
     next.assumed = false;
     delete next.usual;
     delete next.weighed;
+    delete next.seen;
   }
   return next;
 }

@@ -107,12 +107,11 @@ onBoth('a visible change renames, is not said twice, and „Rückgängig“ brin
   await totals(app).getByText('Nachgeprüft, danach von dir angepasst.').waitFor();
 });
 
-onBoth('a meal just entered is announced for the check, which then shows under way', { clock: EVENING, ai: true }, async (app) => {
+onBoth('a meal just entered shows its check under way at once', { clock: EVENING, ai: true }, async (app) => {
   app.google.answers = [mealAnswer('Zauberbrei', [SHAKE])];
   await app.enter('zauberbrei');
   await app.meal('Zauberbrei').getByText('300 kcal').waitFor();
   await open(app, 'Zauberbrei');
-  await totals(app).getByText('Schnelle Schätzung, wird noch nachgeprüft.').waitFor();
-  await app.page.clock.fastForward('00:06');
+  // No clock is moved: a quick estimate is checked at once.
   await totals(app).getByText('Wird gerade nachgeprüft.').waitFor();
 });
