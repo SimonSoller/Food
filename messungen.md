@@ -191,3 +191,14 @@ Portionsgröße am Bild schätzen: Ist das verlässlich? 15 Bilder aus der öffe
 - Bei sichtbaren Stücken verwirft die App die Schätzung und nimmt das Stückgewicht der Tabelle: aus 100 g (gewogen 90 g) wurden 700 g. Mit der heutigen Anweisung ebenso: aus 40 g (gewogen 41 g) wurden 350 g.
 - Helium mit der heutigen Anweisung: nur 1 von 4 beantwortet, kein Vergleich möglich. Flash-Lite: noch nicht gemessen.
 - Grenzen: Aufnahmen genau von oben, ohne Besteck, wenige Speisen, je Bild eine Anfrage.
+
+### 02.01.2027, 09:04 Uhr
+Portionsgröße am Bild mit Flash-Lite, gleiche Bilder und Probeanweisung wie am 01.01. um 14:30, 10 der 15 Bilder (die kleinen und die großen).
+
+| Modell | beantwortet | Abweichung, mittlerer Wert | bis 25 % daneben | bis 35 % daneben | größte |
+|---|---|---|---|---|---|
+| flashLite | 8 von 10 in 1 bis 4 s (2-mal 503) | 31 % | 3 von 8 | 6 von 8 | 130 % |
+| helium, dieselben 8 Bilder (vom 01.01.) | | 25 % | 4 von 8 | 6 von 8 | 76 % |
+
+- Pizza, Rührei, Kartoffeln und Hähnchen liegt Flash-Lite 4 bis 33 % daneben und trennt klein und groß gut. Blattsalat schätzt es viel zu schwer (+46 und +130 %); Helium liegt dort bei +10 und −27 %.
+- Am Bild geschätzte Mengen nennt Flash-Lite oft trotzdem „angenommen“ (`assumed`).
